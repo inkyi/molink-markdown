@@ -1,38 +1,44 @@
 # Molink Markdown
 
-**English** · [简体中文](README.zh-CN.md)
+[![Maven Central](https://img.shields.io/maven-central/v/com.inkyi.markdown/editor-compose)](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.1)
+[![License](https://img.shields.io/github/license/inkyi/molink-markdown)](LICENSE)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF)](gradle/libs.versions.toml)
+[![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-1.13.0-4285F4)](gradle/libs.versions.toml)
 
-A Markdown editor for **Compose Multiplatform**. Embed the same Kotlin component in Android, desktop (JVM), and web (Wasm or JS) apps. It runs entirely in Compose, without a WebView, JCEF, or an iframe.
+**English** · [简体中文](README.zh-CN.md) · [Installation](#installation) · [Quick start](#quick-start) · [Releases](https://github.com/inkyi/molink-markdown/releases)
 
-Write with inline formatting, inspect the source, or compare both side by side. Switching views keeps the original Markdown intact. Your app controls where documents and images are stored.
+**Molink Markdown** is a Compose Multiplatform editor for Android, desktop, and the web. Write Markdown with inline formatting, switch to source view, or compare both side by side. Switching views preserves the original text.
+
+The editor renders directly in Compose without a WebView, JCEF, or an iframe. Your app controls how to save documents and load images.
 
 ![Desktop sample showing Markdown source and a rendered preview with tasks and Kotlin code](docs/images/split.png)
 
-## Try the sample
-
-Use JDK 21, Android SDK 37.1, and the included Gradle Wrapper. Set `ANDROID_HOME` or add `sdk.dir` to an untracked `local.properties` file. Run one command from the repository root. The first build downloads dependencies.
-
-| Target | Command |
-| --- | --- |
-| Desktop | `./gradlew :sample:desktopApp:run` |
-| Android debug APK | `./gradlew :sample:androidApp:assembleDebug` |
-| Web · Wasm | `./gradlew :sample:webApp:wasmJsBrowserDevelopmentRun` |
-| Web · JS | `./gradlew :sample:webApp:jsBrowserDevelopmentRun` |
-
-Select **EN** to switch the sample interface to English. Type `/task` at the start of a line, press Enter, write a task, then switch to split view and check the box in the preview. Watch the Markdown change in the source pane.
-
-> The sample keeps edits and attachments in memory. For file storage and autosave, try the [standalone desktop example](#standalone-desktop-example).
-
-## Editing features
+## Features
 
 - **Four views** — Edit raw Markdown, preview formatting inline, read a document, or resize a split view. Below 600 dp, the two panes stack vertically.
 - **Writing tools** — Use slash commands, keyboard shortcuts, undo and redo, heading navigation, and find and replace. Edit GFM tables and undo a whole table change in one step.
 - **Code and images** — Highlight Kotlin, Java, SQL, and JSON, copy code blocks, and resize images loaded by your app.
 - **Long documents** — The editor lays out visible sections of large documents. See the [benchmarks and limitations](benchmarks/README.md) for measurements.
 
-## Embed the editor
+## Installation
 
-In this repository, add `implementation(project(":editor-compose"))` to your module’s dependencies. Give the editor a bounded height and share one state between the toolbar and editor.
+Release candidate [0.1.0-rc.1](https://github.com/inkyi/molink-markdown/releases/tag/v0.1.0-rc.1) is available on [Maven Central](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.1). In a Compose Multiplatform project, enable `google()` and `mavenCentral()` in `settings.gradle.kts`, then add the dependency to your shared module’s `build.gradle.kts`.
+
+```kotlin
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation("com.inkyi.markdown:editor-compose:0.1.0-rc.1")
+        }
+    }
+}
+```
+
+Gradle selects the platform artifact and brings in `editor-markdown` and `editor-core` automatically.
+
+## Quick start
+
+Give the editor a bounded height. The toolbar and editor share one state, so formatting commands apply to the current selection.
 
 ```kotlin
 import androidx.compose.foundation.layout.Column
@@ -65,51 +71,61 @@ fun NoteEditor(id: String, initialText: String, onEdit: (String) -> Unit) {
 
 Use a stable ID for each document. Changing `initialMarkdown` for the same ID leaves the current edit intact. The callback supplies Markdown text for your app to save. For read-only display, use `MarkdownViewer`.
 
-## Standalone desktop example
+## Supported platforms
 
-**0.1.0-rc.1** is a release candidate. The artifacts are not on Maven Central. Publish them to `build/maven-local` and run the [example host](examples/host/src/main/kotlin/Main.kt) from the repository root.
+| Platform | Gradle target | Sample |
+| --- | --- | --- |
+| Android · API 24+ | `android` | [Android](sample/androidApp/) |
+| Desktop · JVM | `jvm` | [Desktop](sample/desktopApp/) |
+| Web · WebAssembly | `wasmJs` | [Wasm](sample/webApp/) |
+| Web · JavaScript | `js` | [JS](sample/webApp/) |
+
+## Keyboard shortcuts
+
+Focus the editor first. Use ⌘ on macOS and Ctrl elsewhere. Your browser or operating system may reserve some shortcuts.
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl / ⌘ + `B` · `I` · `E` · `K` | Bold, italic, inline code, link |
+| Ctrl / ⌘ + `F` · `H` | Find, replace |
+| Ctrl / ⌘ + Z · Ctrl / ⌘ + Shift + Z | Undo, redo |
+| Tab · Shift + Tab | Indent, outdent |
+| Enter | Continue a list or exit an empty item |
+
+## Samples
+
+Use JDK 21, Android SDK 37.1, and the included Gradle Wrapper. Set `ANDROID_HOME` or add `sdk.dir` to an untracked `local.properties` file. Run one command from the repository root. The first build downloads dependencies.
+
+| Target | Command |
+| --- | --- |
+| Desktop | `./gradlew :sample:desktopApp:run` |
+| Android debug APK | `./gradlew :sample:androidApp:assembleDebug` |
+| Web · Wasm | `./gradlew :sample:webApp:wasmJsBrowserDevelopmentRun` |
+| Web · JS | `./gradlew :sample:webApp:jsBrowserDevelopmentRun` |
+
+Select **EN** to switch the sample interface to English. Type `/task` at the start of a line, press Enter, write a task, then switch to split view and check the box in the preview. Watch the Markdown change in the source pane.
+
+> The sample stores edits and attachments in memory. To test file I/O, autosave, and conflict detection, try the [standalone desktop host](examples/host/src/main/kotlin/Main.kt).
 
 ```sh
-./gradlew -Dmaven.repo.local="$PWD/build/maven-local" publishToMavenLocal
 ./gradlew -p examples/host run --args=--check
 ./gradlew -p examples/host run
 ```
 
-The check exercises file I/O and conflict detection. The last command opens `examples/host/note.md`. The host saves 800 ms after committed edits and flushes on normal close. A forced exit can lose pending edits.
-
-For another project, point a Maven repository at the generated directory as in [the host settings](examples/host/settings.gradle.kts), then add `implementation("com.inkyi.markdown:editor-compose:0.1.0-rc.1")`.
+The first command runs a self-check. The second opens `examples/host/note.md`. The host checks `build/maven-local` before Maven Central, so a locally published build of the same version takes precedence.
 
 ## Documentation
 
 The detailed guides are in Simplified Chinese.
 
 - [Editing guide and shortcuts](docs/14-编辑器操作指南.md) · [API and sessions](docs/06-公共API设计.md) · [Images and extensions](docs/07-插件与扩展机制.md)
-- [Architecture](docs/02-整体技术架构.md) · [Platform notes](docs/08-跨平台适配.md) · [Roadmap](docs/11-开发计划与进度.md) · [Development guide](docs/13-继续开发指南.md)
-- [Publishing to Maven Central](docs/15-Maven-Central.md)
+- [Architecture](docs/02-整体技术架构.md) · [Platform notes](docs/08-跨平台适配.md) · [Benchmarks](benchmarks/README.md)
 
-<details>
-<summary>Run tests and build the samples</summary>
+## Contributing
 
-```sh
-./gradlew --continue \
-  :editor-core:testAndroidHostTest \
-  :editor-markdown:testAndroidHostTest \
-  :editor-compose:testAndroidHostTest \
-  :editor-core:jvmTest \
-  :editor-markdown:jvmTest \
-  :editor-compose:jvmTest \
-  :sample:desktopApp:test \
-  :sample:androidApp:assembleDebug \
-  :sample:webApp:compileKotlinJs \
-  :sample:webApp:compileKotlinWasmJs
-./gradlew \
-  :sample:webApp:jsBrowserDevelopmentWebpack \
-  :sample:webApp:wasmJsBrowserDevelopmentWebpack
-```
+To [report a bug](https://github.com/inkyi/molink-markdown/issues), include the library version, target platform, a short Markdown example, and steps to reproduce. For a fix, add a regression test and describe which targets you verified.
 
-After building both web bundles, run `node sample/webApp/check-editor.mjs` with Node.js 22 and Chrome. Set `CHROME_BIN` if Chrome is outside your `PATH`.
-
-</details>
+[Development and testing](docs/13-继续开发指南.md) · [Roadmap](docs/11-开发计划与进度.md) · [Publishing](docs/15-Maven-Central.md)
 
 ## License
 
