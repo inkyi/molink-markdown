@@ -5,7 +5,7 @@ import com.inkyi.markdown.core.SourceRange
 import com.inkyi.markdown.parser.MarkdownSyntax
 import com.inkyi.markdown.parser.SyntaxSpan
 
-enum class MarkdownEditorMode { SOURCE, LIVE_PREVIEW }
+enum class MarkdownEditorMode { SOURCE, LIVE_PREVIEW, READING, SPLIT }
 
 // 输入期间只复用完全未改动的整行，避免每次按键令其他段落闪回源码。
 internal fun MarkdownSyntax.unchangedSpans(text: CharSequence): List<SyntaxSpan> {

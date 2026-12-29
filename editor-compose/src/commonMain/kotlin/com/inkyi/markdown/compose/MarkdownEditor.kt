@@ -148,10 +148,12 @@ fun MarkdownEditor(
     syntaxHighlighting: Boolean = true,
     readOnly: Boolean = false,
     mode: MarkdownEditorMode = MarkdownEditorMode.SOURCE,
+    resourceHost: MarkdownResourceHost? = null,
     onMarkdownChange: (DocumentSnapshot) -> Unit = {},
 ) {
     key(state) {
-        SideEffect { state.readOnly = readOnly }
+        val locked = readOnly || mode == MarkdownEditorMode.READING
+        SideEffect { state.readOnly = locked }
         val requester = remember { FocusRequester() }
         var focused by remember { mutableStateOf(false) }
         val notify by rememberUpdatedState(onMarkdownChange)
@@ -161,44 +163,25 @@ fun MarkdownEditor(
                 .collect { state.observeInput(notify) }
         }
         val source = state.snapshot
-        var syntax by remember { mutableStateOf<MarkdownSyntax?>(null) }
-        LaunchedEffect(source, syntaxHighlighting) {
-            if (!syntaxHighlighting || source.text.isEmpty()) {
-                syntax = null
-                return@LaunchedEffect
-            }
-            delay(45)
-            val parsed = try {
-                withContext(Dispatchers.Default) {
-                    parseMarkdown(source) { ensureActive() }
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                syntax = null
-                // 高亮解析失败时保留可编辑源码。
-                return@LaunchedEffect
-            }
-            if (source == state.snapshot) syntax = parsed
-        }
-        val current = syntax.takeIf { syntaxHighlighting }
-        Column(modifier) {
-            if (state.search.visible) SearchBar(state.search, colors, readOnly)
+        val preview = mode == MarkdownEditorMode.READING || mode == MarkdownEditorMode.SPLIT
+        val parsed = rememberSyntax(source, syntaxHighlighting || preview)
+        val current = parsed.takeIf { syntaxHighlighting }
+        val editor: @Composable () -> Unit = {
             BasicTextField(
                 state = state.inputState,
-                modifier = Modifier.fillMaxWidth().weight(1f)
+                modifier = Modifier.fillMaxSize()
                     .focusRequester(requester)
                     .onFocusChanged { focused = it.isFocused }
                     .onPreviewKeyEvent { state.handleShortcut(it) },
-                readOnly = readOnly,
+                readOnly = locked,
                 inputTransformation = remember(state) { state.listInput() },
                 textStyle = TextStyle(color = colors.text, fontSize = 17.sp, lineHeight = 29.sp),
                 cursorBrush = SolidColor(colors.accent),
-                outputTransformation = remember(current, colors, mode, readOnly) {
+                outputTransformation = remember(current, colors, mode, locked) {
                     OutputTransformation {
                         val searching = state.search.visible
                         val display = if (searching) MarkdownEditorMode.SOURCE else mode
-                        if (current != null) highlight(current, colors, display, state.composition, focused && !readOnly)
+                        if (current != null) highlight(current, colors, display, state.composition, focused && !locked)
                         if (searching && state.composition == null) {
                             val style = SpanStyle(background = Color(0x66F5B628))
                             for (hit in state.search.matches.take(1000)) {
@@ -209,8 +192,26 @@ fun MarkdownEditor(
                 },
             )
         }
+        Column(modifier) {
+            if (state.search.visible) SearchBar(state.search, colors, locked)
+            val pane = Modifier.weight(1f).fillMaxWidth()
+            when {
+                mode == MarkdownEditorMode.SPLIT -> SplitPane(colors, pane, editor) {
+                    ReadingPane(source, parsed, colors, resourceHost, Modifier.fillMaxSize())
+                }
+                mode == MarkdownEditorMode.READING && !state.search.visible ->
+                    ReadingPane(source, parsed, colors, resourceHost, pane)
+                else -> Box(pane) { editor() }
+            }
+        }
+        SideEffect {
+            state.focusEditor = if (mode == MarkdownEditorMode.READING && !state.search.visible) {
+                {}
+            } else {
+                { requester.requestFocus() }
+            }
+        }
         DisposableEffect(state) {
-            state.focusEditor = { requester.requestFocus() }
             onDispose {
                 state.focusEditor = {}
                 state.detach(notify)

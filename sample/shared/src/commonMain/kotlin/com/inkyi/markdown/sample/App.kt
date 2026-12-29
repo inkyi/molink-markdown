@@ -1,6 +1,6 @@
 package com.inkyi.markdown.sample
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -12,6 +12,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.inkyi.markdown.compose.*
+import com.inkyi.markdown.parser.MarkdownResource
+import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.launch
+
+private val modes = mapOf(
+    MarkdownEditorMode.SOURCE to "源码",
+    MarkdownEditorMode.LIVE_PREVIEW to "即时",
+    MarkdownEditorMode.READING to "阅读",
+    MarkdownEditorMode.SPLIT to "双栏",
+)
 
 private val example = """
     # 林间观察手记
@@ -35,7 +45,18 @@ private val example = """
 fun App() {
     val state = rememberMarkdownEditorState("field-notes", example)
     var dark by remember { mutableStateOf(false) }
-    var live by remember { mutableStateOf(true) }
+    var mode by remember { mutableStateOf(MarkdownEditorMode.LIVE_PREVIEW) }
+    val reading = mode == MarkdownEditorMode.READING
+    val scope = rememberCoroutineScope()
+    var message by remember { mutableStateOf("示例 · 仅在内存中编辑") }
+    val host = remember {
+        object : MarkdownResourceHost {
+            override suspend fun loadImage(resource: MarkdownResource): ImageBitmap? = null
+            override fun open(resource: MarkdownResource) {
+                message = "资源 · " + resource.label
+            }
+        }
+    }
     var enabled by remember { mutableStateOf(true) }
     val ink = if (dark) MarkdownColors(
         Color(0xFFE2E9ED), Color(0xFF72D8BD), Color(0xFFABBDCA), Color(0xFFFFB692), Color(0xFF382D2A),
@@ -48,31 +69,53 @@ fun App() {
                 Text("M↓", color = Color.White, fontWeight = FontWeight.Bold,
                     modifier = Modifier.background(Color(0xFF006D65), RoundedCornerShape(7.dp)).padding(6.dp))
                 Text("  手记.md", Modifier.weight(1f), color = ink.text, fontWeight = FontWeight.SemiBold)
-                TextButton(onClick = { enabled = !enabled }) {
-                    Text(if (enabled) "无样式" else "高亮", color = ink.accent)
-                }
-                TextButton(onClick = {
-                    live = !live
-                    enabled = true
-                }) {
-                    Text(if (live) "源码" else "即时", color = ink.accent)
+                Row(Modifier.weight(3f).horizontalScroll(rememberScrollState())) {
+                    for ((item, title) in modes) {
+                        val selected = item == mode
+                        TextButton(
+                            onClick = {
+                                if (state.search.visible) state.search.close()
+                                mode = item
+                            },
+                            enabled = state.composition == null,
+                            modifier = Modifier.background(
+                                if (selected) ink.accent.copy(alpha = 0.12f) else Color.Transparent,
+                                RoundedCornerShape(8.dp),
+                            ),
+                        ) { Text(title, color = if (selected) ink.accent else ink.muted) }
+                    }
+                    if (!reading) {
+                        TextButton(onClick = { enabled = !enabled }) {
+                            Text(if (enabled) "无样式" else "高亮", color = ink.accent)
+                        }
+                        TextButton(enabled = state.canEdit, onClick = {
+                            scope.launch {
+                                val result = state.importResources {
+                                    listOf(MarkdownResource("观察表.csv", "demo://sheet"))
+                                }
+                                message = if (result == ImportResult.INSERTED) "已插入示例附件" else "未插入附件"
+                            }
+                        }) { Text("示例附件", color = ink.accent) }
+                    } else {
+                        TextButton(onClick = { state.search.open() }) { Text("查找", color = ink.accent) }
+                    }
                 }
                 TextButton(onClick = { dark = !dark }) { Text(if (dark) "浅色" else "深色", color = ink.accent) }
             }
-            Box(Modifier.fillMaxWidth().background(paper), contentAlignment = Alignment.Center) {
+            if (!reading) Box(Modifier.fillMaxWidth().background(paper), contentAlignment = Alignment.Center) {
                 MarkdownToolbar(state, Modifier.widthIn(max = 820.dp).fillMaxWidth().padding(horizontal = 12.dp), ink)
             }
             HorizontalDivider(color = ink.muted.copy(alpha = 0.18f))
             Box(Modifier.fillMaxWidth().weight(1f).background(paper), contentAlignment = Alignment.TopCenter) {
                 MarkdownEditor(
-                    state, Modifier.widthIn(max = 820.dp).fillMaxSize().padding(20.dp),
+                    state, Modifier.widthIn(max = if (mode == MarkdownEditorMode.SPLIT) 1640.dp else 820.dp).fillMaxSize().padding(20.dp),
                     colors = ink, syntaxHighlighting = enabled,
-                    mode = if (live) MarkdownEditorMode.LIVE_PREVIEW else MarkdownEditorMode.SOURCE,
+                    mode = mode, resourceHost = host,
                 )
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 9.dp)) {
-                Text("示例 · 仅在内存中编辑", Modifier.weight(1f), color = ink.muted, fontSize = 12.sp)
-                Text("${state.markdown.count { it == '\n' } + 1} 行   ·   ${if (!enabled) "无样式" else if (live) "即时" else "源码"}", color = ink.muted, fontSize = 12.sp)
+                Text(message, Modifier.weight(1f), maxLines = 1, color = ink.muted, fontSize = 12.sp)
+                Text("${state.markdown.count { it == '\n' } + 1} 行   ·   ${modes[mode]}", color = ink.muted, fontSize = 12.sp)
             }
         }
     }

@@ -1,0 +1,86 @@
+package com.inkyi.markdown.sample
+
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.*
+import com.inkyi.markdown.compose.*
+import com.inkyi.markdown.parser.*
+import java.io.File
+import kotlin.test.*
+
+@OptIn(ExperimentalComposeUiApi::class)
+class PreviewTest {
+    private fun SemanticsNode.nodes(): List<SemanticsNode> = listOf(this) + children.flatMap { it.nodes() }
+
+    private fun ImageComposeScene.settle() {
+        repeat(12) {
+            render().close()
+            Thread.sleep(24)
+        }
+    }
+
+    private fun ImageComposeScene.save(name: String) {
+        render().use { image ->
+            val file = File("build/reports/$name.png")
+            file.parentFile.mkdirs()
+            image.encodeToData()!!.use { file.writeBytes(it.bytes) }
+        }
+    }
+
+    private fun ImageComposeScene.texts() = semanticsOwners.first().rootSemanticsNode.nodes()
+        .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+
+    @Test
+    fun readingAndSplitKeepSource() {
+        val text = "# 计划\n\n**正文**\n\n```java\nint number = 1;\n```\n\n![照片](demo://image)"
+        val state = MarkdownEditorState("A", text)
+        var loaded = false
+        val host = object : MarkdownResourceHost {
+            override suspend fun loadImage(resource: MarkdownResource): ImageBitmap {
+                loaded = resource.uri == "demo://image"
+                return ImageBitmap(20, 20)
+            }
+            override fun open(resource: MarkdownResource) = Unit
+        }
+        val scene = ImageComposeScene(960, 600) {
+            MarkdownEditor(state, mode = MarkdownEditorMode.READING, resourceHost = host)
+        }
+        try {
+            scene.settle()
+            assertFalse(state.canEdit)
+            assertTrue(loaded)
+            assertTrue("正文" in scene.texts(), scene.texts().toString())
+            assertTrue(scene.texts().any { it.trim() == "int number = 1;" })
+            assertEquals(text, state.markdown)
+            scene.setContent { MarkdownEditor(state, mode = MarkdownEditorMode.SPLIT) }
+            scene.settle()
+            assertTrue(state.canEdit)
+            assertTrue(state.applyTransaction(state.context().replace(2, 4, "新标题")))
+            scene.settle()
+            assertTrue("新标题" in scene.texts(), scene.texts().toString())
+            assertTrue(state.undo())
+            assertEquals(text, state.markdown)
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun sampleModes() {
+        val scene = ImageComposeScene(1220, 740) { App() }
+        try {
+            scene.settle()
+            for ((button, name) in listOf("阅读" to "reading", "双栏" to "split", "查找" to "search")) {
+                val node = scene.semanticsOwners.first().rootSemanticsNode.nodes().first {
+                    it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == button } == true &&
+                        SemanticsActions.OnClick in it.config
+                }
+                assertTrue(node.config[SemanticsActions.OnClick].action!!())
+                scene.settle()
+                scene.save(name)
+            }
+        } finally {
+            scene.close()
+        }
+    }
+}
