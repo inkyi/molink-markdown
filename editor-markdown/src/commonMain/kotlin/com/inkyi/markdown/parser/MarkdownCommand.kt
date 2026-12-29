@@ -20,25 +20,48 @@ fun EditContext.format(command: MarkdownCommand): EditTransaction? = when (comma
     else -> formatLines(command)
 }
 
-private fun EditContext.wrap(marker: String): EditTransaction {
+private fun EditContext.wrap(requested: String): EditTransaction {
     val a = selection.start
     val b = selection.end
-    val n = marker.length
     val body = text.substring(a, b)
+    // 代码内容已有反引号时，外层分隔符必须比内部最长的一串更长。
+    val marker = if (requested == "`" && '`' in body) {
+        "`".repeat(1 + Regex("`+").findAll(body).maxOf { it.value.length })
+    } else requested
+    val n = marker.length
     fun selected(start: Int, end: Int) =
         if (selection.anchor > selection.head) EditorSelection(end, start) else EditorSelection(start, end)
     // 单星号不能把现有粗体的一半当作斜体标记。
     fun paired(start: Int, end: Int): Boolean {
         if (start < 0 || end > text.length || end - start < n * 2) return false
         if (!text.startsWith(marker, start) || !text.startsWith(marker, end - n)) return false
+        if (start > 0 && text[start - 1] == '\\') return false
+        if (end - start == n * 2 && selection.collapsed) return true
         if (marker == "*" && (text.getOrNull(start - 1) == '*' || text.getOrNull(end) == '*')) {
             return start >= 2 && text[start - 2] == '*' && text.getOrNull(end + 1) == '*'
         }
         return marker != "*" || !text.startsWith("**", start)
     }
+    // 选中多个独立节点时，不能只删掉首尾两个不相配的标记。
+    fun wholeNode(): Boolean {
+        if (!body.startsWith(requested) || !body.endsWith(requested)) return false
+        val kind = when (requested) {
+            "**" -> SyntaxKind.BOLD
+            "*" -> SyntaxKind.ITALIC
+            "~~" -> SyntaxKind.STRIKE
+            else -> SyntaxKind.CODE
+        }
+        return parseMarkdown(document.copy(text = body)).spans.any {
+            it.kind == kind && it.range == SourceRange(0, body.length) && it.markers.size == 2 &&
+                it.markers.first().endExclusive == requested.length
+        }
+    }
     return when {
         paired(a - n, b + n) -> replace(a - n, b + n, body, selected(a - n, b - n))
-        paired(a, b) -> replace(a, b, body.substring(n, body.length - n), selected(a, b - 2 * n))
+        wholeNode() -> {
+            val width = requested.length
+            replace(a, b, body.substring(width, body.length - width), selected(a, b - 2 * width))
+        }
         else -> replace(a, b, marker + body + marker, selected(a + n, b + n))
     }
 }

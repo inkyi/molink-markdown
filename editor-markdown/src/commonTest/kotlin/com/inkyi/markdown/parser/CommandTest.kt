@@ -19,6 +19,23 @@ class CommandTest {
     }
 
     @Test
+    fun emptyAndNestedFormattingRoundTrips() {
+        for (command in listOf(MarkdownCommand.ITALIC, MarkdownCommand.BOLD, MarkdownCommand.CODE, MarkdownCommand.STRIKE)) {
+            val empty = context("")
+            val apply = empty.format(command)!!
+            val pending = EditContext(empty.session, empty.document.edit(apply.resolve(empty)!!), apply.after)
+            assertEquals("", pending.format(command)!!.resolve(pending))
+        }
+        val nested = context("a`b")
+        val code = nested.format(MarkdownCommand.CODE)!!
+        assertEquals("``a`b``", code.resolve(nested))
+        val active = EditContext(nested.session, nested.document.edit(code.resolve(nested)!!), code.after)
+        assertEquals(nested.text, active.format(MarkdownCommand.CODE)!!.resolve(active))
+        val separate = context("*甲* 和 *乙*")
+        assertTrue(separate.format(MarkdownCommand.ITALIC)!!.resolve(separate)!!.contains(separate.text))
+    }
+
+    @Test
     fun multiLineAndCrLf() {
         val base = context("一\r\n二\r\n三", 6)
         assertEquals("1. 一\r\n2. 二\r\n三", base.format(MarkdownCommand.NUMBER)!!.resolve(base))
