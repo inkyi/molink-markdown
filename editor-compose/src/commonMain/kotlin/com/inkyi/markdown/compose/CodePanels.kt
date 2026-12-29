@@ -113,6 +113,8 @@ internal fun BoxScope.CodePanels(layout: TextLayoutResult, scroll: Int, viewport
                 val inset = 8.dp.toPx()
                 val rect = Size(size.width + 2 * inset, bottom - top)
                 drawRoundRect(colors.codeBackground, Offset(-inset, top), rect, CornerRadius(inset))
+                drawRoundRect(colors.code.copy(alpha = 0.16f), Offset(-inset, top), rect, CornerRadius(inset),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
             }
         } else if (syntax != null && blocks.size == fences.size) {
             if (page?.get(index)?.opening == false) continue

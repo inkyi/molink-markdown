@@ -79,7 +79,7 @@ internal fun InlineImages(slots: List<ImageSlot>, layout: TextLayoutResult, scro
 @Composable
 private fun ResizePreview(slot: ImageSlot, host: MarkdownResourceHost, state: MarkdownEditorState,
     syntax: MarkdownSyntax, colors: MarkdownColors) {
-    val bitmap = resourceBitmap(slot.ref, host) ?: return
+    val bitmap = resourceBitmap(slot.ref, host, colors) ?: return
     val density = LocalDensity.current
     var preview by remember(slot.start) { mutableStateOf<Int?>(null) }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

@@ -10,7 +10,7 @@ import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
 import org.intellij.markdown.parser.CancellationToken
 import org.intellij.markdown.parser.MarkdownParser
 
-enum class SyntaxKind { TITLE, HEADING, BOLD, ITALIC, STRIKE, LINK, CODE, QUOTE, KEYWORD, STRING, NUMBER, COMMENT, TASK }
+enum class SyntaxKind { TITLE, HEADING, BOLD, ITALIC, STRIKE, LINK, CODE, QUOTE, KEYWORD, STRING, NUMBER, COMMENT, TASK, RULE, LIST_MARK }
 
 data class SyntaxSpan(
     val kind: SyntaxKind,
@@ -20,6 +20,7 @@ data class SyntaxSpan(
     val fenceBody: SourceRange? = null,
     val language: String = "",
     val imageTitle: String? = null,
+    val headingLevel: Int = 0,
 )
 
 data class MarkdownHeading(val level: Int, val title: String, val offset: Int)
@@ -58,14 +59,17 @@ fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): Ma
             M.INLINE_LINK, M.AUTOLINK, M.FULL_REFERENCE_LINK, M.SHORT_REFERENCE_LINK, M.IMAGE -> SyntaxKind.LINK
             M.CODE_SPAN, M.CODE_BLOCK, M.CODE_FENCE -> SyntaxKind.CODE
             M.BLOCK_QUOTE -> SyntaxKind.QUOTE
+            T.HORIZONTAL_RULE -> SyntaxKind.RULE
+            T.LIST_BULLET, T.LIST_NUMBER -> SyntaxKind.LIST_MARK
             else -> null
         }
         if (kind != null && node.startOffset < node.endOffset) {
             val range = SourceRange(node.startOffset, node.endOffset)
+            var level = 0
             if (kind == SyntaxKind.TITLE || kind == SyntaxKind.HEADING) {
                 val raw = source.text.substring(range.start, range.endExclusive).trim()
                 val setext = node.type == M.SETEXT_1 || node.type == M.SETEXT_2
-                val level = if (setext) {
+                level = if (setext) {
                     if (node.type == M.SETEXT_1) 1 else 2
                 } else raw.takeWhile { it == '#' }.length.coerceIn(1, 6)
                 val title = if (setext) raw.substringBeforeLast('\n').replace('\n', ' ')
@@ -90,7 +94,7 @@ fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): Ma
                         }
                     }
                     else null
-                spans.add(SyntaxSpan(kind, range, node.markers(source.text), resource, imageTitle = title))
+                spans.add(SyntaxSpan(kind, range, node.markers(source.text), resource, imageTitle = title, headingLevel = level))
             }
         }
         // 代码中的星号和链接只作为字面内容。

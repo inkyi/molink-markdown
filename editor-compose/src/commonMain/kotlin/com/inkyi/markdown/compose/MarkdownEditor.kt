@@ -154,7 +154,8 @@ internal fun TextFieldBuffer.highlight(
         spans.count { it.kind == SyntaxKind.TASK } == syntax.spans.count { it.kind == SyntaxKind.TASK } &&
         (composition == null || spans.none { it.kind == SyntaxKind.TASK &&
             it.range.start < composition.max && it.range.endExclusive > composition.min })
-    for ((kind, range) in spans) {
+    for (span in spans) {
+        val (kind, range) = span
         if (kind == SyntaxKind.TASK && !tasks) continue
         if (kind != SyntaxKind.CODE && composition != null && range.start < composition.max && range.endExclusive > composition.min) continue
         val start = displayOffset(range.start, false)
@@ -169,7 +170,7 @@ internal fun TextFieldBuffer.highlight(
                 if (last > end) addStyle(SpanStyle(color = colors.muted), end, last)
             }
         }
-        val style = kind.style(colors)
+        val style = span.style(colors)
         addStyle(style, start, end)
     }
 }
@@ -178,7 +179,7 @@ internal fun TextFieldBuffer.highlight(
 fun MarkdownEditor(
     state: MarkdownEditorState,
     modifier: Modifier = Modifier,
-    colors: MarkdownColors = MarkdownColors(),
+    colors: MarkdownColors = LocalMarkdownTheme.current.colors,
     syntaxHighlighting: Boolean = true,
     readOnly: Boolean = false,
     mode: MarkdownEditorMode = MarkdownEditorMode.SOURCE,
@@ -247,7 +248,7 @@ fun MarkdownEditor(
                         .onPreviewKeyEvent { state.handleShortcut(it) },
                     readOnly = locked,
                     inputTransformation = remember(state) { state.listInput() },
-                    textStyle = TextStyle(color = colors.text, fontSize = 17.sp, lineHeight = 29.sp),
+                    textStyle = LocalMarkdownTheme.current.body(colors),
                     cursorBrush = SolidColor(colors.accent),
                     outputTransformation = if (!styleEditor && !searching) null else remember(colors, mode, locked, searching) {
                         OutputTransformation {
@@ -322,16 +323,24 @@ fun MarkdownEditor(
     }
 }
 
-internal fun SyntaxKind.style(colors: MarkdownColors): SpanStyle = when (this) {
+internal fun SyntaxSpan.style(colors: MarkdownColors): SpanStyle = when (kind) {
+    SyntaxKind.LIST_MARK -> SpanStyle(colors.accent, fontWeight = FontWeight.Medium)
+    SyntaxKind.RULE -> SpanStyle(colors.muted, letterSpacing = 0.15.em)
     SyntaxKind.TITLE -> SpanStyle(colors.accent, 1.55.em, fontWeight = FontWeight.Bold)
-    SyntaxKind.HEADING -> SpanStyle(colors.accent, 1.2.em, fontWeight = FontWeight.Bold)
+    SyntaxKind.HEADING -> SpanStyle(if (headingLevel > 3) colors.text else colors.accent,
+        when (headingLevel) {
+            3 -> 1.12.em
+            4 -> 1.06.em
+            5, 6 -> 1.em
+            else -> 1.2.em
+        }, fontWeight = if (headingLevel == 6) FontWeight.Medium else FontWeight.Bold)
     SyntaxKind.BOLD -> SpanStyle(fontWeight = FontWeight.Bold)
     SyntaxKind.ITALIC -> SpanStyle(fontStyle = FontStyle.Italic)
     SyntaxKind.STRIKE -> SpanStyle(textDecoration = TextDecoration.LineThrough)
     SyntaxKind.LINK -> SpanStyle(colors.accent, textDecoration = TextDecoration.Underline)
     SyntaxKind.CODE -> SpanStyle(colors.text, fontFamily = FontFamily.Monospace, background = colors.codeBackground)
     SyntaxKind.TASK -> taskStyle
-    SyntaxKind.QUOTE -> SpanStyle(colors.muted)
+    SyntaxKind.QUOTE -> SpanStyle(colors.muted, background = colors.accent.copy(alpha = 0.055f))
     SyntaxKind.KEYWORD -> SpanStyle(colors.accent, fontWeight = FontWeight.Bold)
     SyntaxKind.STRING -> SpanStyle(colors.code)
     SyntaxKind.NUMBER -> SpanStyle(colors.text, fontWeight = FontWeight.Bold)

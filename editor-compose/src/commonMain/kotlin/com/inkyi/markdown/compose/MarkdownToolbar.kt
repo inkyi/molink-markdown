@@ -1,6 +1,7 @@
 package com.inkyi.markdown.compose
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -48,7 +49,7 @@ private fun Divider(colors: MarkdownColors) {
 fun MarkdownToolbar(
     state: MarkdownEditorState,
     modifier: Modifier = Modifier,
-    colors: MarkdownColors = MarkdownColors(),
+    colors: MarkdownColors = LocalMarkdownTheme.current.colors,
     readOnly: Boolean = false,
 ) {
     val editable = !readOnly && state.canEdit && state.tableBase == null
@@ -117,6 +118,7 @@ internal fun Tool(
     }
     Box(
         Modifier.clip(RoundedCornerShape(6.dp))
+            .then(if (focused && enabled) Modifier.border(1.dp, colors.accent, RoundedCornerShape(6.dp)) else Modifier)
             .background(colors.accent.copy(alpha = fill))
             .semantics { contentDescription = label; if (active) selected = true }
             .then(if (!enabled && icon != null) Modifier.hoverable(interaction) else Modifier)

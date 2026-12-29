@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontFamily
@@ -20,7 +21,7 @@ import kotlinx.coroutines.*
 fun MarkdownViewer(
     markdown: String,
     modifier: Modifier = Modifier,
-    colors: MarkdownColors = MarkdownColors(),
+    colors: MarkdownColors = LocalMarkdownTheme.current.colors,
     resourceHost: MarkdownResourceHost? = null,
 ) {
     val source = remember(markdown) { DocumentSnapshot("preview", 0, markdown) }
@@ -114,7 +115,7 @@ internal fun MarkdownSyntax.readBlock(
                     if (last > b) addStyle(SpanStyle(color = colors.muted), b, last)
                 }
             }
-            addStyle(span.kind.style(colors), a, b)
+            if (span.kind != SyntaxKind.QUOTE) addStyle(span.style(colors), a, b)
             val resource = span.resource
             if (resource != null && host != null) {
                 addLink(LinkAnnotation.Clickable(resource.uri) { host.open(resource) }, a, b)
@@ -144,7 +145,7 @@ internal fun ReadingPane(
         if (jump != null && jump.block in blocks.indices) list.requestScrollToItem(jump.block)
     }
     SelectionContainer(modifier) {
-        LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(LocalMarkdownTheme.current.blockSpacing)) {
             items(blocks.size) { index ->
                 val range = blocks[index]
                 syntax.tables[range]?.let {
@@ -154,8 +155,20 @@ internal fun ReadingPane(
                 val parts = remember(syntax, range) { syntax.blockSpans(range) }
                 val code = parts.firstOrNull()?.takeIf { it.fenceBody != null }
                 val content = remember(syntax, range, colors, host) { syntax.readBlock(range, parts, colors, host) }
-                val panel = if (code != null) Modifier.background(colors.codeBackground, RoundedCornerShape(8.dp)).padding(12.dp)
-                    else Modifier
+                if (parts.firstOrNull()?.kind == SyntaxKind.RULE) {
+                    Spacer(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(1.dp)
+                        .background(colors.muted.copy(alpha = 0.35f)))
+                    return@items
+                }
+                val panel = when {
+                    code != null -> Modifier.background(colors.codeBackground, RoundedCornerShape(10.dp)).padding(14.dp)
+                    parts.firstOrNull()?.kind == SyntaxKind.QUOTE -> Modifier
+                        .background(colors.accent.copy(alpha = 0.055f), RoundedCornerShape(6.dp))
+                        .drawBehind { drawRect(colors.accent, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height)) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                    (parts.firstOrNull()?.headingLevel ?: 0) > 0 && index > 0 -> Modifier.padding(top = 8.dp)
+                    else -> Modifier
+                }
                 Column(Modifier.fillMaxWidth().then(panel)) {
                     if (code != null) {
                         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.End) {
@@ -163,7 +176,7 @@ internal fun ReadingPane(
                         }
                         Spacer(Modifier.fillMaxWidth().height(1.dp).background(colors.muted.copy(alpha = 0.2f)))
                     }
-                    val bodyStyle = TextStyle(colors.text, 17.sp, lineHeight = 29.sp)
+                    val bodyStyle = LocalMarkdownTheme.current.body(colors)
                     if (parts.any { it.kind == SyntaxKind.TASK }) {
                         var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
                         Box {
@@ -174,7 +187,7 @@ internal fun ReadingPane(
                     if (host != null) {
                         for (part in parts) {
                             val ref = part.resource ?: continue
-                            if (ref.image) key(host, ref) { ResourceImage(ref, host, part.widthPercent) }
+                            if (ref.image) key(host, ref) { ResourceImage(ref, host, part.widthPercent, colors) }
                         }
                     }
                 }
@@ -183,23 +196,48 @@ internal fun ReadingPane(
     }
 }
 
-@Composable
-internal fun resourceBitmap(ref: MarkdownResource, host: MarkdownResourceHost): ImageBitmap? {
-    val bitmap by produceState<ImageBitmap?>(null, ref, host) {
-        value = try {
-            host.loadImage(ref)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-    }
-    return bitmap
+/** 宿主内容在相同地址下更新时，由宿主提供可观察的版本。 */
+interface VersionedResourceHost : MarkdownResourceHost {
+    fun version(resource: MarkdownResource): Long
 }
 
 @Composable
-internal fun ResourceImage(ref: MarkdownResource, host: MarkdownResourceHost, percent: Int?) {
-    resourceBitmap(ref, host)?.let {
+internal fun resourceBitmap(ref: MarkdownResource, host: MarkdownResourceHost, colors: MarkdownColors): ImageBitmap? {
+    val version = (host as? VersionedResourceHost)?.version(ref)
+    return key(ref, host, version) {
+        var attempt by remember { mutableIntStateOf(0) }
+        var loading by remember { mutableStateOf(true) }
+        var bitmap by remember { mutableStateOf<ImageBitmap?>(null) }
+        LaunchedEffect(attempt) {
+            val result = try {
+                host.loadImage(ref)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            ensureActive()
+            bitmap = result
+            loading = false
+        }
+        if (bitmap == null) {
+            val shape = RoundedCornerShape(8.dp)
+            val message = if (loading) "图片加载中…" else "图片加载失败，点击重试"
+            Box(Modifier.fillMaxWidth().heightIn(max = 88.dp).background(colors.accent.copy(alpha = 0.06f), shape)
+                .border(1.dp, colors.muted.copy(alpha = 0.24f), shape)
+                .clickable(enabled = !loading) { loading = true; attempt++ }
+                .padding(8.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                BasicText(listOf(ref.label, message).filter { it.isNotBlank() }.joinToString(" · "),
+                    maxLines = 2, style = TextStyle(if (loading) colors.muted else colors.accent, 13.sp))
+            }
+        }
+        bitmap
+    }
+}
+
+@Composable
+internal fun ResourceImage(ref: MarkdownResource, host: MarkdownResourceHost, percent: Int?, colors: MarkdownColors) {
+    resourceBitmap(ref, host, colors)?.let {
         val width = (percent ?: 100) / 100f
         Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
             val frame = Modifier.heightIn(max = (320 * width).dp).fillMaxWidth(width)

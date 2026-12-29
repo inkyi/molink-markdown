@@ -36,12 +36,13 @@ internal fun TaskControls(
     if (marks.size != tasks.size) return
     val radius = with(LocalDensity.current) { 12.dp.roundToPx() }
     // 混排时中文回退字体可能增加行底留白，任务框固定在行首的标准行高内。
-    val lineHeight = with(LocalDensity.current) { 29.sp.toPx() }
+    val height = LocalMarkdownTheme.current.lineHeight
+    val lineHeight = with(LocalDensity.current) { height.toPx() }
     for ((index, marker) in marks.withIndex()) {
         val task = tasks[index]
         val line = layout.getLineForOffset(marker.start)
         val top = layout.getLineTop(line)
-        val y = top + (if (layout.layoutInput.style.lineHeight == 29.sp) lineHeight else layout.getLineBottom(line) - top) / 2 - scroll + radius / 6
+        val y = top + (if (layout.layoutInput.style.lineHeight == height) lineHeight else layout.getLineBottom(line) - top) / 2 - scroll + radius / 6
         if (y < -radius || y > viewport + radius) continue
         val bullet = marker.start >= 2 && text[marker.start - 2] in "-*+•" && text[marker.start - 1] == ' '
         val x = if (bullet) layout.getBoundingBox(marker.start - 2).left + radius

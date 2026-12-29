@@ -108,7 +108,7 @@ internal class PageSource(val index: PageIndex, val text: String, caret: Int = -
             if (span.fenceBody != null) {
                 result.fences.add(PageFence(span, start, stop, range.start >= begin, range.endExclusive <= end))
             }
-            builder.addStyle(span.kind.style(colors), start, stop)
+            builder.addStyle(span.style(colors), start, stop)
         }
         result.output = builder.toAnnotatedString()
         return result

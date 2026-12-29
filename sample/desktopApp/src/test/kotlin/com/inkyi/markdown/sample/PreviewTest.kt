@@ -1,6 +1,8 @@
 package com.inkyi.markdown.sample
 
 import androidx.compose.ui.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.*
 import com.inkyi.markdown.compose.*
@@ -10,6 +12,37 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class PreviewTest {
+    @Test fun darkReadingAndRetry() {
+        val text = "# Title\n\n### Notes\n\n> Quote\n\n---\n\n- item\n\n![leaf](demo://image)"
+        var count = 0
+        val host = object : MarkdownResourceHost {
+            override suspend fun loadImage(resource: MarkdownResource): ImageBitmap? {
+                if (++count == 1) return null
+                return ImageBitmap(50, 50)
+            }
+            override fun open(resource: MarkdownResource) = Unit
+        }
+        val scene = ImageComposeScene(640, 480) {
+            ProvideMarkdownTheme(MarkdownTheme.Dark) {
+                MarkdownViewer(text, Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF172127)), resourceHost = host)
+            }
+        }
+        try {
+            scene.settle()
+            scene.save("reader-dark")
+            val button = scene.semanticsOwners.first().rootSemanticsNode.nodes().first {
+                it.config.getOrNull(SemanticsProperties.Text)?.any { t -> "点击重试" in t.text } == true &&
+                    SemanticsActions.OnClick in it.config
+            }
+            assertTrue(button.config[SemanticsActions.OnClick].action!!())
+            scene.settle()
+            assertEquals(2, count)
+            assertFalse(scene.texts().any { "点击重试" in it })
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test fun inactivePageUsesGlobalTaskOffset() {
         val prefix = "行\n".repeat(47) + "\n"
         val raw = prefix + "- [ ] 后页\n\n" + "a".repeat(33000)

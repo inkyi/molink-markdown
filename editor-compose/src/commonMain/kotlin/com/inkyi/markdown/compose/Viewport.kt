@@ -83,7 +83,7 @@ internal fun ViewportEditor(
     val first = (pages.pageAt(if (wide) cursor.end else startOffset) - 1).coerceAtLeast(0)
     val last = (pages.pageAt(if (wide) cursor.end else endOffset) + 1).coerceAtMost(pages.lastIndex)
     val list = rememberLazyListState(first)
-    val style = TextStyle(color = colors.text, fontSize = 17.sp, lineHeight = 29.sp)
+    val style = LocalMarkdownTheme.current.body(colors)
     var hasFocus by remember { mutableStateOf(false) }
     var request by remember { mutableStateOf(false) }
     val scroll = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
