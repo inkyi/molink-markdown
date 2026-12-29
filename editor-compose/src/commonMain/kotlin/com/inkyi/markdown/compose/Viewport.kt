@@ -78,8 +78,10 @@ internal fun ViewportEditor(
     val ime = state.composition
     val startOffset = minOf(cursor.min, ime?.min ?: cursor.min)
     val endOffset = maxOf(cursor.max, ime?.max ?: cursor.max)
-    val first = (pages.pageAt(startOffset) - 1).coerceAtLeast(0)
-    val last = (pages.pageAt(endOffset) + 1).coerceAtMost(pages.lastIndex)
+    // 原生选区始终保留全文坐标。宽选区只让活动端进入输入框排版，其余段各自绘制选中背景。
+    val wide = ime == null && pages.pageAt(endOffset) - pages.pageAt(startOffset) > 2
+    val first = (pages.pageAt(if (wide) cursor.end else startOffset) - 1).coerceAtLeast(0)
+    val last = (pages.pageAt(if (wide) cursor.end else endOffset) + 1).coerceAtMost(pages.lastIndex)
     val list = rememberLazyListState(first)
     val style = TextStyle(color = colors.text, fontSize = 17.sp, lineHeight = 29.sp)
     var hasFocus by remember { mutableStateOf(false) }
@@ -89,16 +91,20 @@ internal fun ViewportEditor(
     val begin = pages[first]
     val limit = pages.getOrNull(last + 1) ?: text.length
     val end = if (last + 1 < pages.size && text[limit - 1] == '\n') limit - 1 else limit
-    // 极大范围选区退回原文，避免为全选构建数万个样式与图片。
     val active = remember(source, begin, end, live, host, colors) {
-        if (end - begin > 8192) null else source?.page(begin, end, live, host != null, colors)
+        source?.page(begin, end, live, host != null, colors)
     }
     val latest by rememberUpdatedState(active)
+    var restoreRange by remember { mutableStateOf<Pair<String, TextRange>?>(null) }
     var previousPage by remember { mutableIntStateOf(first) }
     SideEffect {
         if (previousPage != first) {
             list.requestScrollToItem(first)
-            if (hasFocus) request = true
+            if (hasFocus || request) {
+                // LazyColumn 搬移输入框时的暂时失焦会把选区折叠到活动端。
+                if (wide && hasFocus) restoreRange = text to cursor
+                request = true
+            }
             previousPage = first
         }
     }
@@ -111,6 +117,11 @@ internal fun ViewportEditor(
         if (request) {
             withFrameNanos { }
             focus.requestFocus()
+            val saved = restoreRange
+            restoreRange = null
+            if (saved != null && state.composition == null && state.markdown == saved.first &&
+                state.selection == TextRange(saved.second.end)
+            ) state.inputState.edit { selection = saved.second }
             request = false
         }
         val result = layout ?: return@LaunchedEffect
@@ -120,6 +131,7 @@ internal fun ViewportEditor(
         }
     }
 
+    val windowed by rememberUpdatedState(wide)
     val leftEdge by rememberUpdatedState(begin)
     val rightEdge by rememberUpdatedState(end)
     val priorLength by rememberUpdatedState(text.length)
@@ -170,8 +182,14 @@ internal fun ViewportEditor(
                         onTextLayout = { get -> layout = get() },
                         outputTransformation = remember(state) {
                             OutputTransformation {
-                                val left = minOf(leftEdge, selection.min, length, state.composition?.min ?: length)
-                                val right = maxOf(selection.max, state.composition?.max ?: 0, rightEdge + length - priorLength).coerceIn(left, length)
+                                // 选区跳转和大范围替换可能先触发输出变换，下一帧才更新分段边界。
+                                val imeRange = state.composition
+                                val distant = selection.end < leftEdge - 8192 || selection.end > rightEdge + 8192
+                                val local = imeRange == null && (windowed || selection.length > 8192 || distant)
+                                val left = if (local) leftEdge.coerceIn(0, length)
+                                    else minOf(leftEdge, selection.min, imeRange?.min ?: length)
+                                val right = if (local) rightEdge.coerceIn(left, length)
+                                    else maxOf(selection.max, imeRange?.max ?: 0, rightEdge + length - priorLength).coerceIn(left, length)
                                 if (right < length) delete(right, length)
                                 if (left > 0) delete(0, left)
                                 if (latest != null && !state.search.visible && left == leftEdge && right == rightEdge && length == right - left &&
@@ -204,7 +222,7 @@ internal fun ViewportEditor(
                     PageControls(visual, measured, state, colors, locked, live, host, false)
                     BasicText(
                         visual?.output ?: AnnotatedString(part), style = style, onTextLayout = { measured = it },
-                        modifier = Modifier.fillMaxWidth().then(drag.page("block-$index", offset, measured, colors.accent, visual))
+                        modifier = Modifier.fillMaxWidth().then(drag.page("block-$index", offset, measured, colors.accent, visual, cursor.takeIf { wide }))
                             .pointerInput(offset, part, visual) {
                             detectTapGestures { point ->
                                 if (state.composition == null) {

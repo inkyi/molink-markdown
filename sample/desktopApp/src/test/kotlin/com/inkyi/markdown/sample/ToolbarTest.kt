@@ -10,6 +10,44 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class ToolbarTest {
+    @Test fun largeSelectionKeepsLocalLayoutAndFullReplacement() {
+        val text = ("- [ ] next\n\n" + "abc\n".repeat(10) + "\n").repeat(840)
+        for (reverse in listOf(false, true)) {
+            val state = MarkdownEditorState("range", text)
+            val scene = ImageComposeScene(640, 700) {
+                MarkdownEditor(state, mode = MarkdownEditorMode.LIVE_PREVIEW)
+            }
+            fun frame() = scene.render().close()
+            fun root() = scene.semanticsOwners.first().rootSemanticsNode
+            fun field() = root().find { SemanticsActions.SetSelection in it }!!
+            val start = 10
+            val stop = text.length - 10
+            val a = if (reverse) stop else start
+            val b = if (reverse) start else stop
+            try {
+                repeat(12) { frame(); Thread.sleep(24) }
+                assertTrue(field().config[SemanticsActions.RequestFocus].action!!())
+                repeat(5) { frame() }
+                assertTrue(field().config[SemanticsActions.SetSelection].action!!(a, b, true))
+                repeat(10) { frame(); Thread.sleep(16) }
+                assertEquals(androidx.compose.ui.text.TextRange(a, b), state.selection)
+                val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                assertTrue(field().config[SemanticsActions.GetTextLayoutResult].action!!(layout))
+                val size = layout.single().layoutInput.text.length
+                assertTrue(size <= 8192, "活动排版长度 $size")
+                assertNotNull(root().find { it.getOrNull(SemanticsProperties.Role) == Role.Checkbox })
+                assertTrue(scene.sendKeyEvent(KeyEvent(Key.Backspace, KeyEventType.KeyDown)))
+                repeat(5) { frame() }
+                assertEquals(text.removeRange(start, stop), state.markdown)
+                assertTrue(state.undo())
+                repeat(5) { frame() }
+                assertEquals(text, state.markdown)
+            } finally {
+                scene.close()
+            }
+        }
+    }
+
     private fun SemanticsNode.find(match: (SemanticsConfiguration) -> Boolean): SemanticsNode? =
         if (match(config)) this else children.firstNotNullOfOrNull { it.find(match) }
 

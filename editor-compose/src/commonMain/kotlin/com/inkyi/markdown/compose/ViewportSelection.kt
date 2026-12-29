@@ -18,17 +18,18 @@ internal class ViewportSelection(private val list: LazyListState) {
     private var range by mutableStateOf<TextRange?>(null)
 
     @Composable
-    fun page(key: Any, start: Int, result: TextLayoutResult?, color: Color, visual: PageVisual?): Modifier {
+    fun page(key: Any, start: Int, result: TextLayoutResult?, color: Color, visual: PageVisual?, committed: TextRange? = null): Modifier {
         DisposableEffect(key, start, result, visual) {
             if (result != null) pages[key] = Page(start, result, visual)
             onDispose { pages.remove(key) }
         }
         return Modifier.drawWithContent {
             drawContent()
-            val selected = range ?: return@drawWithContent
+            val selected = range ?: committed ?: return@drawWithContent
             val layout = result ?: return@drawWithContent
             val a = maxOf(0, selected.min - start)
             val b = selected.max - start
+            if (b <= 0 || a >= layout.layoutInput.text.length) return@drawWithContent
             val from = visual?.display(a) ?: a
             val to = minOf(layout.layoutInput.text.length, visual?.display(b, true) ?: b)
             if (from < to) drawPath(layout.getPathForRange(from, to), color.copy(alpha = 0.28f))
@@ -66,7 +67,7 @@ internal class ViewportSelection(private val list: LazyListState) {
                 try {
                     while (true) {
                         val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
-                        if (state.composition != null || text != state.markdown) break
+                        if (state.composition != null || text != state.markdown || currentEvent.changes.size > 1) break
                         if (range == null && (change.position - down.position).getDistance() < viewConfiguration.touchSlop) {
                             if (!change.pressed) break
                             continue
@@ -77,6 +78,7 @@ internal class ViewportSelection(private val list: LazyListState) {
                         hit(point)?.let { range = TextRange(anchor, it) }
                         if (!change.pressed) {
                             range?.let { selected ->
+                                if (selected.max > text.length) return@let
                                 state.inputState.edit { selection = selected }
                                 focus()
                             }
