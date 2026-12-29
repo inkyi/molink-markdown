@@ -191,6 +191,7 @@ fun MarkdownEditor(
     onMarkdownChange: (DocumentSnapshot) -> Unit = {},
 ) {
     key(state) {
+        val options = LocalMarkdownOptions.current
         val locked = state.retired || readOnly || mode == MarkdownEditorMode.READING
         SideEffect { state.readOnly = locked }
         val requester = remember { FocusRequester() }
@@ -251,7 +252,7 @@ fun MarkdownEditor(
                         .onFocusChanged { focused = it.isFocused }
                         .onPreviewKeyEvent { state.handleShortcut(it) },
                     readOnly = locked,
-                    inputTransformation = remember(state) { state.listInput() },
+                    inputTransformation = remember(state, options.smartLists) { state.listInput(options.smartLists) },
                     textStyle = LocalMarkdownTheme.current.body(colors),
                     cursorBrush = SolidColor(colors.accent),
                     outputTransformation = if (!styleEditor && !searching) null else remember(colors, mode, locked, searching) {
@@ -291,7 +292,7 @@ fun MarkdownEditor(
                 }
                 return@Column
             }
-            if (!locked && focused && state.composition == null && !searching && !state.outlineVisible) {
+            if (options.suggestions && !locked && focused && state.composition == null && !searching && !state.outlineVisible) {
                 key(state.selection, state.snapshot.revision, state.completionProvider) {
                     Suggestions(state, colors, state.completionProvider)
                 }

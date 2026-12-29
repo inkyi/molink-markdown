@@ -65,7 +65,10 @@ class LongSceneTest {
             send(SetComposingTextCommand("", 1))
             assertNull(state.composition)
             assertEquals(committed, state.markdown)
-            if (bench) println("BENCH input/$size median_us=${samples.sorted()[3]} max_us=${samples.max()}")
+            if (bench) {
+                val heap = java.lang.management.ManagementFactory.getMemoryMXBean().heapMemoryUsage
+                println("BENCH input/$size median_us=${samples.sorted()[3]} max_us=${samples.max()} heap_used=${heap.used}")
+            }
         } finally {
             scene.close()
         }

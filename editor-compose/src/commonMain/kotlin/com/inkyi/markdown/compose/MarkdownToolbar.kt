@@ -52,6 +52,7 @@ fun MarkdownToolbar(
     colors: MarkdownColors = LocalMarkdownTheme.current.colors,
     readOnly: Boolean = false,
 ) {
+    val options = LocalMarkdownOptions.current
     val editable = !readOnly && state.canEdit && state.tableBase == null
     Row(
         modifier.horizontalScroll(rememberScrollState()).padding(vertical = 3.dp),
@@ -67,6 +68,7 @@ fun MarkdownToolbar(
             state.outlineVisible = !state.outlineVisible
         }
         for (group in groups) {
+            if (group.all { it.label in options.hiddenTools }) continue
             Divider(colors)
             for (icon in group) {
                 IconTool(icon, colors, editable) {
@@ -75,8 +77,18 @@ fun MarkdownToolbar(
                 }
             }
         }
-        Divider(colors)
-        ClipboardTools(state, colors, editable)
+        if (ClipCommand.entries.any { it.icon.label !in options.hiddenTools }) {
+            Divider(colors)
+            ClipboardTools(state, colors, editable)
+        }
+        for (tool in options.extraTools) {
+            Tool(tool.symbol, tool.description, colors, editable) {
+                if (state.canEdit && !state.editingTable) {
+                    tool.transaction(state.context())?.let(state::applyTransaction)
+                    state.focusEditor()
+                }
+            }
+        }
     }
 }
 
@@ -89,6 +101,7 @@ internal fun IconTool(
     feedback: String? = null,
     onClick: () -> Unit,
 ) {
+    if (icon.label in LocalMarkdownOptions.current.hiddenTools) return
     val label = LocalMarkdownToolbarLabels.current(icon.label).ifBlank { icon.label.chinese }
     Tool(null, label, colors, enabled, icon, active, feedback, onClick)
 }

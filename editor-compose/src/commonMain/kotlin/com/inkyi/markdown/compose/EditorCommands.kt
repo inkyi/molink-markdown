@@ -12,7 +12,8 @@ fun MarkdownEditorState.execute(command: MarkdownCommand): Boolean {
 }
 
 // 在输入事务中处理单个换行，硬件回车与软键盘共用规则，多行粘贴保持原样。
-internal fun MarkdownEditorState.listInput() = InputTransformation {
+internal fun MarkdownEditorState.listInput(enabled: Boolean = true) = InputTransformation {
+    if (!enabled) return@InputTransformation
     if (!canEdit || !originalSelection.collapsed || length != originalText.length + 1) return@InputTransformation
     val at = originalSelection.start
     if (selection != TextRange(at + 1) || charAt(at) != '\n') return@InputTransformation

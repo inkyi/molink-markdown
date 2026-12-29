@@ -68,6 +68,7 @@ internal fun ViewportEditor(
     host: MarkdownResourceHost?,
     onFocus: (Boolean) -> Unit,
 ) {
+    val smartLists = LocalMarkdownOptions.current.smartLists
     val text = state.markdown
     val index = remember(syntax) { syntax?.let(::PageIndex) }
     val source = remember(index, text) { index?.let { PageSource(it, text, state.selection.end) } }
@@ -158,7 +159,7 @@ internal fun ViewportEditor(
                             .onPreviewKeyEvent { event ->
                                 state.handleShortcut(event) || state.crossEdge(event, begin, end)
                             },
-                        inputTransformation = remember(state) {
+                        inputTransformation = remember(state, smartLists) {
                             InputTransformation {
                                 // 变换边缘可能映射到一整段隐藏正文，禁止用户输入碰到视口外的原文。
                                 // Android IME 将光标设在输出边界时，删除映射可能返回整段隐藏文字。
@@ -182,7 +183,7 @@ internal fun ViewportEditor(
                                 if (length < left + tail || !result.regionMatches(0, original, 0, left) ||
                                     !result.regionMatches(length - tail, original, right, tail)
                                 ) revertAllChanges()
-                            }.then(state.listInput())
+                            }.then(state.listInput(smartLists))
                         },
                         textStyle = style,
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.accent),

@@ -9,5 +9,5 @@ plugins {
 
 allprojects {
     group = "com.inkyi.markdown"
-    version = "0.1.0-SNAPSHOT"
+    version = "0.1.0-rc.1"
 }

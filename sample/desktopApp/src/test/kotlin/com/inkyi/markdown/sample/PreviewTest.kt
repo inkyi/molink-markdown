@@ -12,6 +12,31 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class PreviewTest {
+    @Test fun hostToolUsesSharedHistory() {
+        val state = MarkdownEditorState("custom", "原文")
+        val options = MarkdownOptions(
+            hiddenTools = setOf(MarkdownToolbarText.Bold),
+            extraTools = listOf(MarkdownTool("★", "插入星标") { replace(0, 0, "★") }),
+        )
+        val scene = ImageComposeScene(1100, 100) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalMarkdownOptions provides options) {
+                MarkdownToolbar(state)
+            }
+        }
+        try {
+            scene.settle()
+            val nodes = scene.semanticsOwners.first().rootSemanticsNode.nodes().toList()
+            fun SemanticsNode.label() = config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()
+            assertFalse(nodes.any { it.label() == "加粗" })
+            assertTrue(nodes.first { it.label() == "插入星标" }.config[SemanticsActions.OnClick].action!!())
+            assertEquals("★原文", state.markdown)
+            assertTrue(state.undo())
+            assertEquals("原文", state.markdown)
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test fun englishOutlineDoesNotChangeSource() {
         val state = MarkdownEditorState("demo", "中文😀").apply { outlineVisible = true }
         val scene = ImageComposeScene(640, 480) {

@@ -16,7 +16,8 @@ internal fun Suggestions(state: MarkdownEditorState, colors: MarkdownColors, pro
     var dismissed by remember(base) { mutableStateOf(false) }
     if (dismissed) return
     val ui = LocalMarkdownLanguage.current
-    val commands = remember(query, ui) {
+    val extra = LocalMarkdownOptions.current.slashCommands
+    val commands = remember(query, ui, extra) {
         query.copy(query = "").commands().map { item ->
             val name = item.label.substringBefore(' ')
             if (ui == MarkdownLanguage.Chinese) item else item.copy(
@@ -27,9 +28,9 @@ internal fun Suggestions(state: MarkdownEditorState, colors: MarkdownColors, pro
                 },
                 markdown = if (name == "table") ui.newTable().render() else item.markdown,
             )
-        }.filter { it.label.contains(query.query, ignoreCase = true) }
+        }.plus(if (query.trigger == "/") extra else emptyList()).filter { it.label.contains(query.query, ignoreCase = true) }
     }
-    val options by produceState(commands, base, provider, ui) {
+    val options by produceState(commands, base, provider, ui, extra) {
         value = commands
         if (query.trigger != "/" && provider != null) {
             delay(90)

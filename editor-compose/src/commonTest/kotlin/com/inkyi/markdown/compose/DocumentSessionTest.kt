@@ -36,6 +36,21 @@ class DocumentSessionTest {
         assertTrue(old.type())
     }
 
+    @Test fun pendingTableAndCancellationKeepSessionOpen() = runTest {
+        val store = Store()
+        val doc = DocumentSession.load("a", store)
+        doc.editor.tableBase = doc.editor.context()
+        assertFalse(doc.close())
+        assertFalse(doc.refresh())
+        doc.editor.tableBase = null
+        assertTrue(doc.editor.type())
+        store.during = { throw kotlinx.coroutines.CancellationException() }
+        assertFailsWith<kotlinx.coroutines.CancellationException> { doc.save() }
+        assertFalse(doc.busy)
+        assertTrue(doc.dirty)
+        assertFalse(doc.closed)
+    }
+
     @Test fun roundTripAndRetireOldEditor() = runTest {
         val store = Store()
         val doc = DocumentSession.load("a", store)
