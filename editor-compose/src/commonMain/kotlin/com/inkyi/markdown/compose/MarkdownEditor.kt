@@ -31,7 +31,7 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
     val selection: TextRange get() = inputState.selection
     val composition: TextRange? get() = inputState.composition
     val markdown: String get() = inputState.text.toString()
-    val largeDocument: Boolean get() = inputState.text.length > 262144
+    val largeDocument: Boolean get() = inputState.text.length > VIEWPORT_THRESHOLD
     var limitedHighlighting by mutableStateOf(false)
         internal set
 
@@ -167,13 +167,24 @@ fun MarkdownEditor(
         }
         val source = state.snapshot
         val preview = mode == MarkdownEditorMode.READING || mode == MarkdownEditorMode.SPLIT
-        val styleEditor = syntaxHighlighting && !state.largeDocument
+        var paged by remember { mutableStateOf(state.largeDocument) }
+        LaunchedEffect(state.largeDocument, state.composition == null) {
+            if (state.composition == null && paged != state.largeDocument) {
+                val restore = focused && mode != MarkdownEditorMode.READING
+                paged = state.largeDocument
+                withFrameNanos { }
+                if (restore && !state.readOnly) requester.requestFocus()
+            }
+        }
+        val styleEditor = syntaxHighlighting && !paged
         val parsed = rememberSyntax(source, styleEditor || preview)
         val current = parsed.takeIf { styleEditor }
         val searching = state.search.visible
         SideEffect { state.limitedHighlighting = (current?.spans?.size ?: 0) > DENSE_SPAN_LIMIT }
         val editor: @Composable () -> Unit = {
-            BasicTextField(
+            if (paged) {
+                ViewportEditor(state, colors, locked, requester) { focused = it }
+            } else BasicTextField(
                 state = state.inputState,
                 modifier = Modifier.fillMaxSize()
                     .focusRequester(requester)

@@ -14,6 +14,42 @@ class ToolbarTest {
         if (match(config)) this else children.firstNotNullOfOrNull { it.find(match) }
 
     @Test
+    fun deleteAcrossPageAndUndo() {
+        val source = "abc\n".repeat(10000)
+        val state = MarkdownEditorState("large", source)
+        val focus = FocusRequester()
+        val scene = ImageComposeScene(800, 360) { MarkdownEditor(state, Modifier.focusRequester(focus)) }
+        fun render() = repeat(5) { scene.render().close() }
+        try {
+            render()
+            focus.requestFocus()
+            render()
+            fun select(a: Int, b: Int) {
+                val field = scene.semanticsOwners.first().rootSemanticsNode.find { SemanticsActions.SetSelection in it }!!
+                field.config[SemanticsActions.RequestFocus].action!!()
+                assertTrue(field.config[SemanticsActions.SetSelection].action!!(a, b, true))
+                render()
+            }
+            for ((a, b) in listOf(19200 to 19200, 19000 to 19500)) {
+                select(a, b)
+                assertEquals(a, state.selection.start)
+                assertEquals(b, state.selection.end)
+                val current = scene.semanticsOwners.first().rootSemanticsNode.find { SemanticsActions.SetSelection in it }!!
+                assertTrue(current.config[SemanticsProperties.Focused], "lost focus at $a")
+                assertTrue(scene.sendKeyEvent(KeyEvent(Key.Backspace, KeyEventType.KeyDown)))
+                render()
+                assertEquals(source.length - maxOf(1, b - a), state.markdown.length, "at $a, cursor ${state.selection}")
+                assertEquals(source.removeRange(if (a == b) a - 1 else a, b), state.markdown)
+                assertTrue(state.undo())
+                render()
+                assertEquals(source, state.markdown)
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
     fun toolbarAndKeysShareHistoryAndSourceSelection() {
         val state = MarkdownEditorState("A", "中文")
         val focus = FocusRequester()
