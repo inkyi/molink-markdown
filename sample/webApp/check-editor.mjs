@@ -83,9 +83,9 @@ async function exercise(target, server, profile) {
         await wait(3500)
         // 仅在独立测试页面替换剪贴板，避免修改用户剪贴板。
         await send('Runtime.evaluate',{expression:"Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}})"})
-        async function checkedCount(name, y = 409) {
+        async function checkedCount(name, y = 409, pause = 250) {
             await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:135,y:400})
-            await wait(250)
+            await wait(pause)
             const data = await shot(name)
             const {result} = await send('Runtime.evaluate',{awaitPromise:true,expression:`(async()=>{
                 const img = new Image()
@@ -113,6 +113,22 @@ async function exercise(target, server, profile) {
         await shot('Java7')
         await send('Page.reload')
         await wait(3200)
+        await send('Emulation.setTouchEmulationEnabled',{enabled:true, maxTouchPoints:2})
+        async function touchTask() {
+            await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:232,y:423}]})
+            await wait(50)
+            await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+        }
+        await touchTask()
+        assert.ok(await checkedCount('Touch8') > 100, '轻触任务框应切换状态')
+        await touchTask()
+        assert.ok(await checkedCount('TouchBack8') < 40, '再次轻触应还原')
+        await send('Emulation.setTouchEmulationEnabled',{enabled:false})
+        await click(545,394)
+        for (const ch of 'Test') {
+            await send('Input.insertText',{text:ch})
+            assert.ok(await checkedCount('TaskKey8' + ch,381,0) > 100, '英文输入时已完成任务框丢失')
+        }
         await click(404,510)
         const ime = async text => {
             await send('Input.imeSetComposition',{text,selectionStart:text.length,selectionEnd:text.length})
@@ -211,6 +227,17 @@ async function exercise(target, server, profile) {
         assert.ok(reduced > 15 && reduced < height - 15, '拖动应缩小图片，实际高度 ' + reduced)
         await click(229,68)
         assert.equal(await imageHeight(await shot('UndoDrag7')),height)
+        await send('Page.reload')
+        await wait(3200)
+        await send('Runtime.evaluate',{expression:"Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text,readText:async ()=>'剪贴板8'}})"})
+        await click(404,510)
+        await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:741,y:68,deltaX:1200,deltaY:0})
+        await wait(450)
+        await shot('Toolbar8')
+        await click(960,68)
+        await click(965,479)
+        const plain = await send('Runtime.evaluate',{expression:'window.copied'})
+        assert.ok(plain.result.value?.includes('剪贴板8'), '纯文本粘贴后复制正文失败 ' + plain.result.value)
         assert.deepEqual(errors, [])
         ws.close()
         console.log(target + ' 代码背景及图片边界检查通过，组合输入与表格结果已截图')

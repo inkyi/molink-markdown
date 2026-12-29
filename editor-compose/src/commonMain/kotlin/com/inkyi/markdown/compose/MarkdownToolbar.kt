@@ -100,6 +100,7 @@ fun MarkdownToolbar(
                 }
             }
         }
+        ClipboardTools(state, colors, editable)
     }
 }
 

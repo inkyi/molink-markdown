@@ -4,3 +4,10 @@ import android.content.ClipData
 import androidx.compose.ui.platform.*
 
 internal actual suspend fun Clipboard.copyPlain(text: String) = setClipEntry(ClipEntry(ClipData.newPlainText("code", text)))
+
+internal actual suspend fun Clipboard.readPlain(): String? {
+    val clip = getClipEntry()?.clipData ?: return null
+    // 不主动打开 URI，也不把图片路径当作正文插入。
+    return (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).text?.toString() }
+        .takeIf { it.isNotEmpty() }?.joinToString("\n")
+}
