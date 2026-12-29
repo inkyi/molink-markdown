@@ -14,4 +14,10 @@ state.composition 暴露当前组合范围，state.markdown 包含正在输入�
 
 ## 拟新增接口
 
-execute、undo、redo、flush、applyExternalUpdate 和 MarkdownViewer 尚未交付。外部更新必须区分同文回显、明确恢复与冲突，不允许用重组参数无条件覆盖编辑状态。
+flush、applyExternalUpdate 和 MarkdownViewer 尚未交付。外部更新必须区分同文回显、明确恢复与冲突，不允许用重组参数无条件覆盖编辑状态。
+
+## 第三轮命令
+
+调用 state.execute(MarkdownCommand.BOLD) 等命令，或从 state.context() 创建有方向选区和原文坐标的 EditTransaction，交给 state.applyTransaction。state.undo() 和 state.redo() 返回是否执行成功。每个编辑器状态绑定一个活动输入框，不要在不同读写模式的视图间复用。
+
+输入层检查光标位置是否恰好新增一个换行。支持普通列表、带编号列表、任务列表、嵌套引用和缩进。已完成任务续行为未完成。空列表项删除当前标记，引用中的空列表保留引用层级。围栏内只保留缩进。替换选区和多行粘贴走原生输入。单独粘贴一个换行与回车使用同一规则。

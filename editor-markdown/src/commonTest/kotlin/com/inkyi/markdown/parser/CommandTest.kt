@@ -1,0 +1,55 @@
+package com.inkyi.markdown.parser
+
+import com.inkyi.markdown.core.*
+import kotlin.test.*
+
+class CommandTest {
+    private fun context(text: String, end: Int = text.length) =
+        EditContext(Any(), DocumentSnapshot("A", 0, text), EditorSelection(end, 0))
+
+    @Test
+    fun inlineToggleKeepsSelectionDirection() {
+        val base = context("中文🌿")
+        val edit = base.format(MarkdownCommand.BOLD)!!
+        assertEquals(EditorSelection(6, 2), edit.after)
+        val next = EditContext(base.session, base.document.edit(edit.resolve(base)!!), edit.after)
+        assertEquals("**中文🌿**", next.text)
+        assertEquals(base.text, next.format(MarkdownCommand.BOLD)!!.resolve(next))
+        assertEquals("***中文🌿***", next.format(MarkdownCommand.ITALIC)!!.resolve(next))
+    }
+
+    @Test
+    fun multiLineAndCrLf() {
+        val base = context("一\r\n二\r\n三", 6)
+        assertEquals("1. 一\r\n2. 二\r\n三", base.format(MarkdownCommand.NUMBER)!!.resolve(base))
+        val mixed = context("- [x] 已完成\n新任务")
+        assertEquals("- [x] 已完成\n- [ ] 新任务", mixed.format(MarkdownCommand.TASK)!!.resolve(mixed))
+        val task = context("  - [x] 完成")
+        assertEquals("  完成", task.format(MarkdownCommand.TASK)!!.resolve(task))
+    }
+
+    private fun enter(text: String, at: Int = text.length): String {
+        val edit = continueList(text, at) ?: return text
+        return text.replaceRange(edit.start, edit.end, edit.replacement)
+    }
+
+    @Test
+    fun listsTasksAndQuotes() {
+        assertEquals(">   09) [X] 完成\n>   10) [ ] ", enter(">   09) [X] 完成"))
+        assertEquals("- 甲\n- 乙", enter("- 甲乙", 3))
+        assertEquals("> ", enter("> - [ ] "))
+        assertEquals("", enter("- "))
+        assertEquals("> ", enter("> > "))
+        assertEquals("1. 甲\r\n2. 乙\r\n3. ", enter("1. 甲\r\n2. 乙"))
+    }
+
+    @Test
+    fun fencesAndPlainText() {
+        assertNull(continueList("普通文字", 4))
+        for (fence in listOf("```", "~~~")) {
+            val prefix = "$fence\n- 示例"
+            assertNull(continueList(prefix, prefix.length))
+            assertTrue(enter("$prefix\n$fence\n- 正文").endsWith("\n- "))
+        }
+    }
+}

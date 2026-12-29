@@ -9,6 +9,7 @@ import androidx.compose.ui.text.input.*
 import com.inkyi.markdown.compose.*
 import kotlinx.coroutines.awaitCancellation
 import kotlin.test.*
+import com.inkyi.markdown.parser.MarkdownCommand
 
 @OptIn(ExperimentalComposeUiApi::class)
 class CompositionTest {
@@ -20,6 +21,39 @@ class CompositionTest {
             }
         }
         return children.firstNotNullOfOrNull { it.layout() }
+    }
+
+    @Test
+    fun imeNewlineAndHistory() {
+        val state = MarkdownEditorState("list", "- [x] 开发")
+        val focus = FocusRequester()
+        var session: PlatformTextInputMethodRequest? = null
+        val scene = ImageComposeScene(600, 300) {
+            InterceptPlatformTextInput({ request, _ ->
+                session = request
+                awaitCancellation()
+            }) {
+                MarkdownEditor(state, Modifier.focusRequester(focus))
+            }
+        }
+        try {
+            scene.render().close()
+            focus.requestFocus()
+            repeat(5) { scene.render().close() }
+            val end = state.markdown.length
+            val send = checkNotNull(session).onEditCommand
+            send(listOf(SetSelectionCommand(end, end)))
+            send(listOf(CommitTextCommand("\n", 1)))
+            assertEquals("- [x] 开发\n- [ ] ", state.markdown)
+            assertEquals(state.markdown.length, state.selection.start)
+            assertTrue(state.undo())
+            assertEquals("- [x] 开发", state.markdown)
+            assertTrue(state.redo())
+            send(listOf(CommitTextCommand("\n", 1)))
+            assertEquals("- [x] 开发\n", state.markdown)
+        } finally {
+            scene.close()
+        }
     }
 
     @Test
@@ -55,9 +89,13 @@ class CompositionTest {
             settle()
             assertEquals("前 字 后\n\n末行", display())
             send(SetSelectionCommand(4, 4))
+            assertTrue(state.execute(MarkdownCommand.ITALIC))
+            assertTrue(state.undo())
             assertEquals("前 **字** 后\n\n末行", display())
             send(SetComposingTextCommand("zhong", 1))
             assertNotNull(state.composition)
+            assertFalse(state.execute(MarkdownCommand.BOLD))
+            assertFalse(state.undo())
             assertEquals("前 **zhong字** 后\n\n末行", display())
             assertTrue(changes.isEmpty())
             send(CommitTextCommand("中", 1))

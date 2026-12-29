@@ -186,6 +186,7 @@ fun MarkdownEditor(
             state = state.inputState,
             modifier = modifier.onFocusChanged { focused = it.isFocused },
             readOnly = readOnly,
+            inputTransformation = remember(state) { state.listInput() },
             textStyle = TextStyle(color = colors.text, fontSize = 17.sp, lineHeight = 29.sp),
             cursorBrush = SolidColor(colors.accent),
             outputTransformation = remember(current, colors, mode, readOnly) {
