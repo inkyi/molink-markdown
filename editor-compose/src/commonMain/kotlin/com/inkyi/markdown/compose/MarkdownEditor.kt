@@ -1,5 +1,6 @@
 package com.inkyi.markdown.compose
 
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import kotlinx.coroutines.*
 
 @Stable
 class MarkdownEditorState(documentId: String, initialMarkdown: String) {
+    val search = MarkdownSearch(this)
     internal val inputState = TextFieldState(initialMarkdown, TextRange.Zero)
     var snapshot by mutableStateOf(DocumentSnapshot(documentId, 0, initialMarkdown))
         private set
@@ -180,24 +182,33 @@ fun MarkdownEditor(
             if (source == state.snapshot) syntax = parsed
         }
         val current = syntax.takeIf { syntaxHighlighting }
-        BasicTextField(
-            state = state.inputState,
-            modifier = modifier
-                .focusRequester(requester)
-                .onFocusChanged { focused = it.isFocused }
-                .onPreviewKeyEvent { !readOnly && state.handleShortcut(it) },
-            readOnly = readOnly,
-            inputTransformation = remember(state) { state.listInput() },
-            textStyle = TextStyle(color = colors.text, fontSize = 17.sp, lineHeight = 29.sp),
-            cursorBrush = SolidColor(colors.accent),
-            outputTransformation = remember(current, colors, mode, readOnly) {
-                current?.let { parsed ->
+        Column(modifier) {
+            if (state.search.visible) SearchBar(state.search, colors, readOnly)
+            BasicTextField(
+                state = state.inputState,
+                modifier = Modifier.fillMaxWidth().weight(1f)
+                    .focusRequester(requester)
+                    .onFocusChanged { focused = it.isFocused }
+                    .onPreviewKeyEvent { state.handleShortcut(it) },
+                readOnly = readOnly,
+                inputTransformation = remember(state) { state.listInput() },
+                textStyle = TextStyle(color = colors.text, fontSize = 17.sp, lineHeight = 29.sp),
+                cursorBrush = SolidColor(colors.accent),
+                outputTransformation = remember(current, colors, mode, readOnly) {
                     OutputTransformation {
-                        highlight(parsed, colors, mode, state.composition, focused && !readOnly)
+                        val searching = state.search.visible
+                        val display = if (searching) MarkdownEditorMode.SOURCE else mode
+                        if (current != null) highlight(current, colors, display, state.composition, focused && !readOnly)
+                        if (searching && state.composition == null) {
+                            val style = SpanStyle(background = Color(0x66F5B628))
+                            for (hit in state.search.matches.take(1000)) {
+                                if (hit.endExclusive <= length) addStyle(style, hit.start, hit.endExclusive)
+                            }
+                        }
                     }
-                }
-            },
-        )
+                },
+            )
+        }
         DisposableEffect(state) {
             state.focusEditor = { requester.requestFocus() }
             onDispose {

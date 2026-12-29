@@ -8,10 +8,20 @@ private val shifted = mapOf(Key.X to STRIKE, Key.Seven to NUMBER, Key.Eight to B
 private val plain = mapOf(Key.B to BOLD, Key.I to ITALIC, Key.E to CODE, Key.K to LINK)
 
 internal fun MarkdownEditorState.handleShortcut(event: KeyEvent): Boolean {
-    if (event.type != KeyEventType.KeyDown || !canEdit) return false
+    if (event.type != KeyEventType.KeyDown || composition != null) return false
     val primary = event.isCtrlPressed || event.isMetaPressed
     val shift = event.isShiftPressed
     val alt = event.isAltPressed
+    if (event.key == Key.Escape && search.visible) {
+        search.close()
+        return true
+    }
+    if (event.key == Key.F3 && search.visible) return search.next(shift)
+    if (primary && !alt && (event.key == Key.F || event.key == Key.H)) {
+        search.open(event.key == Key.H)
+        return true
+    }
+    if (!canEdit) return false
     if (!primary) {
         if (event.key != Key.Tab || alt) return false
         return execute(if (shift) OUTDENT else INDENT)
