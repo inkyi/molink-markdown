@@ -1,4 +1,4 @@
-"""只查询 Central 部署状态，保留人工发布。"""
+"""只查询 Central 部署状态，等待正式发布完成。"""
 
 import base64
 import json
@@ -34,11 +34,11 @@ for attempt in range(60):
         raise SystemExit("Unexpected deployment ID")
     state = result["deploymentState"]
     print(f"Central {deployment}: {state}", flush=True)
-    if state in ("VALIDATED", "PUBLISHING", "PUBLISHED"):
+    if state == "PUBLISHED":
         for package in result.get("purls") or []:
             print("Package:", package)
         break
     if state == "FAILED":
-        raise SystemExit("Central validation errors: " + json.dumps(result.get("errors")))
+        raise SystemExit("Central publication failed: " + json.dumps(result.get("errors")))
 else:
-    raise SystemExit("Validation timed out. Recheck the same deployment ID without uploading again.")
+    raise SystemExit("Publication timed out. Recheck the same deployment ID without uploading again.")

@@ -34,6 +34,8 @@ jobs:
           java-version: '21'
       - name: Install Android SDK
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.1.0"'
+      - name: Test Central status polling
+        run: python3 scripts/test-check-central.py
       - name: Test and build samples
         run: |
           ./gradlew \
@@ -56,7 +58,7 @@ jobs:
           ./gradlew -Dmaven.repo.local="$PWD/build/maven-local" publishToMavenLocal
           python3 scripts/check-publications.py
           ./gradlew -p examples/host run --args=--check
-      - name: Sign and upload for manual approval in Central Portal
+      - name: Sign and upload for automatic Maven Central publication
         id: upload
         if: github.event_name == 'release'
         env:
@@ -75,8 +77,8 @@ jobs:
           done
           set -o pipefail
           ./gradlew --no-daemon --no-configuration-cache -PcentralRelease=true publishToMavenCentral --console=plain | tee "$RUNNER_TEMP/central.log"
-          id=$(sed -nE 's/.*Uploaded bundle to Central Portal as USER_MANAGED, deployment id: ([0-9a-fA-F-]{36}).*/\1/p' "$RUNNER_TEMP/central.log")
-          [[ "$id" =~ ^[0-9a-fA-F-]{36}$ ]] || { echo "::error::Check the upload log for the deployment ID"; exit 1; }
+          id=$(sed -nE 's/.*Uploaded bundle to Central Portal as AUTOMATIC, deployment id: ([0-9a-fA-F-]{36}).*/\1/p' "$RUNNER_TEMP/central.log")
+          [[ "$id" =~ ^[0-9a-fA-F-]{36}$ ]] || { echo "::error::Check Central and the upload log before retrying to avoid duplicate uploads"; exit 1; }
           echo "deployment_id=$id" >> "$GITHUB_OUTPUT"
 
   validate:
@@ -91,7 +93,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Wait for Maven Central validation
+      - name: Wait for Maven Central publication
         env:
           DEPLOYMENT_ID: ${{ needs.publish.outputs.deployment_id || inputs.deployment_id }}
           CENTRAL_USER: ${{ secrets.MAVEN_CENTRAL_USERNAME }}

@@ -36,7 +36,11 @@ subprojects {
         extensions.configure<MavenPublishBaseExtension> {
             // 本地开发无需发布凭据，只有显式开启发布时才注册远程仓库。
             if (providers.gradleProperty("centralRelease").orNull == "true") {
-                publishToMavenCentral(automaticRelease = false, validateDeployment = DeploymentValidation.VALIDATED)
+                // 只有发布 GitHub Release 才自动公开，上传后的状态由独立作业跟踪。
+                publishToMavenCentral(
+                    automaticRelease = providers.environmentVariable("GITHUB_EVENT_NAME").orNull == "release",
+                    validateDeployment = DeploymentValidation.NONE,
+                )
                 signAllPublications()
             }
             pom {
