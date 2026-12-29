@@ -26,6 +26,8 @@ import kotlinx.coroutines.*
 
 @Stable
 class MarkdownEditorState(documentId: String, initialMarkdown: String) {
+    var completionProvider by mutableStateOf<CompletionProvider?>(null)
+    internal var completionKey: ((androidx.compose.ui.input.key.Key) -> Boolean)? = null
     var outlineVisible by mutableStateOf(false)
     internal var jump by mutableStateOf<HeadingJump?>(null)
     internal var tableBase by mutableStateOf<EditContext?>(null)
@@ -244,6 +246,11 @@ fun MarkdownEditor(
                     state.tableBase = null
                 }
                 return@Column
+            }
+            if (!locked && focused && state.composition == null && !searching && !state.outlineVisible) {
+                key(state.markdown, state.selection, state.snapshot, state.completionProvider) {
+                    Suggestions(state, colors, state.completionProvider)
+                }
             }
             if (state.outlineVisible) Outline(state, parsed?.takeIf { it.source == source }, colors)
             if (state.search.visible) SearchBar(state.search, colors, locked)

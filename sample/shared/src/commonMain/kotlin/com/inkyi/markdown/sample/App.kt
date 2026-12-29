@@ -12,7 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.inkyi.markdown.compose.*
-import com.inkyi.markdown.parser.MarkdownResource
+import com.inkyi.markdown.parser.*
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.launch
 
@@ -44,6 +44,14 @@ private val example = """
 @Composable
 fun App() {
     val state = rememberMarkdownEditorState("field-notes", example)
+    LaunchedEffect(state) {
+        state.completionProvider = CompletionProvider { request ->
+            val names = if (request.trigger == "@") listOf("小林", "观察员") else listOf("林间观察手记", "溪流记录")
+            names.filter { it.contains(request.query) }.map {
+                CompletionItem(it, if (request.trigger == "@") "@$it " else "[[$it]]")
+            }
+        }
+    }
     var dark by remember { mutableStateOf(false) }
     var mode by remember { mutableStateOf(MarkdownEditorMode.LIVE_PREVIEW) }
     val reading = mode == MarkdownEditorMode.READING

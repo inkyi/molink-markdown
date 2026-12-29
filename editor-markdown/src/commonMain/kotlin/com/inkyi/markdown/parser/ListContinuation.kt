@@ -5,7 +5,7 @@ import com.inkyi.markdown.core.TextChange
 private val containers = Regex("""^(?:[ \t]*>[ \t]?)*""")
 private val fence = Regex("""^[ \t]*(`{3,}|~{3,})(.*)$""")
 
-private fun String.inFence(before: Int): Boolean {
+internal fun String.inFence(before: Int): Boolean {
     var open = ""
     var i = 0
     while (i < before) {

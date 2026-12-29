@@ -2,6 +2,7 @@ package com.inkyi.markdown.sample
 
 import androidx.compose.ui.*
 import androidx.compose.ui.focus.*
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextLayoutResult
@@ -21,6 +22,47 @@ class CompositionTest {
             }
         }
         return children.firstNotNullOfOrNull { it.layout() }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun commandCommitCancelAndComposition() {
+        val state = MarkdownEditorState("s", "")
+        val focus = FocusRequester()
+        var session: PlatformTextInputMethodRequest? = null
+        val scene = ImageComposeScene(600, 300) {
+            InterceptPlatformTextInput({ request, _ ->
+                session = request
+                awaitCancellation()
+            }) { MarkdownEditor(state, Modifier.focusRequester(focus)) }
+        }
+        fun render() = repeat(5) { scene.render().close() }
+        fun key(key: Key) {
+            assertTrue(scene.sendKeyEvent(KeyEvent(key, KeyEventType.KeyDown)))
+            render()
+        }
+        try {
+            render()
+            focus.requestFocus()
+            render()
+            checkNotNull(session).onEditCommand(listOf(CommitTextCommand("/task", 1)))
+            render()
+            key(Key.Escape)
+            assertEquals("/task", state.markdown)
+            checkNotNull(session).onEditCommand(listOf(SetSelectionCommand(0, 5), SetComposingTextCommand("/h", 1)))
+            render()
+            assertNotNull(state.composition)
+            assertFalse(state.canEdit)
+            checkNotNull(session).onEditCommand(listOf(FinishComposingTextCommand()))
+            render()
+            key(Key.DirectionDown)
+            key(Key.Enter)
+            assertEquals("## ", state.markdown)
+            assertTrue(state.undo())
+            assertEquals("/h", state.markdown)
+        } finally {
+            scene.close()
+        }
     }
 
     @Test

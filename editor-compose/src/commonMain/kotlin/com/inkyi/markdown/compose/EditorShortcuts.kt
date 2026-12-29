@@ -12,6 +12,7 @@ internal fun MarkdownEditorState.handleShortcut(event: KeyEvent): Boolean {
     val primary = event.isCtrlPressed || event.isMetaPressed
     val shift = event.isShiftPressed
     val alt = event.isAltPressed
+    if (canEdit && !primary && !alt && !shift && completionKey?.invoke(event.key) == true) return true
     if (event.key == Key.Escape && search.visible) {
         search.close()
         return true
