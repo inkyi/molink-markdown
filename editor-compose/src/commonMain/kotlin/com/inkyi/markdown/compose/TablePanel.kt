@@ -78,6 +78,7 @@ internal class TableCells(val draft: TableDraft) {
 
 @Composable
 internal fun TablePanel(state: MarkdownEditorState, base: EditContext, colors: MarkdownColors, close: (TableDraft?, MarkdownTable?) -> Unit) {
+    val ui = LocalMarkdownLanguage.current
     var failed by remember(base) { mutableStateOf(false) }
     val cells by produceState(state.tableCells, base) {
         if (value != null) return@produceState
@@ -87,7 +88,7 @@ internal fun TablePanel(state: MarkdownEditorState, base: EditContext, colors: M
                     base.selection.end in it.key.start..it.key.endExclusive
                 }
             }
-            val draft = TableDraft(base, entry?.key, entry?.value ?: MarkdownTable())
+            val draft = TableDraft(base, entry?.key, entry?.value ?: ui.newTable())
             value = TableCells(draft).also { state.tableCells = it }
         } catch (e: CancellationException) {
             throw e
@@ -97,39 +98,39 @@ internal fun TablePanel(state: MarkdownEditorState, base: EditContext, colors: M
     }
     val model = cells
     if (model == null) {
-        BasicText(if (failed) "读取表格失败" else "正在读取表格…", style = TextStyle(colors.muted))
-        Tool("取消", "取消表格", colors, true) { close(null, null) }
+        BasicText(if (failed) ui.text("读取表格失败", "Cannot load table") else ui.text("正在读取表格…", "Loading table…"), style = TextStyle(colors.muted))
+        Tool(ui.text("取消", "Cancel"), ui.text("取消表格", "Cancel table edit"), colors, true) { close(null, null) }
         return
     }
     val active = model.draft
     val rows = model.rows
     val marks = model.marks
     val stale = base.document != state.context().document || base.selection != state.context().selection
-    if (stale) BasicText("正文已变化，请取消后重新打开表格", style = TextStyle(colors.code))
+    if (stale) BasicText(ui.text("正文已变化，请取消后重新打开表格", "Document changed. Cancel and reopen the table."), style = TextStyle(colors.code))
     val ready = !stale && rows.none { row -> row.any { it.composition != null } }
     val r = model.row
     val c = model.column
     Row(Modifier.horizontalScroll(rememberScrollState())) {
-        Tool("＋行", "添加行", colors, ready) { model.insertRow(rows.size) }
-        Tool("−行", "删除当前行", colors, ready && r > 0) { model.deleteRow() }
-        Tool("＋列", "添加列", colors, ready) { model.insertColumn(marks.size) }
-        Tool("−列", "删除当前列", colors, ready && marks.size > 1) { model.deleteColumn() }
-        Tool("取消", "取消表格", colors, true) { close(null, null) }
-        Tool("应用", "应用表格", colors, ready) {
+        Tool(ui.text("＋行", "+ Row"), ui.text("添加行", "Add row"), colors, ready) { model.insertRow(rows.size) }
+        Tool(ui.text("−行", "− Row"), ui.text("删除当前行", "Delete current row"), colors, ready && r > 0) { model.deleteRow() }
+        Tool(ui.text("＋列", "+ Column"), ui.text("添加列", "Add column"), colors, ready) { model.insertColumn(marks.size) }
+        Tool(ui.text("−列", "− Column"), ui.text("删除当前列", "Delete current column"), colors, ready && marks.size > 1) { model.deleteColumn() }
+        Tool(ui.text("取消", "Cancel"), ui.text("取消表格", "Cancel table edit"), colors, true) { close(null, null) }
+        Tool(ui.text("应用", "Apply"), ui.text("应用表格", "Apply table"), colors, ready) {
             close(active, MarkdownTable(rows.map { row -> row.map { it.text.toString() } }, marks))
         }
     }
     Row(Modifier.horizontalScroll(rememberScrollState())) {
-        Tool("上插行", "上方插入行", colors, ready && r > 0) { model.insertRow(r) }
-        Tool("下插行", "下方插入行", colors, ready) { model.insertRow(r + 1) }
-        Tool("复制行", "复制当前行", colors, ready) { model.insertRow(r + 1, true) }
-        Tool("行↑", "上移行", colors, ready && r > 1) { model.moveRow(-1) }
-        Tool("行↓", "下移行", colors, ready && r in 1 until rows.lastIndex) { model.moveRow(1) }
-        Tool("左插列", "左侧插入列", colors, ready) { model.insertColumn(c) }
-        Tool("右插列", "右侧插入列", colors, ready) { model.insertColumn(c + 1) }
-        Tool("列←", "左移列", colors, ready && c > 0) { model.moveColumn(-1) }
-        Tool("列→", "右移列", colors, ready && c < marks.lastIndex) { model.moveColumn(1) }
-        for ((label, mark) in listOf("左对齐" to ":---", "居中" to ":---:", "右对齐" to "---:")) {
+        Tool(ui.text("上插行", "Above"), ui.text("上方插入行", "Insert row above"), colors, ready && r > 0) { model.insertRow(r) }
+        Tool(ui.text("下插行", "Below"), ui.text("下方插入行", "Insert row below"), colors, ready) { model.insertRow(r + 1) }
+        Tool(ui.text("复制行", "Duplicate"), ui.text("复制当前行", "Duplicate row"), colors, ready) { model.insertRow(r + 1, true) }
+        Tool(ui.text("行↑", "Row ↑"), ui.text("上移行", "Move row up"), colors, ready && r > 1) { model.moveRow(-1) }
+        Tool(ui.text("行↓", "Row ↓"), ui.text("下移行", "Move row down"), colors, ready && r in 1 until rows.lastIndex) { model.moveRow(1) }
+        Tool(ui.text("左插列", "Left"), ui.text("左侧插入列", "Insert column on left"), colors, ready) { model.insertColumn(c) }
+        Tool(ui.text("右插列", "Right"), ui.text("右侧插入列", "Insert column on right"), colors, ready) { model.insertColumn(c + 1) }
+        Tool(ui.text("列←", "Column ←"), ui.text("左移列", "Move column left"), colors, ready && c > 0) { model.moveColumn(-1) }
+        Tool(ui.text("列→", "Column →"), ui.text("右移列", "Move column right"), colors, ready && c < marks.lastIndex) { model.moveColumn(1) }
+        for ((label, mark) in listOf(ui.text("左对齐", "Align left") to ":---", ui.text("居中", "Center") to ":---:", ui.text("右对齐", "Align right") to "---:")) {
             Tool(label, label, colors, ready && marks[c] != mark) { model.align(mark) }
         }
     }

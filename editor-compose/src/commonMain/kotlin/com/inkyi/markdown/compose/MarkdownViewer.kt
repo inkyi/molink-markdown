@@ -118,7 +118,7 @@ internal fun MarkdownSyntax.readBlock(
             if (span.kind != SyntaxKind.QUOTE) addStyle(span.style(colors), a, b)
             val resource = span.resource
             if (resource != null && host != null) {
-                addLink(LinkAnnotation.Clickable(resource.uri) { host.open(resource) }, a, b)
+                addLink(LinkAnnotation.Clickable(resource.uri) { host.tryOpen(resource) }, a, b)
             }
         }
     }
@@ -134,9 +134,10 @@ internal fun ReadingPane(
     jump: HeadingJump? = null,
     editor: MarkdownEditorState? = null,
 ) {
+    val ui = LocalMarkdownLanguage.current
     if (source.text.isEmpty()) return
     if (syntax == null) {
-        BasicText("正在排版…", modifier, style = TextStyle(colors.muted))
+        BasicText(ui.text("正在排版…", "Rendering…"), modifier, style = TextStyle(colors.muted))
         return
     }
     val blocks = syntax.blocks.ifEmpty { listOf(SourceRange(0, syntax.source.text.length)) }
@@ -203,6 +204,7 @@ interface VersionedResourceHost : MarkdownResourceHost {
 
 @Composable
 internal fun resourceBitmap(ref: MarkdownResource, host: MarkdownResourceHost, colors: MarkdownColors): ImageBitmap? {
+    val ui = LocalMarkdownLanguage.current
     val version = (host as? VersionedResourceHost)?.version(ref)
     return key(ref, host, version) {
         var attempt by remember { mutableIntStateOf(0) }
@@ -222,7 +224,7 @@ internal fun resourceBitmap(ref: MarkdownResource, host: MarkdownResourceHost, c
         }
         if (bitmap == null) {
             val shape = RoundedCornerShape(8.dp)
-            val message = if (loading) "图片加载中…" else "图片加载失败，点击重试"
+            val message = if (loading) ui.text("图片加载中…", "Loading image…") else ui.text("图片加载失败，点击重试", "Image unavailable. Tap to retry")
             Box(Modifier.fillMaxWidth().heightIn(max = 88.dp).background(colors.accent.copy(alpha = 0.06f), shape)
                 .border(1.dp, colors.muted.copy(alpha = 0.24f), shape)
                 .clickable(enabled = !loading) { loading = true; attempt++ }
@@ -243,7 +245,7 @@ internal fun ResourceImage(ref: MarkdownResource, host: MarkdownResourceHost, pe
             val frame = Modifier.heightIn(max = (320 * width).dp).fillMaxWidth(width)
             // 明确约束画框高度，图片由 Fit 等比缩放，不能溢出预留行遮挡源码。
             val sized = if (percent == null) frame else frame.height((320 * width).dp)
-            Image(it, ref.label, sized.clickable { host.open(ref) })
+            Image(it, ref.label, sized.clickable { host.tryOpen(ref) })
         }
     }
 }

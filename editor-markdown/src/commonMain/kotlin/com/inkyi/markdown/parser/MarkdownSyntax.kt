@@ -31,7 +31,9 @@ data class MarkdownSyntax(
     val blocks: List<SourceRange> = emptyList(),
     val headings: List<MarkdownHeading> = emptyList(),
     val tables: Map<SourceRange, MarkdownTable> = emptyMap(),
-)
+) {
+    internal val images by lazy { spans.filter { it.resource?.image == true } }
+}
 
 fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): MarkdownSyntax {
     val parser = MarkdownParser(GFMFlavourDescriptor(), cancellationToken = CancellationToken { checkCancelled() })
@@ -74,7 +76,7 @@ fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): Ma
                 } else raw.takeWhile { it == '#' }.length.coerceIn(1, 6)
                 val title = if (setext) raw.substringBeforeLast('\n').replace('\n', ' ')
                     else raw.drop(level).replace(Regex("""\s+#+$"""), "")
-                headings.add(MarkdownHeading(level, title.trim().ifBlank { "无标题" }, range.start))
+                headings.add(MarkdownHeading(level, title.trim(), range.start))
             }
             if (node.type == M.CODE_FENCE) {
                 val lang = node.children.firstOrNull { it.type == T.FENCE_LANG }?.let {

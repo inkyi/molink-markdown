@@ -26,13 +26,14 @@ internal fun imageInput(state: MarkdownEditorState, host: MarkdownResourceHost?,
     val scope = rememberCoroutineScope()
     return platformImages(focused && state.canEdit) { load ->
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            host.onImageImport(state.importResources {
+            val result = state.importResources {
                 val images = load()
                 require(images.size in 1..4)
                 val refs = host.storeImages(images)
                 require(refs.size == images.size && refs.all { it.image })
                 refs
-            })
+            }
+            deliverToHost { host.onImageImport(result) }
         }
     }
 }

@@ -29,15 +29,16 @@ internal fun CodeActions(
     spread: Boolean = false,
     copyEnabled: Boolean = true,
 ) {
+    val ui = LocalMarkdownLanguage.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var message by remember(block.range.start) { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
     val editable = editor?.canEdit == true && editor.markdown == syntax.source.text
-    val language = block.language.ifEmpty { "纯文本" }
+    val language = block.language.ifEmpty { ui.text("纯文本", "Plain text") }
     Row(if (spread) Modifier.fillMaxWidth() else Modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box {
-            CodeButton(language.take(12) + if (editor != null) " ▾" else "", "代码语言", colors, editable) { menu = true }
+            CodeButton(language.take(12) + if (editor != null) " ▾" else "", ui.text("代码语言", "Code language"), colors, editable) { menu = true }
             if (menu && editable) Popup(
                 alignment = Alignment.TopEnd,
                 offset = IntOffset(0, with(LocalDensity.current) { 27.dp.roundToPx() }),
@@ -49,8 +50,8 @@ internal fun CodeActions(
                     .border(1.dp, colors.muted.copy(alpha = 0.28f), RoundedCornerShape(8.dp))
                     .padding(5.dp).verticalScroll(rememberScrollState())) {
                     for (lang in fenceLanguages) {
-                        val label = lang.ifEmpty { "纯文本" }
-                        Tool(label, "选择$label", colors, true) {
+                        val label = lang.ifEmpty { ui.text("纯文本", "Plain text") }
+                        Tool(label, ui.text("选择$label", "Select $label"), colors, true) {
                             menu = false
                             editor.context().changeLanguage(syntax, block, lang)?.let { editor.applyTransaction(it) }
                             editor.focusEditor()
@@ -60,15 +61,15 @@ internal fun CodeActions(
             }
         }
         if (spread) Spacer(Modifier.weight(1f))
-        CodeButton(message.ifEmpty { "复制" }, "复制代码", colors, copyEnabled && message.isEmpty() && editor?.composition == null) {
+        CodeButton(message.ifEmpty { ui.text("复制", "Copy") }, ui.text("复制代码", "Copy code"), colors, copyEnabled && message.isEmpty() && editor?.composition == null) {
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 message = try {
                     clipboard.copyPlain(syntax.codeText(block))
-                    "已复制"
+                    ui.text("已复制", "Copied")
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    "失败"
+                    ui.text("失败", "Failed")
                 }
                 delay(1400)
                 message = ""

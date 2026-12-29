@@ -15,8 +15,22 @@ internal fun Suggestions(state: MarkdownEditorState, colors: MarkdownColors, pro
     val query = remember(base) { base.completionQuery() } ?: return
     var dismissed by remember(base) { mutableStateOf(false) }
     if (dismissed) return
-    val options by produceState(query.commands(), base, provider) {
-        value = query.commands()
+    val ui = LocalMarkdownLanguage.current
+    val commands = remember(query, ui) {
+        query.copy(query = "").commands().map { item ->
+            val name = item.label.substringBefore(' ')
+            if (ui == MarkdownLanguage.Chinese) item else item.copy(
+                label = when (name) {
+                    "h1", "h2", "h3" -> "$name Heading ${name.last()}"
+                    "rule" -> "rule Horizontal line"
+                    else -> name
+                },
+                markdown = if (name == "table") ui.newTable().render() else item.markdown,
+            )
+        }.filter { it.label.contains(query.query, ignoreCase = true) }
+    }
+    val options by produceState(commands, base, provider, ui) {
+        value = commands
         if (query.trigger != "/" && provider != null) {
             delay(90)
             val result = try {

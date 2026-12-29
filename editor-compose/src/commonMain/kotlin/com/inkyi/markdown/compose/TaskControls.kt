@@ -29,6 +29,7 @@ internal fun TaskControls(
     scroll: Int = 0,
     viewport: Int = layout.size.height,
 ) {
+    val ui = LocalMarkdownLanguage.current
     val tasks = parts.filter { it.kind == SyntaxKind.TASK }
     if (tasks.isEmpty()) return
     val text = layout.layoutInput.text
@@ -50,7 +51,7 @@ internal fun TaskControls(
         val checked = syntax.source.text[task.range.start + 1] != ' '
         val enabled = state?.canEdit == true && state.markdown == syntax.source.text
         Box(Modifier.offset { IntOffset(x.roundToInt() - radius, y.roundToInt() - radius) }
-            .size(24.dp).semantics { contentDescription = if (checked) "取消完成" else "完成任务" }
+            .size(24.dp).semantics { contentDescription = if (checked) ui.text("取消完成", "Mark incomplete") else ui.text("完成任务", "Mark complete") }
             .toggleable(checked, enabled, role = Role.Checkbox) {
                 if (state != null && state.canEdit) {
                     state.context().toggleTask(syntax, task)?.let { state.applyTransaction(it) }

@@ -12,6 +12,20 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class PreviewTest {
+    @Test fun englishOutlineDoesNotChangeSource() {
+        val state = MarkdownEditorState("demo", "中文😀").apply { outlineVisible = true }
+        val scene = ImageComposeScene(640, 480) {
+            ProvideMarkdownLanguage(MarkdownLanguage.English) { MarkdownEditor(state) }
+        }
+        try {
+            scene.settle()
+            assertTrue(scene.texts().any { "Close outline" in it })
+            assertEquals("中文😀", state.markdown)
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test fun darkReadingAndRetry() {
         val text = "# Title\n\n### Notes\n\n> Quote\n\n---\n\n- item\n\n![leaf](demo://image)"
         var count = 0

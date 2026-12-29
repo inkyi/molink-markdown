@@ -16,11 +16,11 @@ import com.inkyi.markdown.parser.*
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.launch
 
-private val modes = mapOf(
-    MarkdownEditorMode.SOURCE to "源码",
-    MarkdownEditorMode.LIVE_PREVIEW to "即时",
-    MarkdownEditorMode.READING to "阅读",
-    MarkdownEditorMode.SPLIT to "双栏",
+private fun modes(ui: MarkdownLanguage) = mapOf(
+    MarkdownEditorMode.SOURCE to ui.text("源码", "Source"),
+    MarkdownEditorMode.LIVE_PREVIEW to ui.text("即时", "Live"),
+    MarkdownEditorMode.READING to ui.text("阅读", "Read"),
+    MarkdownEditorMode.SPLIT to ui.text("双栏", "Split"),
 )
 
 private val example = """
@@ -56,7 +56,9 @@ fun App() {
     var mode by remember { mutableStateOf(MarkdownEditorMode.LIVE_PREVIEW) }
     val reading = mode == MarkdownEditorMode.READING
     val scope = rememberCoroutineScope()
-    var message by remember { mutableStateOf("示例 · 仅在内存中编辑") }
+    var ui by remember { mutableStateOf(MarkdownLanguage.Chinese) }
+    val modes = modes(ui)
+    var message by remember(ui) { mutableStateOf(ui.text("示例 · 仅在内存中编辑", "Demo · In memory only")) }
     val host = remember {
         object : MarkdownImageHost {
             private val images = mutableMapOf<String, ImageBitmap>()
@@ -64,14 +66,14 @@ fun App() {
                 val id = this.images.size + 1
                 val uri = "demo://image/$id"
                 this.images[uri] = it
-                MarkdownResource("图片 $id", uri, true)
+                MarkdownResource(ui.text("图片 $id", "Image $id"), uri, true)
             }
             override fun onImageImport(result: ImportResult) {
-                message = if (result == ImportResult.INSERTED) "图片已插入 · 仅在内存中" else "图片未插入 · $result"
+                message = if (result == ImportResult.INSERTED) ui.text("图片已插入 · 仅在内存中", "Image added · In memory only") else ui.text("图片未插入 · $result", "Image not inserted · $result")
             }
             override suspend fun loadImage(resource: MarkdownResource) = images[resource.uri]
             override fun open(resource: MarkdownResource) {
-                message = "资源 · " + resource.label
+                message = ui.text("资源 · ", "Resource · ") + resource.label
             }
         }
     }
@@ -81,79 +83,84 @@ fun App() {
     val paper = if (dark) Color(0xFF172127) else Color(0xFFFFFEFB)
     val rail = if (dark) Color(0xFF101A20) else Color(0xFFF0F4F1)
     MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
-        ProvideMarkdownTheme(theme) {
-            Column(Modifier.fillMaxSize().background(rail).safeDrawingPadding().imePadding()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("M↓", color = Color.White, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.background(Color(0xFF006D65), RoundedCornerShape(7.dp)).padding(6.dp))
-                    val width = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width
-                    if (width > with(androidx.compose.ui.platform.LocalDensity.current) { 600.dp.roundToPx() }) {
-                        Text("  手记.md", Modifier.weight(1f), maxLines = 1, color = ink.text, fontWeight = FontWeight.SemiBold)
-                    }
-                    Row(Modifier.weight(3f).horizontalScroll(rememberScrollState())) {
-                        for ((item, title) in modes) {
-                            val selected = item == mode
-                            TextButton(
-                                onClick = {
-                                    if (state.search.visible) state.search.close()
-                                    mode = item
-                                },
-                                enabled = state.composition == null && !state.editingTable,
-                                modifier = Modifier.background(
-                                    if (selected) ink.accent.copy(alpha = 0.12f) else Color.Transparent,
-                                    RoundedCornerShape(8.dp),
-                                ),
-                            ) { Text(title, color = if (selected) ink.accent else ink.muted) }
+        ProvideMarkdownLanguage(ui) {
+            ProvideMarkdownTheme(theme) {
+                Column(Modifier.fillMaxSize().background(rail).safeDrawingPadding().imePadding()) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("M↓", color = Color.White, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.background(Color(0xFF006D65), RoundedCornerShape(7.dp)).padding(6.dp))
+                        val width = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width
+                        if (width > with(androidx.compose.ui.platform.LocalDensity.current) { 600.dp.roundToPx() }) {
+                            Text(ui.text("  手记.md", "  Notes.md"), Modifier.weight(1f), maxLines = 1, color = ink.text, fontWeight = FontWeight.SemiBold)
                         }
-                        if (!reading) {
-                            TextButton(enabled = state.composition == null && !state.editingTable, onClick = { enabled = !enabled }) {
-                                Text(if (enabled) "无样式" else "高亮", color = ink.accent)
+                        Row(Modifier.weight(3f).horizontalScroll(rememberScrollState())) {
+                            for ((item, title) in modes) {
+                                val selected = item == mode
+                                TextButton(
+                                    onClick = {
+                                        if (state.search.visible) state.search.close()
+                                        mode = item
+                                    },
+                                    enabled = state.composition == null && !state.editingTable,
+                                    modifier = Modifier.background(
+                                        if (selected) ink.accent.copy(alpha = 0.12f) else Color.Transparent,
+                                        RoundedCornerShape(8.dp),
+                                    ),
+                                ) { Text(title, color = if (selected) ink.accent else ink.muted) }
                             }
-                            TextButton(enabled = state.canEdit && !state.editingTable, onClick = {
-                                scope.launch {
-                                    val result = state.importResources {
-                                        listOf(MarkdownResource("观察表.csv", "demo://sheet"))
-                                    }
-                                    message = if (result == ImportResult.INSERTED) "已插入示例附件" else "未插入附件"
+                            if (!reading) {
+                                TextButton(enabled = state.composition == null && !state.editingTable, onClick = { enabled = !enabled }) {
+                                    Text(if (enabled) ui.text("无样式", "Plain") else ui.text("高亮", "Highlight"), color = ink.accent)
                                 }
-                            }) { Text("示例附件", color = ink.accent) }
-                        } else {
-                            TextButton(onClick = { state.outlineVisible = !state.outlineVisible }) { Text("大纲", color = ink.accent) }
-                            TextButton(onClick = { state.search.open() }) { Text("查找", color = ink.accent) }
-                        }
-                    }
-                    TextButton(onClick = { dark = !dark }) { Text(if (dark) "浅色" else "深色", color = ink.accent) }
-                }
-                if (!reading) Box(Modifier.fillMaxWidth().background(paper), contentAlignment = Alignment.Center) {
-                    MarkdownToolbar(state, Modifier.widthIn(max = 820.dp).fillMaxWidth().padding(horizontal = 12.dp), ink)
-                }
-                HorizontalDivider(color = ink.muted.copy(alpha = 0.18f))
-                Box(Modifier.fillMaxWidth().weight(1f).background(paper), contentAlignment = Alignment.TopCenter) {
-                    MarkdownEditor(
-                        state, Modifier.widthIn(max = if (mode == MarkdownEditorMode.SPLIT) 1640.dp else 820.dp).fillMaxSize().padding(horizontal = if (reading) 20.dp else 12.dp, vertical = 20.dp),
-                        colors = ink, syntaxHighlighting = enabled,
-                        mode = mode, resourceHost = host,
-                    )
-                }
-                Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 9.dp)) {
-                    val status = when {
-                        state.editingTable -> "表格草稿 · 应用后写入正文"
-                        state.composition != null -> "正在组词"
-                        !reading && !state.selection.collapsed -> {
-                            val selected = state.selection
-                            val count = remember(state.markdown, selected) {
-                                val text = state.markdown
-                                (selected.min until selected.max).count { !text[it].isLowSurrogate() }
+                                TextButton(enabled = state.canEdit && !state.editingTable, onClick = {
+                                    scope.launch {
+                                        val result = state.importResources {
+                                            listOf(MarkdownResource("观察表.csv", "demo://sheet"))
+                                        }
+                                        message = if (result == ImportResult.INSERTED) ui.text("已插入示例附件", "Sample attached") else ui.text("未插入附件", "Attachment skipped")
+                                    }
+                                }) { Text(ui.text("示例附件", "Attachment"), color = ink.accent) }
+                            } else {
+                                TextButton(onClick = { state.outlineVisible = !state.outlineVisible }) { Text(ui.text("大纲", "Outline"), color = ink.accent) }
+                                TextButton(onClick = { state.search.open() }) { Text(ui.text("查找", "Find"), color = ink.accent) }
                             }
-                            "已选 $count 个字符"
+                            TextButton(onClick = {
+                                ui = if (ui == MarkdownLanguage.English) MarkdownLanguage.Chinese else MarkdownLanguage.English
+                            }) { Text(ui.text("EN", "中文"), color = ink.accent) }
                         }
-                        !reading && state.largeDocument -> "大文档 · 分段编辑"
-                        !reading && state.limitedHighlighting -> "大文档 · 光标附近高亮"
-                        else -> message
+                        TextButton(onClick = { dark = !dark }) { Text(if (dark) ui.text("浅色", "Light") else ui.text("深色", "Dark"), color = ink.accent) }
                     }
-                    Text(status, Modifier.weight(1f), maxLines = 1, color = ink.muted, fontSize = 12.sp)
-                    val lines = remember(state.markdown) { state.markdown.count { it == '\n' } + 1 }
-                    Text("$lines 行   ·   ${modes[mode]}", color = ink.muted, fontSize = 12.sp)
+                    if (!reading) Box(Modifier.fillMaxWidth().background(paper), contentAlignment = Alignment.Center) {
+                        MarkdownToolbar(state, Modifier.widthIn(max = 820.dp).fillMaxWidth().padding(horizontal = 12.dp), ink)
+                    }
+                    HorizontalDivider(color = ink.muted.copy(alpha = 0.18f))
+                    Box(Modifier.fillMaxWidth().weight(1f).background(paper), contentAlignment = Alignment.TopCenter) {
+                        MarkdownEditor(
+                            state, Modifier.widthIn(max = if (mode == MarkdownEditorMode.SPLIT) 1640.dp else 820.dp).fillMaxSize().padding(horizontal = if (reading) 20.dp else 12.dp, vertical = 20.dp),
+                            colors = ink, syntaxHighlighting = enabled,
+                            mode = mode, resourceHost = host,
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 9.dp)) {
+                        val status = when {
+                            state.editingTable -> ui.text("表格草稿 · 应用后写入正文", "Table draft · Apply to commit")
+                            state.composition != null -> ui.text("正在组词", "Composing")
+                            !reading && !state.selection.collapsed -> {
+                                val selected = state.selection
+                                val count = remember(state.markdown, selected) {
+                                    val text = state.markdown
+                                    (selected.min until selected.max).count { !text[it].isLowSurrogate() }
+                                }
+                                ui.text("已选 $count 个字符", "$count characters selected")
+                            }
+                            !reading && state.largeDocument -> ui.text("大文档 · 分段编辑", "Large document · Paged")
+                            !reading && state.limitedHighlighting -> ui.text("大文档 · 光标附近高亮", "Large document · Local highlights")
+                            else -> message
+                        }
+                        Text(status, Modifier.weight(1f), maxLines = 1, color = ink.muted, fontSize = 12.sp)
+                        val lines = remember(state.snapshot) { state.snapshot.text.count { it == '\n' } + 1 }
+                        Text(ui.text("$lines 行   ·   ${modes[mode]}", "$lines lines   ·   ${modes[mode]}"), color = ink.muted, fontSize = 12.sp)
+                    }
                 }
             }
         }

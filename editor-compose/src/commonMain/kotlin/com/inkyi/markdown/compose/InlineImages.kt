@@ -25,11 +25,12 @@ internal data class ImageSlot(val offset: Int, val ref: MarkdownResource, val wi
 
 @Composable
 internal fun ImageSizes(state: MarkdownEditorState, syntax: MarkdownSyntax, colors: MarkdownColors) {
+    val ui = LocalMarkdownLanguage.current
     val current = syntax.imageAt(state.selection.min, state.selection.max)?.widthPercent
     Row(Modifier.horizontalScroll(rememberScrollState())) {
         for (width in listOf(25, 50, 75, 100, null)) {
-            val title = width?.let { "$it%" } ?: "默认"
-            Tool(title, "图片宽度$title", colors, state.canEdit, active = current == width) {
+            val title = width?.let { "$it%" } ?: ui.text("默认", "Default")
+            Tool(title, ui.text("图片宽度$title", "Image width $title"), colors, state.canEdit, active = current == width) {
                 state.context().resizeImage(syntax, width)?.let { state.applyTransaction(it) }
                 state.focusEditor()
             }
@@ -79,6 +80,7 @@ internal fun InlineImages(slots: List<ImageSlot>, layout: TextLayoutResult, scro
 @Composable
 private fun ResizePreview(slot: ImageSlot, host: MarkdownResourceHost, state: MarkdownEditorState,
     syntax: MarkdownSyntax, colors: MarkdownColors) {
+    val ui = LocalMarkdownLanguage.current
     val bitmap = resourceBitmap(slot.ref, host, colors) ?: return
     val density = LocalDensity.current
     var preview by remember(slot.start) { mutableStateOf<Int?>(null) }
@@ -92,7 +94,7 @@ private fun ResizePreview(slot: ImageSlot, host: MarkdownResourceHost, state: Ma
         val w = with(density) { (bitmap.width * scale).toDp() }
         val h = with(density) { (bitmap.height * scale).toDp() }
         Box(Modifier.size(w, h)) {
-            Image(bitmap, slot.ref.label, Modifier.fillMaxSize().clickable { host.open(slot.ref) })
+            Image(bitmap, slot.ref.label, Modifier.fillMaxSize().clickable { host.tryOpen(slot.ref) })
         }
         if (state.canEdit && state.markdown == syntax.source.text) {
             val startWidth = slot.width ?: (bitmap.height * scale * 100 / heightLimit).roundToInt().coerceIn(10, 100)
@@ -101,7 +103,7 @@ private fun ResizePreview(slot: ImageSlot, host: MarkdownResourceHost, state: Ma
             val y = minOf(h / 2 - 9.dp, (maxHeight - touchSize) / 2)
             Box(Modifier.offset(x = x, y = y).size(touchSize)
                 .semantics {
-                    contentDescription = "拖动调整图片宽度"
+                    contentDescription = ui.text("拖动调整图片宽度", "Drag to resize image")
                     progressBarRangeInfo = ProgressBarRangeInfo((preview ?: startWidth).toFloat(), 10f..100f, 89)
                     setProgress { value ->
                         if (!value.isFinite()) return@setProgress false

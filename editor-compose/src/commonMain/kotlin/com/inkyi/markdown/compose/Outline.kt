@@ -26,18 +26,20 @@ internal fun MarkdownEditorState.jumpTo(syntax: MarkdownSyntax, heading: Markdow
 
 @Composable
 internal fun Outline(state: MarkdownEditorState, syntax: MarkdownSyntax?, colors: MarkdownColors) {
+    val ui = LocalMarkdownLanguage.current
     Column(Modifier.fillMaxWidth().heightIn(max = 192.dp).background(colors.accent.copy(alpha = 0.05f))) {
         Row {
-            Tool("收起大纲", "收起大纲", colors, true) { state.outlineVisible = false }
+            Tool(ui.text("收起大纲", "Close outline"), ui.text("收起大纲", "Close outline"), colors, true) { state.outlineVisible = false }
             if (syntax == null || syntax.headings.isEmpty()) {
                 val pending = syntax == null && state.markdown.isNotEmpty()
-                BasicText(if (pending) "正在解析…" else "暂无标题", Modifier.padding(8.dp), style = TextStyle(colors.muted))
+                BasicText(if (pending) ui.text("正在解析…", "Parsing…") else ui.text("暂无标题", "No headings"), Modifier.padding(8.dp), style = TextStyle(colors.muted))
             }
         }
         if (syntax != null) LazyColumn {
             items(syntax.headings.size) { i ->
                 val item = syntax.headings[i]
-                BasicText("H${item.level}   ${item.title}", Modifier.fillMaxWidth().clickable {
+                val title = item.title.ifBlank { ui.text("无标题", "Untitled") }
+                BasicText("H${item.level}   $title", Modifier.fillMaxWidth().clickable {
                     state.jumpTo(syntax, item)
                 }.padding(start = (12 * item.level).dp, top = 6.dp, bottom = 6.dp),
                     style = TextStyle(colors.text, 14.sp), maxLines = 1)

@@ -30,3 +30,15 @@ suspend fun MarkdownEditorState.importResources(importer: MarkdownResourceImport
     if (generation != mountGeneration || !applyTransaction(edit)) return ImportResult.STALE
     return ImportResult.INSERTED
 }
+
+internal inline fun deliverToHost(action: () -> Unit) {
+    try {
+        action()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        // 打开资源或通知失败不能撤销已经完成的正文事务。
+    }
+}
+
+internal fun MarkdownResourceHost.tryOpen(resource: MarkdownResource) = deliverToHost { open(resource) }

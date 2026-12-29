@@ -48,7 +48,9 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
     internal var focusEditor: () -> Unit = {}
     private val session = Any()
     internal var readOnly by mutableStateOf(false)
-    val canEdit: Boolean get() = !readOnly && composition == null
+    internal var retired by mutableStateOf(false)
+    internal val pendingInput get() = composition != null || interruptedDraft != null || composingDraft == markdown
+    val canEdit: Boolean get() = !retired && !readOnly && composition == null
     val canUndo: Boolean get() = canEdit && inputState.undoState.canUndo
     val canRedo: Boolean get() = canEdit && inputState.undoState.canRedo
 
@@ -79,9 +81,11 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
     }
 
     // 输入框卸载时平台可能先清除组合范围。保留最近观察到的候选正文用于识别这种情况。
-    private var composingDraft: String? = null
+    private var composingDraft by mutableStateOf<String?>(null)
     var interruptedDraft by mutableStateOf<String?>(null)
         private set
+
+    internal fun acceptDraft() { interruptedDraft = null }
 
     internal suspend fun observeInput(notify: (DocumentSnapshot) -> Unit) {
         if (composition != null) {
@@ -109,7 +113,7 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
     }
 
     internal fun publish(notify: (DocumentSnapshot) -> Unit) {
-        if (composition != null) return
+        if (retired || composition != null) return
         interruptedDraft = null
         val next = snapshot.edit(markdown)
         if (next === snapshot) return
@@ -187,7 +191,7 @@ fun MarkdownEditor(
     onMarkdownChange: (DocumentSnapshot) -> Unit = {},
 ) {
     key(state) {
-        val locked = readOnly || mode == MarkdownEditorMode.READING
+        val locked = state.retired || readOnly || mode == MarkdownEditorMode.READING
         SideEffect { state.readOnly = locked }
         val requester = remember { FocusRequester() }
         var focused by remember { mutableStateOf(false) }
