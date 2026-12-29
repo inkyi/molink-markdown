@@ -14,7 +14,7 @@ import androidx.compose.foundation.text.input.*
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.inkyi.markdown.core.DocumentSnapshot
+import com.inkyi.markdown.core.*
 import com.inkyi.markdown.parser.*
 import kotlinx.coroutines.*
 
@@ -26,6 +26,38 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
     val selection: TextRange get() = inputState.selection
     val composition: TextRange? get() = inputState.composition
     val markdown: String get() = inputState.text.toString()
+
+    private val session = Any()
+    internal var readOnly by mutableStateOf(false)
+    val canEdit: Boolean get() = !readOnly && composition == null
+    val canUndo: Boolean get() = canEdit && inputState.undoState.canUndo
+    val canRedo: Boolean get() = canEdit && inputState.undoState.canRedo
+
+    fun context() = EditContext(session, snapshot.copy(text = markdown), EditorSelection(selection.start, selection.end))
+
+    fun applyTransaction(edit: EditTransaction): Boolean {
+        if (!canEdit) return false
+        val current = context()
+        val result = edit.resolve(current) ?: return false
+        if (result == current.text) return false
+        inputState.edit {
+            edit.forEachDescending { replace(it.start, it.end, it.replacement) }
+            selection = TextRange(edit.after.anchor, edit.after.head)
+        }
+        return true
+    }
+
+    fun undo(): Boolean {
+        if (!canUndo) return false
+        inputState.undoState.undo()
+        return true
+    }
+
+    fun redo(): Boolean {
+        if (!canRedo) return false
+        inputState.undoState.redo()
+        return true
+    }
 
     // 输入框卸载时平台可能先清除组合范围。保留最近观察到的候选正文用于识别这种情况。
     private var composingDraft: String? = null
@@ -120,6 +152,7 @@ fun MarkdownEditor(
     onMarkdownChange: (DocumentSnapshot) -> Unit = {},
 ) {
     key(state) {
+        SideEffect { state.readOnly = readOnly }
         var focused by remember { mutableStateOf(false) }
         val notify by rememberUpdatedState(onMarkdownChange)
         LaunchedEffect(state) {
