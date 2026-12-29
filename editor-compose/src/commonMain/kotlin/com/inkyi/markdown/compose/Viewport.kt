@@ -78,7 +78,8 @@ internal fun ViewportEditor(
     val leftEdge by rememberUpdatedState(begin)
     val rightEdge by rememberUpdatedState(end)
     val priorLength by rememberUpdatedState(text.length)
-    LazyColumn(Modifier.fillMaxSize(), state = list) {
+    val drag = remember(list) { ViewportSelection(list) }
+    LazyColumn(Modifier.fillMaxSize().then(drag.gestures(state) { request = true }), state = list) {
         items(pages.size - (last - first), key = { if (it == first) "active" else "block-$it" }) { index ->
             if (index == first) {
                 val container = androidx.compose.ui.layout.LocalPinnableContainer.current
@@ -88,7 +89,8 @@ internal fun ViewportEditor(
                 }
                 BasicTextField(
                     state = state.inputState,
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus)
+                    modifier = Modifier.fillMaxWidth().then(drag.page("active", begin, layout, colors.accent))
+                        .focusRequester(focus)
                         .onFocusChanged { onFocus(it.isFocused) }
                         .bringIntoViewRequester(scroll)
                         .onPreviewKeyEvent { event ->
@@ -137,7 +139,8 @@ internal fun ViewportEditor(
                 var measured by remember { mutableStateOf<TextLayoutResult?>(null) }
                 BasicText(
                     part, style = style, onTextLayout = { measured = it },
-                    modifier = Modifier.fillMaxWidth().pointerInput(offset, part) {
+                    modifier = Modifier.fillMaxWidth().then(drag.page("block-$index", offset, measured, colors.accent))
+                        .pointerInput(offset, part) {
                         detectTapGestures { point ->
                             if (state.composition == null) {
                                 val pos = offset + (measured?.getOffsetForPosition(point) ?: 0)
