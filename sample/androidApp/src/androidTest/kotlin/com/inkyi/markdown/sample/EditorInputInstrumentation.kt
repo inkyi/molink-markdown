@@ -9,6 +9,10 @@ import android.view.inputmethod.InputConnection
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
+import kotlinx.coroutines.awaitCancellation
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.inkyi.markdown.compose.MarkdownEditor
@@ -16,9 +20,13 @@ import com.inkyi.markdown.compose.MarkdownEditorMode
 import com.inkyi.markdown.compose.MarkdownEditorState
 
 /** 只在测试 APK 中运行。通过系统输入连接发送固定文本，不读取设备剪贴板。 */
+@OptIn(ExperimentalComposeUiApi::class)
 class EditorInputInstrumentation : Instrumentation() {
+    private var isolated = false
+
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
+        isolated = arguments?.getString("isolated") == "true"
         start()
     }
 
@@ -47,15 +55,27 @@ class EditorInputInstrumentation : Instrumentation() {
                 check(it.applyTransaction(it.context().replace(at - 2, at - 2, "记录")))
             }
         }
+        var request: PlatformTextInputMethodRequest? = null
+        fun connect() = if (isolated) request?.createInputConnection(EditorInfo())
+            else activity.currentFocus?.onCreateInputConnection(EditorInfo())
         main {
             activity.setContent {
-                MarkdownEditor(state, Modifier.focusRequester(focus), mode = MarkdownEditorMode.LIVE_PREVIEW)
+                val content: @androidx.compose.runtime.Composable () -> Unit = {
+                    MarkdownEditor(state, Modifier.focusRequester(focus), mode = MarkdownEditorMode.LIVE_PREVIEW)
+                }
+                if (isolated) {
+                    // 直接使用编辑器创建的 Android 连接，避免系统键盘同时向另一条连接发命令。
+                    InterceptPlatformTextInput({ current, _ ->
+                        request = current
+                        try { awaitCancellation() } finally { if (request === current) request = null }
+                    }, content)
+                } else content()
                 LaunchedEffect(state) { focus.requestFocus() }
             }
         }
         var connection: InputConnection? = null
         await("输入框未就绪") {
-            connection = activity.currentFocus?.onCreateInputConnection(EditorInfo())
+            connection = connect()
             if (state.largeDocument) connection?.getTextBeforeCursor(2, 0)?.toString() == "记录"
             else connection?.getTextAfterCursor(6, 0)?.toString() == original.take(6)
         }
@@ -67,7 +87,10 @@ class EditorInputInstrumentation : Instrumentation() {
         fun expected(value: String) = original.replaceRange(at, at, value)
         for (candidate in listOf("zh", "zhong", "zhongwen")) {
             send { setComposingText(candidate, 1) }
-            await("组词改变了已发布快照或候选串") {
+            var observed = ""
+            await("组词改变了已发布快照或候选串 $candidate", { observed }) {
+                observed = "comp=${state.composition} sel=${state.selection} len=${state.markdown.length} " +
+                    "published=${state.snapshot.text.length} edit=${state.canEdit}"
                 state.composition != null && state.markdown == expected(candidate) &&
                     state.snapshot.text == original && !state.canEdit
             }
@@ -97,7 +120,7 @@ class EditorInputInstrumentation : Instrumentation() {
             val edge = state.selection.end
             val before = state.markdown
             await("跨段后未建立输入连接") {
-                connection = activity.currentFocus?.onCreateInputConnection(EditorInfo())
+                connection = connect()
                 connection?.getTextBeforeCursor(4, 0)?.toString() == before.substring(edge - 4, edge)
             }
             send { commitText("甲", 1) }
@@ -111,13 +134,13 @@ class EditorInputInstrumentation : Instrumentation() {
         failure?.let { throw it }
     }
 
-    private fun await(reason: String, condition: () -> Boolean) {
+    private fun await(reason: String, detail: () -> String = { "" }, condition: () -> Boolean) {
         repeat(80) {
             Thread.sleep(50)
             var ready = false
             main { ready = condition() }
             if (ready) return
         }
-        error(reason)
+        error("$reason ${detail()}".trim())
     }
 }

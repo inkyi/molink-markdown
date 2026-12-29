@@ -12,9 +12,19 @@
 
 state.composition 暴露当前组合范围，state.markdown 包含正在输入的候选。组合期间暂缓正文通知。候选原样确认时等待一帧区分输入框卸载。中断时将已观察到的组合草稿保留在原状态对象的 interruptedDraft，重新挂载同一对象不自动发布该草稿。用户后续编辑可继续修改这份正文并发布。宿主需要自行保留原状态对象，进程退出后无法恢复内存草稿。组合开始和卸载若发生在同一帧且观察器尚未运行，无法保证识别所有中断。
 
-## 拟新增接口
+## 文档会话和配置
 
-flush 和 applyExternalUpdate 尚未交付。外部更新必须区分同文回显、明确恢复与冲突，不允许用重组参数无条件覆盖编辑状态。
+可选的 `DocumentSession.load(id, store)` 在 UI 协程内调用。宿主实现 `MarkdownStore`，在自己的 IO 调度器读取原文和版本，写入时原子比较旧版本并返回新版本。冲突返回 null，其他存储错误抛出异常。编辑器不打开数据库。
+
+- 使用 `session.editor` 渲染并读取 `dirty` 和 `busy`。每次刷新后从会话重新取状态，不缓存旧 editor。
+- `save()` 读取输入框当前原文。写入时允许继续输入，若期间又有修改则返回 false，保留新输入和已落盘版本。宿主应重试或提示冲突。取消请求时若底层已经写入，可能需要重新核对版本。
+- `refresh()` 仅在读前和读后均无修改时替换编辑器并清空撤销历史。组合、未确认的中断候选和表格草稿都会阻止保存、刷新和关闭。用户同意保留候选后调用 `acceptInterruptedDraft()`。
+- 切换文档时先完成新文档加载，并等待旧会话 `close()` 返回 true 再切换。失败或异常时保留旧窗口。已关闭和已替换的编辑器拒绝事务。浏览器退出和进程崩溃无法等待关闭，应在前台持续保存。
+- [文件示例](../examples/host/src/main/kotlin/Main.kt)使用 UTF-8、同目录临时文件、原子替换与协作式文件锁，原文作为版本。只管理一个文件。忽略该锁的外部程序仍可能在比较与替换之间写入。示例没有跨进程草稿日志、崩溃恢复或断电持久性保证。
+
+用 `ProvideMarkdownTheme(MarkdownTheme.Dark)` 调整主题，用 `ProvideMarkdownLanguage(MarkdownLanguage.English)` 切换内置编辑界面。两者应同时包裹工具栏和编辑器。切换语言不翻译原文、现有表头和宿主提供的命令。新建空表使用界面语言。
+
+`CompositionLocalProvider(LocalMarkdownOptions provides options)` 支持智能续行、补全开关、隐藏按钮、追加工具和斜杠命令。自定义工具返回基于当前原文的编辑事务，共享撤销重做。隐藏按钮不禁止快捷键，禁止写入时应对编辑器与工具栏同时传入 readOnly。资源仍由 MarkdownResourceHost 处理，VersionedResourceHost 可返回可观察版本号以刷新同 URI 的缓存图片。
 
 ## 第三轮命令
 

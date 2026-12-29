@@ -1,6 +1,6 @@
 # Molink Markdown
 
-独立 Compose Multiplatform Markdown 源码编辑器，当前版本 `0.1.0-SNAPSHOT`。示例可编辑中文 Markdown，默认开启即时渲染，可切换源码、无样式和浅深色。正文只在内存中保留，退出、刷新或重建页面会丢失示例改动。
+独立 Compose Multiplatform Markdown 源码编辑器，当前版本 `0.1.0-rc.1`。示例可编辑中文 Markdown，默认开启即时渲染，可切换源码、无样式和浅深色。正文只在内存中保留，退出、刷新或重建页面会丢失示例改动。
 
 ## 快速开始
 
@@ -17,7 +17,16 @@
 
 ## 组件接入
 
-本仓库的共享模块使用 `implementation(project(":editor-compose"))`。尚未发布 Maven 包。
+本仓库的共享模块使用 `implementation(project(":editor-compose"))`。独立工程可以通过 Maven 坐标 `com.inkyi.markdown:editor-compose:0.1.0-rc.1` 引入。以下命令把三层组件及各目标产物发布到本仓库的 `build/maven-local`，再通过[独立桌面宿主](examples/host/src/main/kotlin/Main.kt)验证实际文件读写和冲突保护。没有上传公共仓库。
+
+```sh
+mkdir -p logs
+./gradlew -Dmaven.repo.local="$PWD/build/maven-local" publishToMavenLocal > logs/publish.log 2>&1
+./gradlew -p examples/host run --args=--check > logs/host.log 2>&1
+./gradlew -p examples/host run
+```
+
+最后一条会打开独立窗口，编辑 `examples/host/note.md`。默认示例仍只保存在内存。独立宿主在正文确认后等待 800 毫秒自动保存，正常关闭时再保存。强制结束进程可能丢失尚未写入的输入。详情见[会话和配置](docs/06-公共API设计.md)。
 
 ```kotlin
 import com.inkyi.markdown.compose.MarkdownEditor
