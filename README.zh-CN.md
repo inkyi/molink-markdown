@@ -1,6 +1,6 @@
 # Molink Markdown
 
-[![Maven Central](https://img.shields.io/maven-central/v/com.inkyi.markdown/editor-compose)](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.1)
+[![Maven Central](https://img.shields.io/maven-central/v/com.inkyi.markdown/editor-compose)](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.2)
 [![License](https://img.shields.io/github/license/inkyi/molink-markdown)](LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF)](gradle/libs.versions.toml)
 [![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-1.13.0-4285F4)](gradle/libs.versions.toml)
@@ -22,13 +22,13 @@
 
 ## 安装依赖
 
-候选版本 [0.1.0-rc.1](https://github.com/inkyi/molink-markdown/releases/tag/v0.1.0-rc.1) 已发布到 [Maven Central](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.1)。在 Compose Multiplatform 项目的 `settings.gradle.kts` 中启用 `google()` 和 `mavenCentral()`，然后在共享模块的 `build.gradle.kts` 中添加依赖。
+候选版本 [0.1.0-rc.2](https://github.com/inkyi/molink-markdown/releases/tag/v0.1.0-rc.2) 正在发布到 [Maven Central](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.2)。在 Compose Multiplatform 项目的 `settings.gradle.kts` 中启用 `google()` 和 `mavenCentral()`，然后在共享模块的 `build.gradle.kts` 中添加依赖。
 
 ```kotlin
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("com.inkyi.markdown:editor-compose:0.1.0-rc.1")
+            implementation("com.inkyi.markdown:editor-compose:0.1.0-rc.2")
         }
     }
 }

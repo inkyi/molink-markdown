@@ -1,5 +1,6 @@
 package com.inkyi.markdown.compose
 
+import androidx.compose.ui.text.TextRange
 import com.inkyi.markdown.parser.*
 import kotlin.test.*
 
@@ -16,5 +17,30 @@ class TableEditTest {
         assertFalse(state.applyTransaction(edit))
         assertTrue(state.undo())
         assertEquals(original, state.markdown)
+    }
+
+    @Test fun liveTableRespectsSelectionCompositionAndPendingEdits() {
+        val raw = "前言\n\n| A | B |\n| --- | --- |\n| c | d |\n\n后文"
+        val syntax = parseMarkdown(MarkdownEditorState("a", raw).context().document)
+        val range = syntax.tables.keys.single()
+        assertTrue(syntax.visibleTables(raw, TextRange(range.start), null).isEmpty())
+        assertTrue(syntax.visibleTables(raw, TextRange(raw.length, 0), null).isEmpty())
+        assertTrue(syntax.visibleTables(raw, null, TextRange(range.endExclusive - 1)).isEmpty())
+        assertTrue(syntax.visibleTables(raw.replace("c", "新"), null, null).isEmpty())
+        assertEquals(range.start + 1, syntax.visibleTables("新" + raw, null, null).keys.single().start)
+        assertEquals(range, syntax.visibleTables(raw + "新", null, null).keys.single())
+    }
+
+    @Test fun pageKeepsTableAndImageCoordinatesSeparate() {
+        val raw = "![图](a.png)\n\n| A | B |\n| --- | --- |\n| c | d |\n\n后文"
+        val syntax = parseMarkdown(MarkdownEditorState("a", raw).context().document)
+        val source = PageSource(PageIndex(syntax), raw)
+        val page = source.page(0, raw.length, true, true, MarkdownColors())
+        val table = page.tables.single()
+        assertEquals(raw.indexOf('|') + page.slots.single().space.length, table.start)
+        assertFalse("---" in page.output.text)
+        assertTrue(page.output.text.endsWith("后文"))
+        assertTrue(source.page(0, raw.length, false, false, MarkdownColors()).output.text == raw)
+        assertTrue(source.page(0, raw.indexOf("c"), true, false, MarkdownColors()).tables.isEmpty())
     }
 }

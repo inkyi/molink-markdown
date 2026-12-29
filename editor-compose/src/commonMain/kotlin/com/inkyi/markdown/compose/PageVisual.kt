@@ -54,7 +54,8 @@ internal class PageSource(val index: PageIndex, val text: String, caret: Int = -
     private val delta = text.length - syntax.source.text.length
     val change = PageDelta(syntax.source.text, text, caret)
 
-    fun page(begin: Int, end: Int, live: Boolean, images: Boolean, colors: MarkdownColors): PageVisual {
+    fun page(begin: Int, end: Int, live: Boolean, images: Boolean, colors: MarkdownColors,
+        selection: TextRange? = null, ime: TextRange? = null): PageVisual {
         val raw = text.substring(begin, end)
         val prefix = change.prefix
         val suffix = change.suffix
@@ -74,13 +75,16 @@ internal class PageSource(val index: PageIndex, val text: String, caret: Int = -
             if (body == null && (range.start < begin || range.endExclusive > end)) return@mapNotNull null
             span to range
         }
+        val grids = if (live) syntax.visibleTables(text, selection, ime, begin, end, change) else emptyMap()
         val slots = if (live && images) parts.mapNotNull { (span, range) ->
             val ref = span.resource?.takeIf { it.image } ?: return@mapNotNull null
+            if (grids.keys.any { range.start in it.start until it.endExclusive }) return@mapNotNull null
             val at = raw.indexOf('\n', range.endExclusive - begin).let { if (it < 0) raw.length else it }
             ImageSlot(at, ref, span.widthPercent, span.range.start)
         } else emptyList()
         val result = PageVisual(syntax, slots)
-        val builder = AnnotatedString.Builder()
+        result.tables = grids.positionTables { result.display(it - begin) }
+        var builder = AnnotatedString.Builder()
         var pos = 0
         for (slot in slots) {
             builder.append(raw.substring(pos, slot.offset))
@@ -88,7 +92,15 @@ internal class PageSource(val index: PageIndex, val text: String, caret: Int = -
             pos = slot.offset
         }
         builder.append(raw.substring(pos))
+        if (result.tables.isNotEmpty()) {
+            val output = builder.toAnnotatedString().text.toCharArray()
+            for (table in result.tables) {
+                for (i in table.start until table.end) if (output[i] != '\n') output[i] = '\u200B'
+            }
+            builder = AnnotatedString.Builder(output.concatToString())
+        }
         for ((span, range) in parts) {
+            if (grids.keys.any { range.start >= it.start && range.endExclusive <= it.endExclusive }) continue
             val a = maxOf(0, range.start - begin)
             val b = minOf(raw.length, range.endExclusive - begin)
             val start = result.display(a)
@@ -118,6 +130,7 @@ internal class PageSource(val index: PageIndex, val text: String, caret: Int = -
 internal data class PageFence(val span: SyntaxSpan, val start: Int, val end: Int, val opening: Boolean, val closing: Boolean)
 
 internal class PageVisual(val syntax: MarkdownSyntax, val slots: List<ImageSlot>) {
+    var tables: List<LiveTable> = emptyList()
     val tasks = mutableListOf<SyntaxSpan>()
     val fences = mutableListOf<PageFence>()
     lateinit var output: AnnotatedString
@@ -137,6 +150,7 @@ internal class PageVisual(val syntax: MarkdownSyntax, val slots: List<ImageSlot>
 
     fun applyTo(buffer: TextFieldBuffer) {
         for (slot in slots.asReversed()) buffer.insert(slot.offset, slot.space)
+        tables.forEach { buffer.reserveTable(it) }
         for (style in output.spanStyles) buffer.addStyle(style.item, style.start, style.end)
     }
 }
@@ -148,6 +162,7 @@ internal fun BoxScope.PageControls(page: PageVisual?, layout: TextLayoutResult?,
     val syntax = page.syntax
     CodePanels(layout, 0, layout.size.height, syntax, state, colors, foreground, locked, live, page.fences)
     if (!foreground) return
+    if (page.tables.isNotEmpty()) LiveTables(page.tables, layout, 0, layout.size.height, state, syntax, colors, locked)
     TaskControls(layout, syntax, page.tasks, state.takeUnless { locked }, colors)
     if (host != null && page.slots.isNotEmpty()) {
         InlineImages(page.slots, layout, 0, layout.size.height, host, state, syntax, colors)

@@ -142,6 +142,7 @@ internal fun TextFieldBuffer.highlight(
     composition: TextRange? = null,
     showCaret: Boolean = true,
     slots: List<ImageSlot> = emptyList(),
+    tables: List<LiveTable> = emptyList(),
 ) {
     val spans = syntax.editorSpans(asCharSequence(), selection.end)
     val folds = if (mode == MarkdownEditorMode.LIVE_PREVIEW && syntax.spans.size <= DENSE_SPAN_LIMIT) {
@@ -149,6 +150,7 @@ internal fun TextFieldBuffer.highlight(
     } else null
     folds?.hidden?.asReversed()?.forEach { delete(it.start, it.endExclusive) }
     for (slot in slots.asReversed()) insert(slot.offset, slot.space)
+    tables.forEach { reserveTable(it) }
     fun displayOffset(value: Int, ending: Boolean): Int {
         val pos = folds?.offset(value) ?: value
         return pos + slots.sumOf { if (it.offset < pos || !ending && it.offset == pos) it.space.length else 0 }
@@ -160,6 +162,7 @@ internal fun TextFieldBuffer.highlight(
             it.range.start < composition.max && it.range.endExclusive > composition.min })
     for (span in spans) {
         val (kind, range) = span
+        if (tables.any { range.start >= it.range.start && range.endExclusive <= it.range.endExclusive }) continue
         if (kind == SyntaxKind.TASK && !tasks) continue
         if (kind != SyntaxKind.CODE && composition != null && range.start < composition.max && range.endExclusive > composition.min) continue
         val start = displayOffset(range.start, false)
@@ -227,11 +230,24 @@ fun MarkdownEditor(
             val images = if (locked) Modifier else imageInput(state, resourceHost, focused)
             val scroll = rememberScrollState()
             var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-            val slots = if (!paged && resourceHost != null && mode == MarkdownEditorMode.LIVE_PREVIEW &&
-                !searching && current != null
-            ) current.imageSlots(state.selection.takeIf { focused && !locked || !it.collapsed }, state.markdown, state.composition)
-            else emptyList()
-            val slotText by rememberUpdatedState(if (slots.isEmpty()) null else state.markdown)
+            val live = current?.takeIf { !paged && !searching && mode == MarkdownEditorMode.LIVE_PREVIEW }
+            val caret = state.selection.takeIf { focused && !locked || !it.collapsed }
+            val imagesInText = if (live != null && resourceHost != null) live.imageSlots(caret, state.markdown, state.composition)
+                else emptyList()
+            val grids = live?.takeIf { it.spans.size <= DENSE_SPAN_LIMIT }
+                ?.visibleTables(state.markdown, caret, state.composition).orEmpty()
+            val slots = imagesInText.outsideTables(grids)
+            val tables = if (live == null || grids.isEmpty()) emptyList() else {
+                val folds = FoldMap(live.editorSpans(state.markdown, caret?.end ?: 0), caret, state.composition)
+                grids.positionTables { at ->
+                    val pos = folds.offset(at)
+                    pos + slots.sumOf { if (it.offset < pos) it.space.length else 0 }
+                }
+            }
+            val latestCaret by rememberUpdatedState(caret)
+            val latestIme by rememberUpdatedState(state.composition)
+            val latestTables by rememberUpdatedState(tables)
+            val slotText by rememberUpdatedState(if (slots.isEmpty() && tables.isEmpty()) null else state.markdown)
             // 解析结果和图片位置变化时保持同一个输出变换，避免重启平台输入会话。
             val latestSyntax by rememberUpdatedState(current)
             val latestSlots by rememberUpdatedState(slots)
@@ -259,8 +275,11 @@ fun MarkdownEditor(
                         OutputTransformation {
                             val display = if (searching) MarkdownEditorMode.SOURCE else mode
                             latestSyntax?.let { syntax ->
-                                val valid = slotText?.contentEquals(asCharSequence()) == true
-                                highlight(syntax, colors, display, state.composition, focused && !locked, if (valid) latestSlots else emptyList())
+                                val valid = slotText?.contentEquals(asCharSequence()) == true &&
+                                    latestCaret == selection.takeIf { focused && !locked || !it.collapsed } &&
+                                    latestIme == state.composition
+                                highlight(syntax, colors, display, state.composition, focused && !locked, if (valid) latestSlots else emptyList(),
+                                    if (valid) latestTables else emptyList())
                             }
                             if (searching && state.composition == null) {
                                 val style = SpanStyle(background = Color(0x66F5B628))
@@ -275,6 +294,7 @@ fun MarkdownEditor(
                     CodePanels(it, scroll.value, scroll.viewportSize, current, state, colors, true, locked, mode == MarkdownEditorMode.LIVE_PREVIEW)
                 }
                 if (!paged && current != null && mode == MarkdownEditorMode.LIVE_PREVIEW && !searching) layout?.let {
+                    if (tables.isNotEmpty()) LiveTables(tables, it, scroll.value, scroll.viewportSize, state, current, colors, locked)
                     TaskControls(it, current, current.spans, state.takeUnless { locked }, colors, scroll.value, scroll.viewportSize)
                 }
                 if (current != null && resourceHost != null && slots.isNotEmpty()) layout?.let {

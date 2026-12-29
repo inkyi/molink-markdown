@@ -92,8 +92,11 @@ internal fun ViewportEditor(
     val begin = pages[first]
     val limit = pages.getOrNull(last + 1) ?: text.length
     val end = if (last + 1 < pages.size && text[limit - 1] == '\n') limit - 1 else limit
-    val active = remember(source, begin, end, live, host, colors) {
-        source?.page(begin, end, live, host != null, colors)
+    val hasTables = live && source?.syntax?.tables?.isNotEmpty() == true
+    val tableCaret = cursor.takeIf { hasTables && (hasFocus && !locked || !it.collapsed) }
+    val tableIme = state.composition.takeIf { hasTables }
+    val active = remember(source, begin, end, live, host, colors, tableCaret, tableIme) {
+        source?.page(begin, end, live, host != null, colors, tableCaret, tableIme)
     }
     val latest by rememberUpdatedState(active)
     var restoreRange by remember { mutableStateOf<Pair<String, TextRange>?>(null) }
@@ -224,8 +227,8 @@ internal fun ViewportEditor(
                 val stop = pages.getOrNull(page + 1) ?: text.length
                 val part = text.substring(offset, stop).removeSuffix("\n")
                 var measured by remember { mutableStateOf<TextLayoutResult?>(null) }
-                val visual = remember(source, offset, part, live, host, colors) {
-                    source?.page(offset, offset + part.length, live, host != null, colors)
+                val visual = remember(source, offset, part, live, host, colors, tableCaret, tableIme) {
+                    source?.page(offset, offset + part.length, live, host != null, colors, tableCaret, tableIme)
                 }
                 Box(Modifier.fillMaxWidth()) {
                     PageControls(visual, measured, state, colors, locked, live, host, false)

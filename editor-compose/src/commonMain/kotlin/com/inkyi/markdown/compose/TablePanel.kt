@@ -158,21 +158,25 @@ internal fun TableView(table: MarkdownTable, colors: MarkdownColors) {
             Row {
                 for ((j, cell) in row.withIndex()) {
                     val mark = table.separators[j]
-                    val align = when {
-                        !mark.endsWith(':') -> TextAlign.Start
-                        mark.startsWith(':') -> TextAlign.Center
-                        else -> TextAlign.End
-                    }
-                    BasicText(cell.replace("\\|", "|"), Modifier.cell(i, colors), style = cellStyle(i, colors).copy(textAlign = align))
+                    BasicText(cell.replace("\\|", "|"), Modifier.cell(i, colors), style = cellStyle(i, colors).copy(textAlign = cellAlignment(mark)))
                 }
             }
         }
     }
 }
 
-private fun cellStyle(i: Int, colors: MarkdownColors) =
+internal fun cellAlignment(mark: String) = when {
+    !mark.endsWith(':') -> TextAlign.Start
+    mark.startsWith(':') -> TextAlign.Center
+    else -> TextAlign.End
+}
+
+internal fun cellStyle(i: Int, colors: MarkdownColors) =
     TextStyle(colors.text, 15.sp, fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Normal)
 
 private fun Modifier.cell(i: Int, colors: MarkdownColors) =
-    width(156.dp).heightIn(min = 42.dp).border(0.5.dp, colors.muted.copy(alpha = 0.38f))
-        .background(colors.accent.copy(alpha = if (i == 0) 0.10f else 0.02f)).padding(10.dp)
+    width(156.dp).heightIn(min = 42.dp).cellFrame(i, colors).padding(10.dp)
+
+internal fun Modifier.cellFrame(i: Int, colors: MarkdownColors) =
+    border(0.5.dp, colors.muted.copy(alpha = 0.38f))
+        .background(colors.accent.copy(alpha = if (i == 0) 0.10f else 0.02f))

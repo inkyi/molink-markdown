@@ -14,7 +14,7 @@ plugins {
 
 allprojects {
     group = "com.inkyi.markdown"
-    version = "0.1.0-rc.1"
+    version = "0.1.0-rc.2"
 }
 
 val libraryDescriptions = mapOf(

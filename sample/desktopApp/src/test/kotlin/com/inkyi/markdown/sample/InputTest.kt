@@ -73,4 +73,33 @@ class InputTest {
             scene.close()
         }
     }
+
+    @Test
+    fun liveTableOpensGridWithoutChangingSource() {
+        val source = "前言 **粗体**\n\n| 姓名 | 数量 |\n| :--- | ---: |\n| 甲 | 123 |\n\n后文"
+        val state = MarkdownEditorState("table", source)
+        val scene = ImageComposeScene(600, 360) {
+            MarkdownEditor(state, mode = MarkdownEditorMode.LIVE_PREVIEW)
+        }
+        fun SemanticsNode.cell(): SemanticsNode? {
+            if (config.getOrNull(SemanticsProperties.Text)?.any { it.text == "123" } == true) return this
+            return children.firstNotNullOfOrNull { it.cell() }
+        }
+        try {
+            repeat(12) { scene.render().close(); Thread.sleep(25) }
+            val root = scene.semanticsOwners.first().rootSemanticsNode
+            val cell = assertNotNull(root.cell())
+            val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            assertTrue(root.editor()!!.config[SemanticsActions.GetTextLayoutResult].action!!(layout))
+            val text = layout.single()
+            assertFalse("---:" in text.layoutInput.text.text)
+            assertTrue(cell.boundsInRoot.bottom <= text.getCursorRect(text.layoutInput.text.length).top)
+            assertTrue(cell.config[SemanticsActions.OnClick].action!!())
+            scene.render().close()
+            assertTrue(state.editingTable)
+            assertEquals(source, state.markdown)
+        } finally {
+            scene.close()
+        }
+    }
 }
