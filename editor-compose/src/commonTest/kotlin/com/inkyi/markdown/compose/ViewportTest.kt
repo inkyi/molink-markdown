@@ -3,6 +3,23 @@ package com.inkyi.markdown.compose
 import kotlin.test.*
 
 class ViewportTest {
+    @Test fun consecutiveChangesDoNotDependOnParserOrCaretAccuracy() {
+        var text = "abc\n".repeat(12000)
+        var pages = viewportPages(text)
+        val random = kotlin.random.Random(9)
+        repeat(160) { i ->
+            val start = random.nextInt(text.length)
+            val stop = (start + random.nextInt(5)).coerceAtMost(text.length)
+            val replacement = listOf("中", "", "\r\n", "🌿", "abc\n")[i % 5]
+            val next = text.replaceRange(start, stop, replacement)
+            val caret = if (i % 3 == 0) random.nextInt(next.length) else start + replacement.length
+            val updated = viewportPages(next, PageCuts(text, pages), caret = caret)
+            assertEquals(viewportPages(next), updated)
+            text = next
+            pages = updated
+        }
+    }
+
     @Test fun resumedPagesMatchFullScan() {
         val raw = "短行\r\n".repeat(200) + "🌱".repeat(1800) + "\n尾段".repeat(400)
         val doc = MarkdownEditorState("pages", raw).snapshot

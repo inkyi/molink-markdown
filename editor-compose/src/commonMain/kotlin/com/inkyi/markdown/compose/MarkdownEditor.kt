@@ -234,7 +234,9 @@ fun MarkdownEditor(
                     CodePanels(it, scroll.value, scroll.viewportSize, current, state, colors, false, locked, mode == MarkdownEditorMode.LIVE_PREVIEW)
                 }
                 if (paged) {
-                    ViewportEditor(state, colors, locked, requester, current.takeUnless { searching }, mode == MarkdownEditorMode.LIVE_PREVIEW, resourceHost) { focused = it }
+                    ViewportInput {
+                        ViewportEditor(state, colors, locked, requester, current.takeUnless { searching }, mode == MarkdownEditorMode.LIVE_PREVIEW, resourceHost) { focused = it }
+                    }
                 } else BasicTextField(
                     state = state.inputState,
                     scrollState = scroll,
@@ -285,7 +287,7 @@ fun MarkdownEditor(
                 return@Column
             }
             if (!locked && focused && state.composition == null && !searching && !state.outlineVisible) {
-                key(state.markdown, state.selection, state.snapshot, state.completionProvider) {
+                key(state.selection, state.snapshot.revision, state.completionProvider) {
                     Suggestions(state, colors, state.completionProvider)
                 }
             }

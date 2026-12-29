@@ -24,12 +24,16 @@ private class PageCache {
     var previous: PageCuts? = null
 }
 
-internal fun viewportPages(text: String, previous: PageCuts? = null, source: PageSource? = null): List<Int> = buildList {
-    // 只在上帧边界和本次差异使用同一份原文时复用。首个重新对齐的段界之后计数完全相同。
-    val old = previous?.takeIf { source != null && it.text == source.syntax.source.text && source.text == text }
+internal fun viewportPages(text: String, previous: PageCuts? = null, source: PageSource? = null, caret: Int = -1): List<Int> = buildList {
+    // 分页跟随上帧正文，不等待异步解析。只有差异的两个版本都匹配时才能直接复用语法的差异。
+    val old = previous
+    val change = old?.let {
+        if (source != null && it.text == source.syntax.source.text && source.text == text) source.change
+        else PageDelta(it.text, text, caret)
+    }
     val delta = text.length - (old?.text?.length ?: text.length)
-    if (old != null && source != null) {
-        val first = old.starts.pageAt((source.prefix - 1).coerceAtLeast(0))
+    if (old != null && change != null) {
+        val first = old.starts.pageAt((change.prefix - 1).coerceAtLeast(0))
         addAll(old.starts.subList(0, first + 1))
     } else add(0)
     var lines = 0
@@ -40,7 +44,7 @@ internal fun viewportPages(text: String, previous: PageCuts? = null, source: Pag
         if (lines < 24 && at - last() < 1536) continue
         if (at < text.length && (ch.isHighSurrogate() || ch == '\r')) continue
         add(at)
-        if (old != null && source != null && at - delta >= source.suffix) {
+        if (old != null && change != null && at - delta >= change.suffix) {
             val aligned = old.starts.binarySearch(at - delta)
             if (aligned >= 0) {
                 for (i in aligned + 1..old.starts.lastIndex) add(old.starts[i] + delta)
@@ -66,9 +70,9 @@ internal fun ViewportEditor(
 ) {
     val text = state.markdown
     val index = remember(syntax) { syntax?.let(::PageIndex) }
-    val source = remember(index, text) { index?.let { PageSource(it, text) } }
+    val source = remember(index, text) { index?.let { PageSource(it, text, state.selection.end) } }
     val cache = remember { PageCache() }
-    val pages = remember(text) { viewportPages(text, cache.previous, source) }
+    val pages = remember(text) { viewportPages(text, cache.previous, source, state.selection.end) }
     SideEffect { cache.previous = PageCuts(text, pages) }
     val cursor = state.selection
     val ime = state.composition
@@ -147,6 +151,11 @@ internal fun ViewportEditor(
                                 // 变换边缘可能映射到一整段隐藏正文，禁止用户输入碰到视口外的原文。
                                 val left = minOf(leftEdge, originalSelection.min)
                                 val right = maxOf(rightEdge, originalSelection.max).coerceAtMost(originalText.length)
+                                // 常规按键只检查 Compose 已记录的变更。平台上报整段替换时再比对隐藏区。
+                                if ((0 until changes.changeCount).all {
+                                        val range = changes.getOriginalRange(it)
+                                        range.min >= left && range.max <= right
+                                    }) return@InputTransformation
                                 val tail = originalText.length - right
                                 val result = asCharSequence().toString()
                                 val original = originalText.toString()
@@ -165,7 +174,7 @@ internal fun ViewportEditor(
                                 val right = maxOf(selection.max, state.composition?.max ?: 0, rightEdge + length - priorLength).coerceIn(left, length)
                                 if (right < length) delete(right, length)
                                 if (left > 0) delete(0, left)
-                                if (!state.search.visible && left == leftEdge && right == rightEdge && length == right - left &&
+                                if (latest != null && !state.search.visible && left == leftEdge && right == rightEdge && length == right - left &&
                                     priorLength == state.markdown.length && asCharSequence().toString().regionMatches(0, state.markdown, left, length)
                                 ) latest?.applyTo(this)
                                 if (state.search.visible) {
@@ -225,3 +234,6 @@ private fun MarkdownEditorState.crossEdge(event: KeyEvent, begin: Int, end: Int)
     inputState.edit { selection = if (event.isShiftPressed) TextRange(at, next) else TextRange(next) }
     return true
 }
+
+@Composable
+internal expect fun ViewportInput(content: @Composable () -> Unit)

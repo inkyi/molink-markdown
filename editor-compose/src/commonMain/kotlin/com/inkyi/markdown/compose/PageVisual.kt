@@ -20,24 +20,44 @@ internal class PageIndex(val syntax: MarkdownSyntax) {
     }
 }
 
-internal class PageSource(val index: PageIndex, val text: String) {
-    val syntax = index.syntax
-    private val old = syntax.source.text
-    private val delta = text.length - old.length
+/** 光标只提供候选边界，必须核对两侧文字，不能把移动光标、撤销或多点替换误当作单次插入。 */
+internal class PageDelta(old: String, text: String, caret: Int = -1) {
     val prefix: Int
     val suffix: Int
 
     init {
-        var left = if (old == text) old.length else 0
-        while (left < minOf(text.length, old.length) && old[left] == text[left]) left++
-        var right = old.length
-        while (right > left && right + delta > left && old[right - 1] == text[right + delta - 1]) right--
-        prefix = left
-        suffix = right
+        val delta = text.length - old.length
+        val start = caret - maxOf(0, delta)
+        val stop = caret - delta
+        if (old == text) {
+            prefix = old.length
+            suffix = old.length
+        } else if (delta != 0 && start >= 0 && stop <= old.length &&
+            old.regionMatches(0, text, 0, start) &&
+            old.regionMatches(stop, text, caret, old.length - stop)
+        ) {
+            prefix = start
+            suffix = stop
+        } else {
+            var left = 0
+            while (left < minOf(text.length, old.length) && old[left] == text[left]) left++
+            var right = old.length
+            while (right > left && right + delta > left && old[right - 1] == text[right + delta - 1]) right--
+            prefix = left
+            suffix = right
+        }
     }
+}
+
+internal class PageSource(val index: PageIndex, val text: String, caret: Int = -1) {
+    val syntax = index.syntax
+    private val delta = text.length - syntax.source.text.length
+    val change = PageDelta(syntax.source.text, text, caret)
 
     fun page(begin: Int, end: Int, live: Boolean, images: Boolean, colors: MarkdownColors): PageVisual {
         val raw = text.substring(begin, end)
+        val prefix = change.prefix
+        val suffix = change.suffix
         val from = if (begin <= prefix) begin else maxOf(prefix, begin - delta)
         val to = if (end <= prefix) end else maxOf(suffix, end - delta)
         val parts = index.parts(from, to).mapNotNull { span ->
