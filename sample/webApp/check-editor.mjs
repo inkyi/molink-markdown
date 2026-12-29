@@ -109,9 +109,47 @@ async function exercise(target, server, profile) {
         await click(428,123)
         await click(476,25)
         await shot('TableRead6')
+        await send('Page.reload')
+        await wait(3200)
+        await click(323,141)
+        const paste = await send('Runtime.evaluate', {expression:`(() => {
+            const canvas = document.createElement('canvas')
+            canvas.width = 120
+            canvas.height = 90
+            const ctx = canvas.getContext('2d')
+            ctx.fillStyle = '#159959'
+            ctx.fillRect(0,0,120,90)
+            const bytes = Uint8Array.from(atob(canvas.toDataURL().split(',')[1]), c => c.charCodeAt(0))
+            const data = new DataTransfer()
+            data.items.add(new File([bytes], 'leaf.png', {type:'image/png'}))
+            const event = new ClipboardEvent('paste', {clipboardData:data,cancelable:true,bubbles:true})
+            document.body.dispatchEvent(event)
+            return event.defaultPrevented
+        })()`})
+        assert.ok(paste.result.value)
+        await wait(800)
+        await click(271,125)
+        await wait(400)
+        const resized = await shot('Resize6')
+        const bounds = await send('Runtime.evaluate', {awaitPromise:true, returnByValue:true, expression:`(async()=>{
+            const image = new Image()
+            image.src = 'data:image/png;base64,${resized}'
+            await image.decode()
+            const canvas = document.createElement('canvas')
+            canvas.width = 1
+            canvas.height = image.height
+            const ctx = canvas.getContext('2d')
+            ctx.drawImage(image,-610,0)
+            const p = ctx.getImageData(0,0,1,image.height).data
+            const ys = []
+            for (let i=0;i<p.length;i+=4) if (p[i]===21 && p[i+1]===153 && p[i+2]===89) ys.push(i/4)
+            return [ys[0],ys.at(-1),ys.length]
+        })()`})
+        const [top,bottom,height] = bounds.result.value
+        assert.ok(top > 175 && bottom < 380 && height > 110, '图片应放大且不覆盖相邻正文')
         assert.deepEqual(errors, [])
         ws.close()
-        console.log(target + ' 背景检查通过，组合输入与表格结果已截图')
+        console.log(target + ' 代码背景及图片边界检查通过，组合输入与表格结果已截图')
     } finally {
         if (child.exitCode === null && child.signalCode === null) {
             const exited = once(child,'exit')

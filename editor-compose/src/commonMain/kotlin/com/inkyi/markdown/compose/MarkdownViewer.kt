@@ -182,7 +182,8 @@ internal fun ResourceImage(ref: MarkdownResource, host: MarkdownResourceHost, pe
         val width = (percent ?: 100) / 100f
         Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
             val frame = Modifier.heightIn(max = (320 * width).dp).fillMaxWidth(width)
-            val sized = if (percent == null) frame else frame.aspectRatio(it.width.toFloat() / it.height)
+            // 明确约束画框高度，图片由 Fit 等比缩放，不能溢出预留行遮挡源码。
+            val sized = if (percent == null) frame else frame.height((320 * width).dp)
             Image(it, ref.label, sized.clickable { host.open(ref) })
         }
     }
