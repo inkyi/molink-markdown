@@ -8,7 +8,7 @@ import com.inkyi.markdown.parser.updateBlock
 
 enum class MarkdownEditorMode { SOURCE, LIVE_PREVIEW, READING, SPLIT }
 
-// 输入期间只复用完全未改动的整行，避免每次按键令其他段落闪回源码。
+// 复用未改变的整行和当前行未改变的任务前缀。
 internal fun MarkdownSyntax.unchangedSpans(text: CharSequence): List<SyntaxSpan> {
     val old = source.text
     if (text.contentEquals(old)) return spans
@@ -29,6 +29,7 @@ internal fun MarkdownSyntax.unchangedSpans(text: CharSequence): List<SyntaxSpan>
     return spans.mapNotNull {
         when {
             it.range.endExclusive <= prefix -> it
+            it.kind == com.inkyi.markdown.parser.SyntaxKind.TASK && it.range.endExclusive < i -> it
             it.range.start >= suffix -> it.copy(range = shift(it.range), markers = it.markers.map(::shift))
             else -> null
         }
