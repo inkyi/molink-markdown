@@ -222,8 +222,10 @@ fun MarkdownEditor(
             val scroll = rememberScrollState()
             var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
             val slots = if (!paged && resourceHost != null && mode == MarkdownEditorMode.LIVE_PREVIEW &&
-                !searching && current != null && current.source.text == state.markdown && state.composition == null
-            ) current.imageSlots(state.selection.takeIf { focused && !locked || !it.collapsed }) else emptyList()
+                !searching && current != null
+            ) current.imageSlots(state.selection.takeIf { focused && !locked || !it.collapsed }, state.markdown, state.composition)
+            else emptyList()
+            val slotText by rememberUpdatedState(if (slots.isEmpty()) null else state.markdown)
             // 解析结果和图片位置变化时保持同一个输出变换，避免重启平台输入会话。
             val latestSyntax by rememberUpdatedState(current)
             val latestSlots by rememberUpdatedState(slots)
@@ -249,7 +251,7 @@ fun MarkdownEditor(
                         OutputTransformation {
                             val display = if (searching) MarkdownEditorMode.SOURCE else mode
                             latestSyntax?.let { syntax ->
-                                val valid = state.composition == null && syntax.source.text.contentEquals(asCharSequence())
+                                val valid = slotText?.contentEquals(asCharSequence()) == true
                                 highlight(syntax, colors, display, state.composition, focused && !locked, if (valid) latestSlots else emptyList())
                             }
                             if (searching && state.composition == null) {

@@ -29,7 +29,8 @@ internal fun MarkdownSyntax.unchangedSpans(text: CharSequence): List<SyntaxSpan>
     return spans.mapNotNull {
         when {
             it.range.endExclusive <= prefix -> it
-            it.kind == com.inkyi.markdown.parser.SyntaxKind.TASK && it.range.endExclusive < i -> it
+            it.range.endExclusive < i && (it.markers.isNotEmpty() ||
+                it.kind == com.inkyi.markdown.parser.SyntaxKind.TASK) -> it
             it.range.start >= suffix -> it.copy(range = shift(it.range), markers = it.markers.map(::shift))
             else -> null
         }

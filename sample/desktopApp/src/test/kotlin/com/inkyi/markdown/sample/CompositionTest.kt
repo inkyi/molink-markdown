@@ -14,6 +14,58 @@ import com.inkyi.markdown.parser.MarkdownCommand
 
 @OptIn(ExperimentalComposeUiApi::class)
 class CompositionTest {
+    @Test
+    fun taskKeepsPositionThroughoutImeAndEnglishInput() {
+        val original = "前\n\n![图](demo://image)\n\n- [x] ~~done~~ ok"
+        val state = MarkdownEditorState("taskIme", original)
+        val host = object : MarkdownResourceHost {
+            override suspend fun loadImage(resource: com.inkyi.markdown.parser.MarkdownResource) = null
+            override fun open(resource: com.inkyi.markdown.parser.MarkdownResource) = Unit
+        }
+        val focus = FocusRequester()
+        var session: PlatformTextInputMethodRequest? = null
+        val scene = ImageComposeScene(480, 460) {
+            InterceptPlatformTextInput({ request, _ ->
+                session = request
+                awaitCancellation()
+            }) { MarkdownEditor(state, Modifier.focusRequester(focus), mode = MarkdownEditorMode.LIVE_PREVIEW, resourceHost = host) }
+        }
+        fun render(n: Int) = repeat(n) { scene.render().close(); Thread.sleep(12) }
+        fun root() = scene.semanticsOwners.first().rootSemanticsNode
+        fun SemanticsNode.task(): SemanticsNode? = if (config.getOrNull(SemanticsProperties.Role) == Role.Checkbox)
+            this else children.firstNotNullOfOrNull { it.task() }
+        try {
+            render(10)
+            focus.requestFocus()
+            render(6)
+            val send = checkNotNull(session).onEditCommand
+            send(listOf(SetSelectionCommand(original.length, original.length)))
+            render(5)
+            val bounds = assertNotNull(root().task()).boundsInRoot
+            val before = assertNotNull(root().layout())
+            fun type(cmd: EditCommand, suffix: String) {
+                send(listOf(cmd))
+                render(2)
+                assertEquals(before + suffix, root().layout())
+                val current = assertNotNull(root().task()).boundsInRoot
+                // 首次混入中文时字体回退可能改变行顶的像素舍入。
+                if ('中' in suffix) assertTrue((current.center - bounds.center).getDistance() <= 1f)
+                else assertEquals(bounds, current)
+            }
+            type(CommitTextCommand("a", 1), "a")
+            type(CommitTextCommand("b", 1), "ab")
+            type(SetComposingTextCommand("zh", 1), "abzh")
+            type(SetComposingTextCommand("zhong", 1), "abzhong")
+            assertFalse(state.canEdit)
+            type(CommitTextCommand("中", 1), "ab中")
+            type(SetComposingTextCommand("qu", 1), "ab中qu")
+            type(SetComposingTextCommand("", 1), "ab中")
+            assertEquals(original + "ab中", state.markdown)
+        } finally {
+            scene.close()
+        }
+    }
+
     private fun SemanticsNode.layout(): String? {
         if (SemanticsActions.GetTextLayoutResult in config) {
             val result = mutableListOf<TextLayoutResult>()

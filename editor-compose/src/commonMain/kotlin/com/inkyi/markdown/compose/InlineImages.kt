@@ -1,7 +1,7 @@
 package com.inkyi.markdown.compose
 
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -42,12 +42,13 @@ internal fun ImageSizes(state: MarkdownEditorState, syntax: MarkdownSyntax, colo
 }
 
 // 同一行的多张图按源码顺序排列。预留空间只存在于输出坐标。
-internal fun MarkdownSyntax.imageSlots(caret: TextRange?): List<ImageSlot> {
+internal fun MarkdownSyntax.imageSlots(caret: TextRange?, text: String = source.text, ime: TextRange? = null): List<ImageSlot> {
     if (spans.size > DENSE_SPAN_LIMIT || spans.none { it.resource?.image == true }) return emptyList()
-    val folds = FoldMap(spans, caret, null)
-    return spans.mapNotNull { span ->
+    val visible = editorSpans(text, caret?.end ?: 0)
+    val folds = FoldMap(visible, caret, ime)
+    return visible.mapNotNull { span ->
         val ref = span.resource?.takeIf { it.image } ?: return@mapNotNull null
-        val lineEnd = source.text.indexOf('\n', span.range.endExclusive).let { if (it < 0) source.text.length else it }
+        val lineEnd = text.indexOf('\n', span.range.endExclusive).let { if (it < 0) text.length else it }
         ImageSlot(folds.offset(lineEnd), ref, span.widthPercent, span.range.start)
     }
 }
@@ -95,13 +96,24 @@ private fun ResizePreview(slot: ImageSlot, host: MarkdownResourceHost, state: Ma
         }
         if (state.canEdit && state.markdown == syntax.source.text) {
             val startWidth = slot.width ?: (bitmap.height * scale * 100 / heightLimit).roundToInt().coerceIn(10, 100)
-            Box(Modifier.offset(x = w / 2, y = h / 2 - 9.dp).size(28.dp)
-                .semantics { contentDescription = "拖动调整图片宽度" }
+            val touchSize = minOf(48.dp, maxWidth, maxHeight)
+            val x = minOf(w / 2, (maxWidth - touchSize) / 2)
+            val y = minOf(h / 2 - 9.dp, (maxHeight - touchSize) / 2)
+            Box(Modifier.offset(x = x, y = y).size(touchSize)
+                .semantics {
+                    contentDescription = "拖动调整图片宽度"
+                    progressBarRangeInfo = ProgressBarRangeInfo((preview ?: startWidth).toFloat(), 10f..100f, 89)
+                    setProgress { value ->
+                        if (!value.isFinite()) return@setProgress false
+                        val percent = value.roundToInt().coerceIn(10, 100)
+                        state.context().resizeImage(syntax, percent, slot.start)?.let(state::applyTransaction) == true
+                    }
+                }
                 .pointerHoverIcon(PointerIcon.Hand)
                 .pointerInput(state, syntax.source, slot.start, available) {
                     var amount = 0f
                     var base: EditContext? = null
-                    detectDragGestures(
+                    detectHorizontalDragGestures(
                         onDragStart = {
                             base = state.context()
                             amount = startWidth.toFloat()
@@ -116,7 +128,7 @@ private fun ResizePreview(slot: ImageSlot, host: MarkdownResourceHost, state: Ma
                         },
                     ) { change, delta ->
                         change.consume()
-                        amount = (amount + 200 * delta.x / available).coerceIn(10f, 100f)
+                        amount = (amount + 200 * delta / available).coerceIn(10f, 100f)
                         preview = amount.roundToInt()
                     }
                 }, contentAlignment = Alignment.Center) {

@@ -27,7 +27,12 @@ class PreviewTest {
             val nodes = scene.semanticsOwners.first().rootSemanticsNode.nodes()
             val actions = nodes.flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
             for (key in listOf("拖动调整图片宽度", "代码语言", "复制代码")) assertTrue(key in actions, actions.toString())
-            val task = nodes.single { it.config.getOrNull(SemanticsProperties.Role) == Role.Checkbox }
+            val resize = nodes.single { SemanticsActions.SetProgress in it.config }
+            assertTrue(resize.config[SemanticsActions.SetProgress].action!!(65f))
+            assertTrue("width=65%" in state.markdown)
+            assertTrue(state.undo())
+            scene.settle()
+            val task = scene.semanticsOwners.first().rootSemanticsNode.nodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Checkbox }
             assertTrue(task.config[SemanticsActions.OnClick].action!!())
             scene.settle()
             assertEquals(text.replace("[ ]", "[x]"), state.markdown)

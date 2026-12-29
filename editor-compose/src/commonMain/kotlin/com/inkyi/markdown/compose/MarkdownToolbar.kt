@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.graphics.luminance
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.*
@@ -112,6 +113,8 @@ internal fun Tool(
     active: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val width = LocalWindowInfo.current.containerSize.width
+    val size = if (width in 1..with(LocalDensity.current) { 600.dp.roundToPx() }) 48.dp else 34.dp
     val interaction = remember { MutableInteractionSource() }
     val hover by interaction.collectIsHoveredAsState()
     val pressed by interaction.collectIsPressedAsState()
@@ -127,7 +130,7 @@ internal fun Tool(
             .background(colors.accent.copy(alpha = fill))
             .semantics { contentDescription = label; if (active) selected = true }
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .sizeIn(minWidth = 34.dp, minHeight = 34.dp).padding(horizontal = 7.dp),
+            .sizeIn(minWidth = size, minHeight = size).padding(horizontal = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
         if (enabled && hover && !pressed && label != text) {
