@@ -66,6 +66,32 @@ class PreviewTest {
     }
 
     @Test
+    fun toggleInBothPanesAndRespectReadOnly() {
+        val source = "**前文**\n\n- [ ] 任务"
+        for (mode in listOf(MarkdownEditorMode.LIVE_PREVIEW, MarkdownEditorMode.SPLIT, MarkdownEditorMode.READING)) {
+            val state = MarkdownEditorState("task", source)
+            val scene = ImageComposeScene(900, 380) { MarkdownEditor(state, mode = mode) }
+            try {
+                scene.settle()
+                val checkbox = scene.semanticsOwners.first().rootSemanticsNode.nodes().single {
+                    it.config.getOrNull(SemanticsProperties.Role) == Role.Checkbox
+                }
+                if (mode == MarkdownEditorMode.READING) {
+                    assertTrue(SemanticsProperties.Disabled in checkbox.config)
+                } else {
+                    assertTrue(checkbox.config[SemanticsActions.OnClick].action!!())
+                    scene.settle()
+                    assertEquals(source.replace("[ ]", "[x]"), state.markdown)
+                    assertTrue(state.undo())
+                    assertEquals(source, state.markdown)
+                }
+            } finally {
+                scene.close()
+            }
+        }
+    }
+
+    @Test
     fun sampleModes() {
         val scene = ImageComposeScene(1220, 740) { App() }
         try {

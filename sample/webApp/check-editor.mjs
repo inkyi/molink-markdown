@@ -83,6 +83,27 @@ async function exercise(target, server, profile) {
         await wait(3500)
         // 仅在独立测试页面替换剪贴板，避免修改用户剪贴板。
         await send('Runtime.evaluate',{expression:"Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}})"})
+        async function checkedCount(name) {
+            await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:135,y:400})
+            await wait(250)
+            const data = await shot(name)
+            const {result} = await send('Runtime.evaluate',{awaitPromise:true,expression:`(async()=>{
+                const img = new Image()
+                img.src = 'data:image/png;base64,${data}'
+                await img.decode()
+                const ctx = document.createElement('canvas').getContext('2d')
+                ctx.drawImage(img,-220,-409)
+                const p = ctx.getImageData(0,0,53,27).data
+                let n=0
+                for(let i=0;i<p.length;i+=4) if(p[i]<12 && p[i+1]>=90 && p[i+1]<=115 && p[i+2]>=85 && p[i+2]<=110)n++
+                return n
+            })()`})
+            return result.value
+        }
+        await click(232,423)
+        assert.ok(await checkedCount('Checked7') > 100, '点击未完成项应勾选')
+        await click(229,68)
+        assert.ok(await checkedCount('Unchecked7') < 40, '撤销后应恢复未完成')
         await click(965,479)
         const copied = await send('Runtime.evaluate',{expression:'window.copied'})
         assert.equal(copied.result.value, 'val weather = "雨后初晴"\n')

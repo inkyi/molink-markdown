@@ -138,6 +138,7 @@ internal fun TextFieldBuffer.highlight(
     showCaret: Boolean = true,
     slots: List<ImageSlot> = emptyList(),
 ) {
+    val exact = syntax.source.text.contentEquals(asCharSequence())
     val spans = syntax.editorSpans(asCharSequence(), selection.end)
     val folds = if (mode == MarkdownEditorMode.LIVE_PREVIEW && syntax.spans.size <= DENSE_SPAN_LIMIT) {
         FoldMap(spans, selection.takeUnless { !showCaret && it.collapsed }, composition)
@@ -148,11 +149,22 @@ internal fun TextFieldBuffer.highlight(
         val pos = folds?.offset(value) ?: value
         return pos + slots.sumOf { if (it.offset < pos || !ending && it.offset == pos) it.space.length else 0 }
     }
+    val tasks = folds != null && exact && composition == null
     for ((kind, range) in spans) {
+        if (kind == SyntaxKind.TASK && !tasks) continue
         if (kind != SyntaxKind.CODE && composition != null && range.start < composition.max && range.endExclusive > composition.min) continue
         val start = displayOffset(range.start, false)
         val end = displayOffset(range.endExclusive, true)
         if (start >= end) continue
+        if (kind == SyntaxKind.TASK) {
+            if (start >= 2 && charAt(start - 2) in "-*+" && charAt(start - 1) == ' ') {
+                addStyle(SpanStyle(color = Color.Transparent), start - 2, start)
+            }
+            if (charAt(start + 1) != ' ') {
+                val last = asCharSequence().indexOf('\n', end).let { if (it < 0) length else it }
+                if (last > end) addStyle(SpanStyle(color = colors.muted), end, last)
+            }
+        }
         val style = kind.style(colors)
         addStyle(style, start, end)
     }
@@ -248,6 +260,9 @@ fun MarkdownEditor(
                 if (!paged && !searching) layout?.let {
                     CodePanels(it, scroll.value, current, state, colors, true, locked, mode == MarkdownEditorMode.LIVE_PREVIEW)
                 }
+                if (current != null && mode == MarkdownEditorMode.LIVE_PREVIEW && !searching) layout?.let {
+                    TaskControls(it, current, current.spans, state.takeUnless { locked }, colors, scroll.value, scroll.viewportSize)
+                }
                 if (current != null && resourceHost != null && slots.isNotEmpty()) layout?.let {
                     InlineImages(slots, it, scroll.value, scroll.viewportSize, resourceHost, state, current, colors)
                 }
@@ -276,7 +291,7 @@ fun MarkdownEditor(
             val pane = Modifier.weight(1f).fillMaxWidth()
             when {
                 mode == MarkdownEditorMode.SPLIT -> SplitPane(colors, pane, editor) {
-                    ReadingPane(source, parsed, colors, resourceHost, Modifier.fillMaxSize(), state.jump)
+                    ReadingPane(source, parsed, colors, resourceHost, Modifier.fillMaxSize(), state.jump, state.takeUnless { locked })
                 }
                 mode == MarkdownEditorMode.READING && !state.search.visible ->
                     ReadingPane(source, parsed, colors, resourceHost, pane, state.jump)
@@ -307,6 +322,7 @@ internal fun SyntaxKind.style(colors: MarkdownColors): SpanStyle = when (this) {
     SyntaxKind.STRIKE -> SpanStyle(textDecoration = TextDecoration.LineThrough)
     SyntaxKind.LINK -> SpanStyle(colors.accent, textDecoration = TextDecoration.Underline)
     SyntaxKind.CODE -> SpanStyle(colors.text, fontFamily = FontFamily.Monospace, background = colors.codeBackground)
+    SyntaxKind.TASK -> taskStyle
     SyntaxKind.QUOTE -> SpanStyle(colors.muted)
     SyntaxKind.KEYWORD -> SpanStyle(colors.accent, fontWeight = FontWeight.Bold)
     SyntaxKind.STRING -> SpanStyle(colors.code)

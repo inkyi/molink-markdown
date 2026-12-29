@@ -10,7 +10,7 @@ import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
 import org.intellij.markdown.parser.CancellationToken
 import org.intellij.markdown.parser.MarkdownParser
 
-enum class SyntaxKind { TITLE, HEADING, BOLD, ITALIC, STRIKE, LINK, CODE, QUOTE, KEYWORD, STRING, NUMBER, COMMENT }
+enum class SyntaxKind { TITLE, HEADING, BOLD, ITALIC, STRIKE, LINK, CODE, QUOTE, KEYWORD, STRING, NUMBER, COMMENT, TASK }
 
 data class SyntaxSpan(
     val kind: SyntaxKind,
@@ -43,6 +43,12 @@ fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): Ma
     while (pending.isNotEmpty()) {
         checkCancelled()
         val node = pending.removeLast()
+        if (node.type == org.intellij.markdown.flavours.gfm.GFMTokenTypes.CHECK_BOX) {
+            val at = node.startOffset
+            if (at + 3 <= node.endOffset && source.text.substring(at, at + 3) in listOf("[ ]", "[x]", "[X]")) {
+                spans.add(SyntaxSpan(SyntaxKind.TASK, SourceRange(at, at + 3)))
+            }
+        }
         val kind = when (node.type) {
             M.ATX_1, M.SETEXT_1 -> SyntaxKind.TITLE
             M.ATX_2, M.ATX_3, M.ATX_4, M.ATX_5, M.ATX_6, M.SETEXT_2 -> SyntaxKind.HEADING

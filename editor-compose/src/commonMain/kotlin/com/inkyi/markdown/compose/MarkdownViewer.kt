@@ -65,7 +65,6 @@ internal fun MarkdownSyntax.blockSpans(range: SourceRange): List<SyntaxSpan> {
 }
 
 private val bullet = Regex("""^([ \t]*)[-*+] """, RegexOption.MULTILINE)
-private val task = Regex("""^([ \t]*)[-*+] \[([ xX])\] """, RegexOption.MULTILINE)
 
 internal fun MarkdownSyntax.readBlock(
     range: SourceRange,
@@ -98,10 +97,7 @@ internal fun MarkdownSyntax.readBlock(
     }
     // 等长替换保留行内样式的显示坐标。
     val visible = if (fence != null || parts.firstOrNull()?.kind == SyntaxKind.CODE) raw else {
-        val items = task.replace(raw) {
-            it.groupValues[1] + (if (it.groupValues[2] == " ") "未完成" else "已完成") + "   "
-        }
-        bullet.replace(items) { it.groupValues[1] + "• " }
+        bullet.replace(raw) { it.groupValues[1] + "• " }
     }
     return buildAnnotatedString {
         append(visible)
@@ -109,6 +105,15 @@ internal fun MarkdownSyntax.readBlock(
             val a = (folds.offset(span.range.start) - area.start).coerceIn(0, length)
             val b = (folds.offset(span.range.endExclusive) - area.start).coerceIn(0, length)
             if (b <= a) continue
+            if (span.kind == SyntaxKind.TASK) {
+                if (a >= 2 && visible[a - 2] == '•') {
+                    addStyle(SpanStyle(color = androidx.compose.ui.graphics.Color.Transparent), a - 2, a)
+                }
+                if (visible[a + 1] != ' ') {
+                    val last = visible.indexOf('\n', b).let { if (it < 0) length else it }
+                    if (last > b) addStyle(SpanStyle(color = colors.muted), b, last)
+                }
+            }
             addStyle(span.kind.style(colors), a, b)
             val resource = span.resource
             if (resource != null && host != null) {
@@ -126,6 +131,7 @@ internal fun ReadingPane(
     host: MarkdownResourceHost?,
     modifier: Modifier,
     jump: HeadingJump? = null,
+    editor: MarkdownEditorState? = null,
 ) {
     if (source.text.isEmpty()) return
     if (syntax == null) {
@@ -157,7 +163,14 @@ internal fun ReadingPane(
                         }
                         Spacer(Modifier.fillMaxWidth().height(1.dp).background(colors.muted.copy(alpha = 0.2f)))
                     }
-                    BasicText(content, style = TextStyle(colors.text, 17.sp, lineHeight = 29.sp))
+                    val bodyStyle = TextStyle(colors.text, 17.sp, lineHeight = 29.sp)
+                    if (parts.any { it.kind == SyntaxKind.TASK }) {
+                        var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+                        Box {
+                            BasicText(content, style = bodyStyle, onTextLayout = { layout = it })
+                            layout?.let { TaskControls(it, syntax, parts, editor, colors) }
+                        }
+                    } else BasicText(content, style = bodyStyle)
                     if (host != null) {
                         for (part in parts) {
                             val ref = part.resource ?: continue
