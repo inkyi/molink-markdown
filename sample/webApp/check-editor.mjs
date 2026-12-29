@@ -83,7 +83,7 @@ async function exercise(target, server, profile) {
         await wait(3500)
         // 仅在独立测试页面替换剪贴板，避免修改用户剪贴板。
         await send('Runtime.evaluate',{expression:"Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}})"})
-        async function checkedCount(name) {
+        async function checkedCount(name, y = 409) {
             await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:135,y:400})
             await wait(250)
             const data = await shot(name)
@@ -92,7 +92,7 @@ async function exercise(target, server, profile) {
                 img.src = 'data:image/png;base64,${data}'
                 await img.decode()
                 const ctx = document.createElement('canvas').getContext('2d')
-                ctx.drawImage(img,-220,-409)
+                ctx.drawImage(img,-220,-${y})
                 const p = ctx.getImageData(0,0,53,27).data
                 let n=0
                 for(let i=0;i<p.length;i+=4) if(p[i]<12 && p[i+1]>=90 && p[i+1]<=115 && p[i+2]>=85 && p[i+2]<=110)n++
@@ -121,6 +121,7 @@ async function exercise(target, server, profile) {
         await ime('zh')
         await ime('zhong')
         await checkCode('Candidate6')
+        assert.ok(await checkedCount('StableTasks7',381) > 100, '组词时其他段的任务框应保留')
         await send('Input.insertText',{text:'中'})
         await ime('qu')
         await ime('')

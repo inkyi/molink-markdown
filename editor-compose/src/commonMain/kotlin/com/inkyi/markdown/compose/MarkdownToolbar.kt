@@ -5,6 +5,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.luminance
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -76,9 +83,11 @@ fun MarkdownToolbar(
     ) {
         Tool("↶", "撤销", colors, editable && state.canUndo) { state.undo(); state.focusEditor() }
         Tool("↷", "重做", colors, editable && state.canRedo) { state.redo(); state.focusEditor() }
-        Tool("查找", "查找和替换", colors, state.composition == null && state.tableBase == null) { state.search.open() }
-        Tool("表格", "编辑表格", colors, editable) { state.tableBase = state.context() }
-        Tool("大纲", "标题大纲", colors, state.composition == null && state.tableBase == null) {
+        Tool("查找", "查找和替换", colors, state.composition == null && state.tableBase == null, active = state.search.visible) {
+            if (state.search.visible) state.search.close() else state.search.open()
+        }
+        Tool("表格", "编辑表格", colors, editable, active = state.editingTable) { state.tableBase = state.context() }
+        Tool("大纲", "标题大纲", colors, state.composition == null && state.tableBase == null, active = state.outlineVisible) {
             state.outlineVisible = !state.outlineVisible
         }
         for (group in groups) {
@@ -100,22 +109,41 @@ internal fun Tool(
     colors: MarkdownColors,
     enabled: Boolean,
     command: MarkdownCommand? = null,
+    active: Boolean = false,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hover by interaction.collectIsHoveredAsState()
+    val pressed by interaction.collectIsPressedAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val fill = when {
+        pressed && enabled -> 0.24f
+        active -> 0.16f
+        enabled && (hover || focused) -> 0.09f
+        else -> 0f
+    }
     Box(
         Modifier.clip(RoundedCornerShape(6.dp))
-            .background(if (hover && enabled) colors.accent.copy(alpha = 0.12f) else Color.Transparent)
-            .semantics { contentDescription = label }
+            .background(colors.accent.copy(alpha = fill))
+            .semantics { contentDescription = label; if (active) selected = true }
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .sizeIn(minWidth = 34.dp, minHeight = 34.dp).padding(horizontal = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
+        if (enabled && hover && !pressed && label != text) {
+            var visible by remember(label) { mutableStateOf(false) }
+            LaunchedEffect(label) { delay(500); visible = true }
+            if (visible) Popup(alignment = Alignment.BottomCenter,
+                offset = IntOffset(0, with(LocalDensity.current) { 33.dp.roundToPx() })) {
+                val foreground = if (colors.text.luminance() > 0.45f) Color.Black else Color.White
+                BasicText(label, Modifier.background(colors.text, RoundedCornerShape(5.dp))
+                    .padding(horizontal = 9.dp, vertical = 5.dp), style = TextStyle(foreground, 12.sp))
+            }
+        }
         BasicText(
             text,
             style = TextStyle(
-                color = if (enabled) colors.text else colors.muted.copy(alpha = 0.45f),
+                color = if (active) colors.accent else if (enabled) colors.text else colors.muted.copy(alpha = 0.45f),
                 fontSize = if (text.length == 1) 17.sp else 13.sp,
                 fontWeight = if (command == BOLD) FontWeight.Bold else FontWeight.Medium,
                 fontStyle = if (command == ITALIC) FontStyle.Italic else FontStyle.Normal,

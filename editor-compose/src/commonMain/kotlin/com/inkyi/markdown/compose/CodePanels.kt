@@ -59,7 +59,7 @@ internal fun CodeActions(
             }
         }
         if (spread) Spacer(Modifier.weight(1f))
-        CodeButton(message.ifEmpty { "复制" }, "复制代码", colors, message.isEmpty()) {
+        CodeButton(message.ifEmpty { "复制" }, "复制代码", colors, message.isEmpty() && editor?.composition == null) {
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 message = try {
                     clipboard.copyPlain(syntax.codeText(block))
@@ -87,34 +87,39 @@ private fun CodeButton(text: String, label: String, colors: MarkdownColors, enab
 
 // 直接读取实际排版中的代码样式位置，折叠和图片预留行已经包含在显示坐标中。
 @Composable
-internal fun BoxScope.CodePanels(layout: TextLayoutResult, scroll: Int, syntax: MarkdownSyntax?,
+internal fun BoxScope.CodePanels(layout: TextLayoutResult, scroll: Int, viewport: Int, syntax: MarkdownSyntax?,
     state: MarkdownEditorState, colors: MarkdownColors, controls: Boolean, locked: Boolean, live: Boolean) {
     val text = layout.layoutInput.text
-    val fences = text.spanStyles.filter {
-        it.item.fontFamily == FontFamily.Monospace &&
-            (text.text.startsWith("```", it.start) || text.text.startsWith("~~~", it.start)) &&
-            text.text.indexOf('\n', it.start) in it.start until it.end
+    val fences = remember(text) {
+        text.spanStyles.filter {
+            it.item.fontFamily == FontFamily.Monospace &&
+                (text.text.startsWith("```", it.start) || text.text.startsWith("~~~", it.start)) &&
+                text.text.indexOf('\n', it.start) in it.start until it.end
+        }
     }
     if (fences.isEmpty()) return
-    val blocks = syntax?.spans?.filter { it.fenceBody != null }.orEmpty()
+    val blocks = remember(syntax) { syntax?.spans?.filter { it.fenceBody != null }.orEmpty() }
     val density = LocalDensity.current
     for ((index, fence) in fences.withIndex()) {
         val line = layout.getLineForOffset(fence.start)
         val top = layout.getLineTop(line) - scroll
         val bottom = layout.getLineBottom(layout.getLineForOffset(fence.end - 1)) - scroll
-        if (bottom <= 0 || top > layout.size.height) continue
+        if (bottom <= 0 || top >= viewport) continue
         if (!controls) {
             Canvas(Modifier.matchParentSize()) {
-                val rect = Size(size.width, bottom - top)
-                drawRoundRect(colors.codeBackground, Offset(0f, top), rect, CornerRadius(8.dp.toPx()))
-                drawLine(colors.accent.copy(alpha = 0.22f), Offset(0f, top + 29.sp.toPx()),
-                    Offset(size.width, top + 29.sp.toPx()))
+                val inset = 8.dp.toPx()
+                val rect = Size(size.width + 2 * inset, bottom - top)
+                drawRoundRect(colors.codeBackground, Offset(-inset, top), rect, CornerRadius(inset))
             }
-        } else if (syntax != null && blocks.size == fences.size && syntax.source.text == state.markdown &&
-            layout.size.width - layout.getLineRight(line) > with(density) { 172.dp.toPx() }) {
+        } else if (syntax != null && blocks.size == fences.size && (syntax.source.text == state.markdown || state.composition != null)) {
             val block = blocks[index]
+            val divider = layout.getLineBottom(line) - scroll
+            Canvas(Modifier.matchParentSize()) {
+                drawLine(colors.accent.copy(alpha = 0.22f), Offset(0f, divider), Offset(size.width, divider))
+            }
             val body = block.fenceBody ?: continue
             val hide = live && (locked || state.selection.min >= body.start || state.selection.max < block.range.start)
+            if (!hide && layout.size.width - layout.getLineRight(line) < with(density) { 165.dp.toPx() }) continue
             if (live && body.endExclusive < block.range.endExclusive &&
                 (locked || state.selection.max < body.endExclusive || state.selection.min > block.range.endExclusive)) {
                 val last = layout.getLineForOffset(fence.end - 1)
@@ -126,7 +131,8 @@ internal fun BoxScope.CodePanels(layout: TextLayoutResult, scroll: Int, syntax: 
                         .background(colors.codeBackground))
                 }
             }
-            val header = if (hide) Modifier.fillMaxWidth().background(colors.codeBackground).padding(start = 7.dp) else Modifier
+            val header = if (hide) Modifier.fillMaxWidth().background(colors.codeBackground)
+                .padding(start = 7.dp) else Modifier
             Box(Modifier.align(Alignment.TopEnd).offset { IntOffset(0, top.toInt()) }
                 .height(with(density) { (layout.getLineBottom(line) - layout.getLineTop(line)).toDp() })
                 .then(header).padding(end = 7.dp), contentAlignment = Alignment.CenterEnd) {

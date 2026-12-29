@@ -25,13 +25,18 @@ internal data class ImageSlot(val offset: Int, val ref: MarkdownResource, val wi
 
 @Composable
 internal fun ImageSizes(state: MarkdownEditorState, syntax: MarkdownSyntax, colors: MarkdownColors) {
-    Row {
+    val current = syntax.imageAt(state.selection.min, state.selection.max)?.widthPercent
+    Row(Modifier.horizontalScroll(rememberScrollState())) {
         for (width in listOf(25, 50, 75, 100, null)) {
             val title = width?.let { "$it%" } ?: "默认"
-            Tool(title, "图片宽度$title", colors, state.canEdit) {
+            Tool(title, "图片宽度$title", colors, state.canEdit, active = current == width) {
                 state.context().resizeImage(syntax, width)?.let { state.applyTransaction(it) }
                 state.focusEditor()
             }
+        }
+        if (current != null && current % 25 != 0) {
+            BasicText("$current%", Modifier.align(Alignment.CenterVertically).padding(horizontal = 6.dp),
+                style = TextStyle(colors.accent, 13.sp))
         }
     }
 }

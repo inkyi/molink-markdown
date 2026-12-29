@@ -86,7 +86,7 @@ fun App() {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("M↓", color = Color.White, fontWeight = FontWeight.Bold,
                     modifier = Modifier.background(Color(0xFF006D65), RoundedCornerShape(7.dp)).padding(6.dp))
-                Text("  手记.md", Modifier.weight(1f), color = ink.text, fontWeight = FontWeight.SemiBold)
+                Text("  手记.md", Modifier.weight(1f), maxLines = 1, color = ink.text, fontWeight = FontWeight.SemiBold)
                 Row(Modifier.weight(3f).horizontalScroll(rememberScrollState())) {
                     for ((item, title) in modes) {
                         val selected = item == mode
@@ -103,7 +103,7 @@ fun App() {
                         ) { Text(title, color = if (selected) ink.accent else ink.muted) }
                     }
                     if (!reading) {
-                        TextButton(onClick = { enabled = !enabled }) {
+                        TextButton(enabled = state.composition == null && !state.editingTable, onClick = { enabled = !enabled }) {
                             Text(if (enabled) "无样式" else "高亮", color = ink.accent)
                         }
                         TextButton(enabled = state.canEdit && !state.editingTable, onClick = {
@@ -127,19 +127,30 @@ fun App() {
             HorizontalDivider(color = ink.muted.copy(alpha = 0.18f))
             Box(Modifier.fillMaxWidth().weight(1f).background(paper), contentAlignment = Alignment.TopCenter) {
                 MarkdownEditor(
-                    state, Modifier.widthIn(max = if (mode == MarkdownEditorMode.SPLIT) 1640.dp else 820.dp).fillMaxSize().padding(20.dp),
+                    state, Modifier.widthIn(max = if (mode == MarkdownEditorMode.SPLIT) 1640.dp else 820.dp).fillMaxSize().padding(horizontal = if (reading) 20.dp else 12.dp, vertical = 20.dp),
                     colors = ink, syntaxHighlighting = enabled,
                     mode = mode, resourceHost = host,
                 )
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 9.dp)) {
                 val status = when {
+                    state.editingTable -> "表格草稿 · 应用后写入正文"
+                    state.composition != null -> "正在组词"
+                    !reading && !state.selection.collapsed -> {
+                        val selected = state.selection
+                        val count = remember(state.markdown, selected) {
+                            val text = state.markdown
+                            (selected.min until selected.max).count { !text[it].isLowSurrogate() }
+                        }
+                        "已选 $count 个字符"
+                    }
                     !reading && state.largeDocument -> "大文档 · 源码编辑"
                     !reading && state.limitedHighlighting -> "大文档 · 光标附近高亮"
                     else -> message
                 }
                 Text(status, Modifier.weight(1f), maxLines = 1, color = ink.muted, fontSize = 12.sp)
-                Text("${state.markdown.count { it == '\n' } + 1} 行   ·   ${modes[mode]}", color = ink.muted, fontSize = 12.sp)
+                val lines = remember(state.markdown) { state.markdown.count { it == '\n' } + 1 }
+                Text("$lines 行   ·   ${modes[mode]}", color = ink.muted, fontSize = 12.sp)
             }
         }
     }

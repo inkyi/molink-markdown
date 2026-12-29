@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.text.input.*
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.inkyi.markdown.core.*
@@ -138,7 +139,6 @@ internal fun TextFieldBuffer.highlight(
     showCaret: Boolean = true,
     slots: List<ImageSlot> = emptyList(),
 ) {
-    val exact = syntax.source.text.contentEquals(asCharSequence())
     val spans = syntax.editorSpans(asCharSequence(), selection.end)
     val folds = if (mode == MarkdownEditorMode.LIVE_PREVIEW && syntax.spans.size <= DENSE_SPAN_LIMIT) {
         FoldMap(spans, selection.takeUnless { !showCaret && it.collapsed }, composition)
@@ -149,7 +149,11 @@ internal fun TextFieldBuffer.highlight(
         val pos = folds?.offset(value) ?: value
         return pos + slots.sumOf { if (it.offset < pos || !ending && it.offset == pos) it.space.length else 0 }
     }
-    val tasks = folds != null && exact && composition == null
+    // 在其他段组词时保留未改变的任务框，不让列表在源码和控件间跳动。
+    val tasks = folds != null &&
+        spans.count { it.kind == SyntaxKind.TASK } == syntax.spans.count { it.kind == SyntaxKind.TASK } &&
+        (composition == null || spans.none { it.kind == SyntaxKind.TASK &&
+            it.range.start < composition.max && it.range.endExclusive > composition.min })
     for ((kind, range) in spans) {
         if (kind == SyntaxKind.TASK && !tasks) continue
         if (kind != SyntaxKind.CODE && composition != null && range.start < composition.max && range.endExclusive > composition.min) continue
@@ -223,9 +227,9 @@ fun MarkdownEditor(
             // 解析结果和图片位置变化时保持同一个输出变换，避免重启平台输入会话。
             val latestSyntax by rememberUpdatedState(current)
             val latestSlots by rememberUpdatedState(slots)
-            Box(Modifier.fillMaxSize().clipToBounds().then(images)) {
+            Box(Modifier.fillMaxSize().clipToBounds().then(images).padding(horizontal = 8.dp)) {
                 if (!paged && !searching) layout?.let {
-                    CodePanels(it, scroll.value, current, state, colors, false, locked, mode == MarkdownEditorMode.LIVE_PREVIEW)
+                    CodePanels(it, scroll.value, scroll.viewportSize, current, state, colors, false, locked, mode == MarkdownEditorMode.LIVE_PREVIEW)
                 }
                 if (paged) {
                     ViewportEditor(state, colors, locked, requester) { focused = it }
@@ -258,7 +262,7 @@ fun MarkdownEditor(
                     },
                 )
                 if (!paged && !searching) layout?.let {
-                    CodePanels(it, scroll.value, current, state, colors, true, locked, mode == MarkdownEditorMode.LIVE_PREVIEW)
+                    CodePanels(it, scroll.value, scroll.viewportSize, current, state, colors, true, locked, mode == MarkdownEditorMode.LIVE_PREVIEW)
                 }
                 if (current != null && mode == MarkdownEditorMode.LIVE_PREVIEW && !searching) layout?.let {
                     TaskControls(it, current, current.spans, state.takeUnless { locked }, colors, scroll.value, scroll.viewportSize)

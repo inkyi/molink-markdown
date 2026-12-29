@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.*
 import com.inkyi.markdown.parser.*
 import kotlin.math.roundToInt
 
-internal val taskStyle = SpanStyle(color = Color.Transparent, fontFamily = FontFamily.Monospace)
+internal val taskStyle = SpanStyle(color = Color.Transparent, fontFamily = FontFamily.Monospace, fontSize = 0.95.em)
 
 @Composable
 internal fun TaskControls(
