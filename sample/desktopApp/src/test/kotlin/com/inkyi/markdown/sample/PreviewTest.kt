@@ -10,6 +10,30 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class PreviewTest {
+    @Test fun inactivePageUsesGlobalTaskOffset() {
+        val prefix = "行\n".repeat(47) + "\n"
+        val raw = prefix + "- [ ] 后页\n\n" + "a".repeat(33000)
+        val state = MarkdownEditorState("inactive", raw)
+        val scene = ImageComposeScene(420, 1860) {
+            MarkdownEditor(state, mode = MarkdownEditorMode.LIVE_PREVIEW)
+        }
+        try {
+            scene.settle()
+            scene.settle()
+            val task = scene.semanticsOwners.first().rootSemanticsNode.nodes().single {
+                it.config.getOrNull(SemanticsProperties.Role) == Role.Checkbox
+            }
+            assertTrue(task.boundsInRoot.top > 1100f)
+            assertTrue(task.config[SemanticsActions.OnClick].action!!())
+            assertEquals(raw.replace("[ ]", "[x]"), state.markdown)
+            assertEquals(0, state.selection.end)
+            assertTrue(state.undo())
+            assertEquals(raw, state.markdown)
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test fun interactiveViewport() {
         val text = "- [ ] hello\n\n```java\nint i = 3;\n```\n\n![图](demo://image)\n\n" + "正文。".repeat(12000)
         val state = MarkdownEditorState("viewport", text)

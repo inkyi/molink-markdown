@@ -18,16 +18,35 @@ import androidx.compose.ui.unit.*
 internal const val VIEWPORT_THRESHOLD = 32768
 
 /** 以换行优先分段，超长单行也有界。分界不切开 CRLF 或 UTF-16 代理对。 */
-internal fun viewportPages(text: String): List<Int> = buildList {
-    add(0)
+internal class PageCuts(val text: String, val starts: List<Int>)
+
+private class PageCache {
+    var previous: PageCuts? = null
+}
+
+internal fun viewportPages(text: String, previous: PageCuts? = null, source: PageSource? = null): List<Int> = buildList {
+    // 只在上帧边界和本次差异使用同一份原文时复用。首个重新对齐的段界之后计数完全相同。
+    val old = previous?.takeIf { source != null && it.text == source.syntax.source.text && source.text == text }
+    val delta = text.length - (old?.text?.length ?: text.length)
+    if (old != null && source != null) {
+        val first = old.starts.pageAt((source.prefix - 1).coerceAtLeast(0))
+        addAll(old.starts.subList(0, first + 1))
+    } else add(0)
     var lines = 0
-    var at = 0
+    var at = last()
     while (at < text.length) {
         val ch = text[at++]
         if (ch == '\n') lines++
         if (lines < 24 && at - last() < 1536) continue
         if (at < text.length && (ch.isHighSurrogate() || ch == '\r')) continue
         add(at)
+        if (old != null && source != null && at - delta >= source.suffix) {
+            val aligned = old.starts.binarySearch(at - delta)
+            if (aligned >= 0) {
+                for (i in aligned + 1..old.starts.lastIndex) add(old.starts[i] + delta)
+                break
+            }
+        }
         lines = 0
     }
 }
@@ -48,7 +67,9 @@ internal fun ViewportEditor(
     val text = state.markdown
     val index = remember(syntax) { syntax?.let(::PageIndex) }
     val source = remember(index, text) { index?.let { PageSource(it, text) } }
-    val pages = remember(text) { viewportPages(text) }
+    val cache = remember { PageCache() }
+    val pages = remember(text) { viewportPages(text, cache.previous, source) }
+    SideEffect { cache.previous = PageCuts(text, pages) }
     val cursor = state.selection
     val ime = state.composition
     val startOffset = minOf(cursor.min, ime?.min ?: cursor.min)

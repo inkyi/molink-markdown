@@ -27,6 +27,7 @@ internal fun CodeActions(
     colors: MarkdownColors,
     editor: MarkdownEditorState? = null,
     spread: Boolean = false,
+    copyEnabled: Boolean = true,
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -36,7 +37,7 @@ internal fun CodeActions(
     val language = block.language.ifEmpty { "纯文本" }
     Row(if (spread) Modifier.fillMaxWidth() else Modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box {
-            CodeButton(language.take(12) + if (editable) " ▾" else "", "代码语言", colors, editable) { menu = true }
+            CodeButton(language.take(12) + if (editor != null) " ▾" else "", "代码语言", colors, editable) { menu = true }
             if (menu && editable) Popup(
                 alignment = Alignment.TopEnd,
                 offset = IntOffset(0, with(LocalDensity.current) { 27.dp.roundToPx() }),
@@ -59,7 +60,7 @@ internal fun CodeActions(
             }
         }
         if (spread) Spacer(Modifier.weight(1f))
-        CodeButton(message.ifEmpty { "复制" }, "复制代码", colors, message.isEmpty() && editor?.composition == null) {
+        CodeButton(message.ifEmpty { "复制" }, "复制代码", colors, copyEnabled && message.isEmpty() && editor?.composition == null) {
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 message = try {
                     clipboard.copyPlain(syntax.codeText(block))
@@ -113,7 +114,7 @@ internal fun BoxScope.CodePanels(layout: TextLayoutResult, scroll: Int, viewport
                 val rect = Size(size.width + 2 * inset, bottom - top)
                 drawRoundRect(colors.codeBackground, Offset(-inset, top), rect, CornerRadius(inset))
             }
-        } else if (syntax != null && blocks.size == fences.size && (syntax.source.text == state.markdown || state.composition != null)) {
+        } else if (syntax != null && blocks.size == fences.size) {
             if (page?.get(index)?.opening == false) continue
             val block = blocks[index]
             val divider = layout.getLineBottom(line) - scroll
@@ -139,7 +140,8 @@ internal fun BoxScope.CodePanels(layout: TextLayoutResult, scroll: Int, viewport
             Box(Modifier.align(Alignment.TopEnd).offset { IntOffset(0, top.toInt()) }
                 .height(with(density) { (layout.getLineBottom(line) - layout.getLineTop(line)).toDp() })
                 .then(header).padding(end = 7.dp), contentAlignment = Alignment.CenterEnd) {
-                CodeActions(syntax, block, colors, state.takeUnless { locked }, hide)
+                CodeActions(syntax, block, colors, state.takeUnless { locked }, hide,
+                    copyEnabled = syntax.source.text == state.markdown && state.composition == null)
             }
         }
     }

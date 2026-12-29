@@ -24,8 +24,8 @@ internal class PageSource(val index: PageIndex, val text: String) {
     val syntax = index.syntax
     private val old = syntax.source.text
     private val delta = text.length - old.length
-    private val prefix: Int
-    private val suffix: Int
+    val prefix: Int
+    val suffix: Int
 
     init {
         var left = if (old == text) old.length else 0

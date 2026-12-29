@@ -3,6 +3,21 @@ package com.inkyi.markdown.compose
 import kotlin.test.*
 
 class ViewportTest {
+    @Test fun resumedPagesMatchFullScan() {
+        val raw = "短行\r\n".repeat(200) + "🌱".repeat(1800) + "\n尾段".repeat(400)
+        val doc = MarkdownEditorState("pages", raw).snapshot
+        val index = PageIndex(com.inkyi.markdown.parser.MarkdownSyntax(doc, emptyList()))
+        val old = PageCuts(raw, viewportPages(raw))
+        for (start in (old.starts + listOf(17, raw.length, 800, 1111, 3500, 5580))) {
+            for (value in listOf("x", "中文\n", "🌱", "", "\r\n".repeat(36))) {
+                for (count in listOf(0, 2, 85, 1800)) {
+                    val text = raw.replaceRange(start, minOf(raw.length, start + count), value)
+                    assertEquals(viewportPages(text), viewportPages(text, old, PageSource(index, text)))
+                }
+            }
+        }
+    }
+
     @Test fun controlsUseOriginalOffsetsEvenInsideLongFences() {
         val head = "![图](demo://1)\n\n- [ ] hello\n\n"
         val code = "```java\n" + "int i = 3;\n".repeat(110) + "```"
