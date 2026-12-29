@@ -16,13 +16,15 @@ for attempt in range(60):
     connection = HTTPSConnection("central.sonatype.com", timeout=25)
     try:
         connection.request("POST", "/api/v1/publisher/status?id=" + deployment,
-                           headers={"Authorization": "Bearer " + token})
+                           headers={"Authorization": "Bearer " + token,
+                                    "Accept": "application/json",
+                                    "User-Agent": "molink-markdown-publisher/1.0"})
         response = connection.getresponse()
         if response.status in (429, 500, 502, 503, 504):
             print(f"Central HTTP {response.status}, retrying")
             continue
         if response.status != 200:
-            raise SystemExit(f"Central HTTP {response.status}")
+            raise SystemExit(f"Central HTTP {response.status} ({response.reason}, {response.getheader('Content-Type')})")
         result = json.load(response)
     except (TimeoutError, ConnectionError):
         continue
