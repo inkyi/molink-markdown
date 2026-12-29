@@ -153,9 +153,10 @@ class PreviewTest {
         val scene = ImageComposeScene(1220, 740) { App() }
         try {
             scene.settle()
-            for ((button, name) in listOf("阅读" to "reading", "双栏" to "split", "查找" to "search")) {
+            for ((button, name) in listOf("阅读" to "reading", "双栏" to "split", "查找和替换" to "search")) {
                 val node = scene.semanticsOwners.first().rootSemanticsNode.nodes().first {
-                    it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == button } == true &&
+                    (it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(button) == true ||
+                        it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == button } == true) &&
                         SemanticsActions.OnClick in it.config
                 }
                 assertTrue(node.config[SemanticsActions.OnClick].action!!())

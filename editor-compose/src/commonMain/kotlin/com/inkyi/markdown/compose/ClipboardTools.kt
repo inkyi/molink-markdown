@@ -7,10 +7,13 @@ import kotlinx.coroutines.*
 
 internal expect suspend fun Clipboard.readPlain(): String?
 
-internal enum class ClipCommand(val title: String) { COPY("复制"), CUT("剪切"), PASTE("粘贴纯文本") }
+internal enum class ClipCommand(val icon: ToolbarIcon) {
+    COPY(ToolbarIcon.Copy), CUT(ToolbarIcon.Cut), PASTE(ToolbarIcon.Paste),
+}
 
-internal enum class ClipStatus(val label: String) {
-    DONE("完成"), EMPTY("没有文本"), STALE("选区已变化"), BLOCKED("不可用"), FAILED("剪贴板不可用"),
+internal enum class ClipStatus(val label: MarkdownToolbarText) {
+    DONE(MarkdownToolbarText.Done), EMPTY(MarkdownToolbarText.Empty), STALE(MarkdownToolbarText.Stale),
+    BLOCKED(MarkdownToolbarText.Blocked), FAILED(MarkdownToolbarText.Failed),
 }
 
 // 剪切必须等系统确认写入成功。权限弹窗期间的编辑、选区变化或卸载都使旧请求失效。
@@ -62,12 +65,13 @@ internal fun ClipboardTools(state: MarkdownEditorState, colors: MarkdownColors, 
             feedback = null
         }
     }
+    val labels = LocalMarkdownToolbarLabels.current
     for (command in ClipCommand.entries) {
         val enabled = pending == null && state.composition == null && !state.search.visible && !state.editingTable &&
             (editable || command == ClipCommand.COPY) && (!state.selection.collapsed || command == ClipCommand.PASTE)
-        val message = feedback?.takeIf { it.first == command }?.second?.label
-        Tool(command.title, command.title, colors, enabled, feedback = message) {
-            if (pending != null) return@Tool
+        val message = feedback?.takeIf { it.first == command }?.second?.label?.let(labels)
+        IconTool(command.icon, colors, enabled, feedback = message) {
+            if (pending != null) return@IconTool
             pending = command
             feedback = null
             // Web 读取剪贴板需要保留本次点击的用户激活状态。

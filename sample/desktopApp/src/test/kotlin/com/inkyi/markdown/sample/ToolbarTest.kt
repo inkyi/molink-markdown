@@ -10,6 +10,50 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class ToolbarTest {
+    @Test
+    fun localizedIconsShowHintsEvenWhenDisabled() {
+        val state = MarkdownEditorState("icons", "")
+        val scene = ImageComposeScene(900, 180) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalMarkdownToolbarLabels provides { key -> key.english },
+            ) {
+                MarkdownToolbar(state)
+            }
+        }
+        fun frame() = scene.render().close()
+        fun root() = scene.semanticsOwners.first().rootSemanticsNode
+        fun SemanticsNode.buttons(): List<SemanticsNode> =
+            if (config.getOrNull(SemanticsProperties.Role) == Role.Button) listOf(this)
+            else children.flatMap { it.buttons() }
+        fun hint(text: String) = scene.semanticsOwners.any { owner ->
+            owner.rootSemanticsNode.find { config ->
+                config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true
+            } != null
+        }
+        try {
+            repeat(4) { frame() }
+            val buttons = root().buttons()
+            assertEquals(22, buttons.size)
+            val labels = buttons.map { it.config[SemanticsProperties.ContentDescription].single() }
+            assertEquals(22, labels.toSet().size)
+            assertTrue(buttons.none { SemanticsProperties.Text in it.config })
+            for (label in listOf("Undo", "Bold", "Paste as plain text")) {
+                val button = buttons[labels.indexOf(label)]
+                if (label == "Undo") assertTrue(SemanticsProperties.Disabled in button.config)
+                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, button.boundsInRoot.center)
+                repeat(3) { frame() }
+                assertFalse(hint(label))
+                repeat(14) { Thread.sleep(45); frame() }
+                assertTrue(hint(label), label)
+            }
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, androidx.compose.ui.geometry.Offset(30f, 152f))
+            repeat(4) { frame() }
+            assertFalse(hint("Paste as plain text"))
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test fun largeSelectionKeepsLocalLayoutAndFullReplacement() {
         val text = ("- [ ] next\n\n" + "abc\n".repeat(10) + "\n").repeat(840)
         for (reverse in listOf(false, true)) {

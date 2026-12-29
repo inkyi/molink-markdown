@@ -100,6 +100,22 @@ async function exercise(target, server, profile) {
             })()`})
             return result.value
         }
+        // 移到加粗按钮，检查工具栏下方出现的深色提示框。
+        await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:519,y:68})
+        await wait(800)
+        const hint = await shot('ToolbarHint')
+        const hintPixels = await send('Runtime.evaluate',{awaitPromise:true,expression:`(async()=>{
+            const img = new Image()
+            img.src = 'data:image/png;base64,${hint}'
+            await img.decode()
+            const ctx = document.createElement('canvas').getContext('2d')
+            ctx.drawImage(img,-484,-88)
+            const p = ctx.getImageData(0,0,70,42).data
+            let n = 0
+            for (let i=0; i<p.length; i+=4) if(p[i]<65 && p[i+1]<80 && p[i+2]<95)n++
+            return n
+        })()`})
+        assert.ok(hintPixels.result.value > 300, '悬停后没有图标说明')
         await click(232,423)
         assert.ok(await checkedCount('Checked7') > 100, '点击未完成项应勾选')
         await click(229,68)
@@ -148,7 +164,7 @@ async function exercise(target, server, profile) {
         await wait(220)
         await checkCode('Commit6')
         await click(223,159)
-        await click(344,68)
+        await click(331,68)
         await click(238,122)
         await click(313,122)
         await click(265,284)
@@ -234,13 +250,13 @@ async function exercise(target, server, profile) {
         await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:741,y:68,deltaX:1200,deltaY:0})
         await wait(450)
         await shot('Toolbar8')
-        await click(960,68)
+        await click(986,68)
         await click(965,479)
         const plain = await send('Runtime.evaluate',{expression:'window.copied'})
         assert.ok(plain.result.value?.includes('剪贴板8'), '纯文本粘贴后复制正文失败 ' + plain.result.value)
         await wait(1600)
         await send('Runtime.evaluate',{expression:"navigator.clipboard.readText=async()=>{window.denied=true;throw new DOMException('denied','NotAllowedError')};window.copied=null"})
-        await click(960,68)
+        await click(986,68)
         await shot('Denied9')
         await click(965,479)
         const denied = await send('Runtime.evaluate',{expression:'window.denied && window.copied'})
