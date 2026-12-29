@@ -1,6 +1,8 @@
 package com.inkyi.markdown.compose
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -128,16 +130,22 @@ internal fun TextFieldBuffer.highlight(
     mode: MarkdownEditorMode = MarkdownEditorMode.SOURCE,
     composition: TextRange? = null,
     showCaret: Boolean = true,
+    slots: List<ImageSlot> = emptyList(),
 ) {
     val spans = syntax.editorSpans(asCharSequence(), selection.end)
     val folds = if (mode == MarkdownEditorMode.LIVE_PREVIEW && syntax.spans.size <= DENSE_SPAN_LIMIT) {
         FoldMap(spans, selection.takeUnless { !showCaret && it.collapsed }, composition)
     } else null
     folds?.hidden?.asReversed()?.forEach { delete(it.start, it.endExclusive) }
+    for (slot in slots.asReversed()) insert(slot.offset, IMAGE_SPACE)
+    fun displayOffset(value: Int, ending: Boolean): Int {
+        val pos = folds?.offset(value) ?: value
+        return pos + IMAGE_SPACE.length * slots.count { it.offset < pos || !ending && it.offset == pos }
+    }
     for ((kind, range) in spans) {
         if (composition != null && range.start < composition.max && range.endExclusive > composition.min) continue
-        val start = folds?.offset(range.start) ?: range.start
-        val end = folds?.offset(range.endExclusive) ?: range.endExclusive
+        val start = displayOffset(range.start, false)
+        val end = displayOffset(range.endExclusive, true)
         if (start >= end) continue
         val style = kind.style(colors)
         addStyle(style, start, end)
@@ -183,31 +191,47 @@ fun MarkdownEditor(
         val searching = state.search.visible
         SideEffect { state.limitedHighlighting = (current?.spans?.size ?: 0) > DENSE_SPAN_LIMIT }
         val editor: @Composable () -> Unit = {
-            if (paged) {
-                ViewportEditor(state, colors, locked, requester) { focused = it }
-            } else BasicTextField(
-                state = state.inputState,
-                modifier = Modifier.fillMaxSize()
-                    .focusRequester(requester)
-                    .onFocusChanged { focused = it.isFocused }
-                    .onPreviewKeyEvent { state.handleShortcut(it) },
-                readOnly = locked,
-                inputTransformation = remember(state) { state.listInput() },
-                textStyle = TextStyle(color = colors.text, fontSize = 17.sp, lineHeight = 29.sp),
-                cursorBrush = SolidColor(colors.accent),
-                outputTransformation = if (current == null && !searching) null else remember(current, colors, mode, locked, searching) {
-                    OutputTransformation {
-                        val display = if (searching) MarkdownEditorMode.SOURCE else mode
-                        if (current != null) highlight(current, colors, display, state.composition, focused && !locked)
-                        if (searching && state.composition == null) {
-                            val style = SpanStyle(background = Color(0x66F5B628))
-                            for (hit in state.search.matches.take(1000)) {
-                                if (hit.endExclusive <= length) addStyle(style, hit.start, hit.endExclusive)
+            val images = if (locked) Modifier else imageInput(state, resourceHost, focused)
+            val scroll = rememberScrollState()
+            var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+            val slots = if (resourceHost != null && mode == MarkdownEditorMode.LIVE_PREVIEW &&
+                !searching && current != null && current.source.text == state.markdown && state.composition == null
+            ) current.imageSlots(state.selection.takeIf { focused && !locked || !it.collapsed }) else emptyList()
+            Box(Modifier.fillMaxSize().clipToBounds().then(images)) {
+                if (paged) {
+                    ViewportEditor(state, colors, locked, requester) { focused = it }
+                } else BasicTextField(
+                    state = state.inputState,
+                    scrollState = scroll,
+                    onTextLayout = { result -> layout = result() },
+                    modifier = Modifier.fillMaxSize()
+                        .focusRequester(requester)
+                        .onFocusChanged { focused = it.isFocused }
+                        .onPreviewKeyEvent { state.handleShortcut(it) },
+                    readOnly = locked,
+                    inputTransformation = remember(state) { state.listInput() },
+                    textStyle = TextStyle(color = colors.text, fontSize = 17.sp, lineHeight = 29.sp),
+                    cursorBrush = SolidColor(colors.accent),
+                    outputTransformation = if (current == null && !searching) null else remember(current, colors, mode, locked, searching, slots) {
+                        OutputTransformation {
+                            val display = if (searching) MarkdownEditorMode.SOURCE else mode
+                            if (current != null) {
+                                val valid = state.composition == null && current.source.text.contentEquals(asCharSequence())
+                                highlight(current, colors, display, state.composition, focused && !locked, if (valid) slots else emptyList())
+                            }
+                            if (searching && state.composition == null) {
+                                val style = SpanStyle(background = Color(0x66F5B628))
+                                for (hit in state.search.matches.take(1000)) {
+                                    if (hit.endExclusive <= length) addStyle(style, hit.start, hit.endExclusive)
+                                }
                             }
                         }
-                    }
-                },
-            )
+                    },
+                )
+                if (resourceHost != null && slots.isNotEmpty()) layout?.let {
+                    InlineImages(slots, it, scroll.value, scroll.viewportSize, resourceHost)
+                }
+            }
         }
         LaunchedEffect(locked) { if (locked) state.tableBase = null }
         val table = state.tableBase

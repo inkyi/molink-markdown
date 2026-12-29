@@ -6,6 +6,14 @@ import com.inkyi.markdown.parser.parseMarkdown
 import kotlin.test.*
 
 class LivePreviewTest {
+    @Test fun multipleImagesStayOnTheirLine() {
+        val raw = "# ![a](demo://1) ![b](demo://2)\n下面"
+        val doc = parseMarkdown(DocumentSnapshot("image", 0, raw))
+        val slots = doc.imageSlots(null)
+        assertEquals(listOf("a", "b"), slots.map { it.ref.label })
+        assertTrue(slots.all { it.offset == raw.indexOf('\n') - 2 })
+    }
+
     private val text = "前 **中文🌿** 和 `代码` 后"
     private val syntax = parseMarkdown(DocumentSnapshot("A", 0, text))
 

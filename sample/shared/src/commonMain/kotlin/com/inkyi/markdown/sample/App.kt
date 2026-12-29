@@ -50,8 +50,18 @@ fun App() {
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf("示例 · 仅在内存中编辑") }
     val host = remember {
-        object : MarkdownResourceHost {
-            override suspend fun loadImage(resource: MarkdownResource): ImageBitmap? = null
+        object : MarkdownImageHost {
+            private val images = mutableMapOf<String, ImageBitmap>()
+            override suspend fun storeImages(images: List<ImageBitmap>) = images.map {
+                val id = this.images.size + 1
+                val uri = "demo://image/$id"
+                this.images[uri] = it
+                MarkdownResource("图片 $id", uri, true)
+            }
+            override fun onImageImport(result: ImportResult) {
+                message = if (result == ImportResult.INSERTED) "图片已插入 · 仅在内存中" else "图片未插入 · $result"
+            }
+            override suspend fun loadImage(resource: MarkdownResource) = images[resource.uri]
             override fun open(resource: MarkdownResource) {
                 message = "资源 · " + resource.label
             }

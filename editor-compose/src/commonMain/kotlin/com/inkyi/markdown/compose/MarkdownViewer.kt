@@ -160,7 +160,7 @@ internal fun ReadingPane(
 }
 
 @Composable
-private fun ResourceImage(ref: MarkdownResource, host: MarkdownResourceHost) {
+internal fun ResourceImage(ref: MarkdownResource, host: MarkdownResourceHost) {
     val bitmap by produceState<ImageBitmap?>(null, ref, host) {
         value = try {
             host.loadImage(ref)

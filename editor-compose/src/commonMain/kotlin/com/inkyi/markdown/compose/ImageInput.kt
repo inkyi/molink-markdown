@@ -1,0 +1,40 @@
+package com.inkyi.markdown.compose
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import com.inkyi.markdown.parser.MarkdownResource
+import kotlinx.coroutines.*
+
+/** 宿主按顺序存储图片，返回长期有效的资源地址。 */
+interface MarkdownImageHost : MarkdownResourceHost {
+    suspend fun storeImages(images: List<ImageBitmap>): List<MarkdownResource>
+    fun onImageImport(result: ImportResult)
+}
+
+internal const val MAX_IMAGE_BYTES = 16 * 1024 * 1024
+internal fun checkImageSize(width: Int, height: Int) {
+    require(width > 0 && height > 0 && width.toLong() * height <= 16000000L)
+}
+
+internal typealias ReceiveImages = (suspend () -> List<ImageBitmap>) -> Unit
+
+@Composable
+internal fun imageInput(state: MarkdownEditorState, host: MarkdownResourceHost?, focused: Boolean): Modifier {
+    if (host !is MarkdownImageHost || !state.canEdit) return Modifier
+    val scope = rememberCoroutineScope()
+    return platformImages(focused) { load ->
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            host.onImageImport(state.importResources {
+                val images = load()
+                require(images.size in 1..4)
+                val refs = host.storeImages(images)
+                require(refs.size == images.size && refs.all { it.image })
+                refs
+            })
+        }
+    }
+}
+
+@Composable
+internal expect fun platformImages(focused: Boolean, receive: ReceiveImages): Modifier
