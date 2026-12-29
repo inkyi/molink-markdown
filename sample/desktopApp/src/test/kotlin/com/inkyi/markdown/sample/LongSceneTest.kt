@@ -2,11 +2,55 @@ package com.inkyi.markdown.sample
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.input.*
+import kotlinx.coroutines.awaitCancellation
 import com.inkyi.markdown.compose.*
 import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class LongSceneTest {
+    @Test
+    fun viewportInput() {
+        val bench = System.getenv("MME_BENCH") == "1"
+        val size = if (bench) 1048576 else 65536
+        val text = "abc\n".repeat(size / 4)
+        val state = MarkdownEditorState("input", text)
+        var session: PlatformTextInputMethodRequest? = null
+        val scene = ImageComposeScene(960, 600) {
+            InterceptPlatformTextInput({ request, _ ->
+                session = request
+                awaitCancellation()
+            }) { MarkdownEditor(state) }
+        }
+        fun SemanticsNode.field(): SemanticsNode? =
+            if (SemanticsActions.SetSelection in config) this else children.firstNotNullOfOrNull { it.field() }
+        fun frame() = scene.render().close()
+        try {
+            repeat(3) { frame() }
+            val field = scene.semanticsOwners.first().rootSemanticsNode.field()!!
+            assertTrue(field.config[SemanticsActions.RequestFocus].action!!())
+            repeat(4) { frame() }
+            val middle = size / 2
+            checkNotNull(session).onEditCommand(listOf(SetSelectionCommand(middle, middle)))
+            repeat(5) { frame() }
+            val samples = mutableListOf<Long>()
+            repeat(7) { i ->
+                val start = System.nanoTime()
+                checkNotNull(session).onEditCommand(listOf(CommitTextCommand("字", 1)))
+                frame()
+                if (i > 0) samples += (System.nanoTime() - start) / 1000
+                repeat(2) { frame() }
+                assertEquals(middle + i + 1, state.selection.end)
+            }
+            assertEquals(text.substring(0, middle) + "字".repeat(7) + text.substring(middle), state.markdown)
+            if (bench) println("BENCH input/$size median_us=${samples.sorted()[3]} max_us=${samples.max()}")
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test
     fun editorFrames() {
         if (System.getenv("MME_BENCH") != "1") return

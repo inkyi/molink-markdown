@@ -16,31 +16,51 @@ import com.inkyi.markdown.core.EditContext
 import com.inkyi.markdown.parser.*
 import kotlinx.coroutines.*
 
+internal class TableCells(val draft: TableDraft) {
+    var rows by mutableStateOf(draft.table.rows.map { row -> row.map { TextFieldState(it) } })
+    var marks by mutableStateOf(draft.table.separators)
+}
+
 @Composable
 internal fun TablePanel(state: MarkdownEditorState, base: EditContext, colors: MarkdownColors, close: (TableDraft?, MarkdownTable?) -> Unit) {
-    val draft by produceState<TableDraft?>(null, base) {
-        val entry = withContext(Dispatchers.Default) {
-            parseMarkdown(base.document) { ensureActive() }.tables.entries.firstOrNull {
-                base.selection.end in it.key.start..it.key.endExclusive
+    var failed by remember(base) { mutableStateOf(false) }
+    val cells by produceState(state.tableCells, base) {
+        if (value != null) return@produceState
+        try {
+            val entry = withContext(Dispatchers.Default) {
+                parseMarkdown(base.document) { ensureActive() }.tables.entries.firstOrNull {
+                    base.selection.end in it.key.start..it.key.endExclusive
+                }
             }
+            val draft = TableDraft(base, entry?.key, entry?.value ?: MarkdownTable())
+            value = TableCells(draft).also { state.tableCells = it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            failed = true
         }
-        value = TableDraft(base, entry?.key, entry?.value ?: MarkdownTable())
     }
-    val active = draft ?: return BasicText("正在读取表格…", style = TextStyle(colors.muted))
-    var rows by remember(active) { mutableStateOf(active.table.rows.map { it.map { cell -> TextFieldState(cell) } }) }
-    var marks by remember(active) { mutableStateOf(active.table.separators) }
+    val model = cells
+    if (model == null) {
+        BasicText(if (failed) "读取表格失败" else "正在读取表格…", style = TextStyle(colors.muted))
+        Tool("取消", "取消表格", colors, true) { close(null, null) }
+        return
+    }
+    val active = model.draft
+    val rows = model.rows
+    val marks = model.marks
     val stale = base.document != state.context().document || base.selection != state.context().selection
     if (stale) BasicText("正文已变化，请取消后重新打开表格", style = TextStyle(colors.code))
     Row(Modifier.horizontalScroll(rememberScrollState())) {
-        Tool("＋行", "添加行", colors, true) { rows = rows + listOf(marks.map { TextFieldState() }) }
-        Tool("−行", "删除末行", colors, rows.size > 1) { rows = rows.dropLast(1) }
+        Tool("＋行", "添加行", colors, true) { model.rows = rows + listOf(marks.map { TextFieldState() }) }
+        Tool("−行", "删除末行", colors, rows.size > 1) { model.rows = rows.dropLast(1) }
         Tool("＋列", "添加列", colors, true) {
-            rows = rows.map { it + TextFieldState() }
-            marks = marks + "---"
+            model.rows = rows.map { it + TextFieldState() }
+            model.marks = marks + "---"
         }
         Tool("−列", "删除末列", colors, marks.size > 1) {
-            rows = rows.map { it.dropLast(1) }
-            marks = marks.dropLast(1)
+            model.rows = rows.map { it.dropLast(1) }
+            model.marks = marks.dropLast(1)
         }
         Tool("取消", "取消表格", colors, true) { close(null, null) }
         Tool("应用", "应用表格", colors, !stale && rows.none { row -> row.any { it.composition != null } }) {

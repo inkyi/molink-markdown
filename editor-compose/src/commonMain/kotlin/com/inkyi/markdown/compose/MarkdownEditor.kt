@@ -30,6 +30,8 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
     internal var completionKey: ((androidx.compose.ui.input.key.Key) -> Boolean)? = null
     var outlineVisible by mutableStateOf(false)
     internal var jump by mutableStateOf<HeadingJump?>(null)
+    val editingTable: Boolean get() = tableBase != null
+    internal var tableCells: TableCells? = null
     internal var tableBase by mutableStateOf<EditContext?>(null)
     val search = MarkdownSearch(this)
     internal val inputState = TextFieldState(initialMarkdown, TextRange.Zero)
@@ -186,7 +188,7 @@ fun MarkdownEditor(
                 val restore = focused && mode != MarkdownEditorMode.READING
                 paged = state.largeDocument
                 withFrameNanos { }
-                if (restore && !state.readOnly) requester.requestFocus()
+                if (restore && !state.readOnly && !state.editingTable) requester.requestFocus()
             }
         }
         val styleEditor = syntaxHighlighting && !paged
@@ -237,12 +239,12 @@ fun MarkdownEditor(
                 }
             }
         }
-        LaunchedEffect(locked) { if (locked) state.tableBase = null }
         val table = state.tableBase
         Column(modifier) {
             if (table != null && !locked) {
                 TablePanel(state, table, colors) { draft, value ->
                     if (draft != null && value != null) state.applyTransaction(draft.apply(value))
+                    state.tableCells = null
                     state.tableBase = null
                 }
                 return@Column
@@ -265,7 +267,7 @@ fun MarkdownEditor(
             }
         }
         SideEffect {
-            state.focusEditor = if (table != null || mode == MarkdownEditorMode.READING && !state.search.visible) {
+            state.focusEditor = if (table != null && !locked || mode == MarkdownEditorMode.READING && !state.search.visible) {
                 {}
             } else {
                 { requester.requestFocus() }

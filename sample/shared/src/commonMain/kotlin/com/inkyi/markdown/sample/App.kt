@@ -95,7 +95,7 @@ fun App() {
                                 if (state.search.visible) state.search.close()
                                 mode = item
                             },
-                            enabled = state.composition == null,
+                            enabled = state.composition == null && !state.editingTable,
                             modifier = Modifier.background(
                                 if (selected) ink.accent.copy(alpha = 0.12f) else Color.Transparent,
                                 RoundedCornerShape(8.dp),
@@ -106,7 +106,7 @@ fun App() {
                         TextButton(onClick = { enabled = !enabled }) {
                             Text(if (enabled) "无样式" else "高亮", color = ink.accent)
                         }
-                        TextButton(enabled = state.canEdit, onClick = {
+                        TextButton(enabled = state.canEdit && !state.editingTable, onClick = {
                             scope.launch {
                                 val result = state.importResources {
                                     listOf(MarkdownResource("观察表.csv", "demo://sheet"))

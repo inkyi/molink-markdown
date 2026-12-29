@@ -26,7 +26,7 @@ class ToolbarTest {
             render()
             fun select(a: Int, b: Int) {
                 val field = scene.semanticsOwners.first().rootSemanticsNode.find { SemanticsActions.SetSelection in it }!!
-                field.config[SemanticsActions.RequestFocus].action!!()
+                assertTrue(field.config[SemanticsActions.RequestFocus].action!!())
                 assertTrue(field.config[SemanticsActions.SetSelection].action!!(a, b, true))
                 render()
             }

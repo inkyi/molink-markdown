@@ -1,3 +1,5 @@
+@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+
 package com.inkyi.markdown.compose
 
 import androidx.compose.runtime.*
