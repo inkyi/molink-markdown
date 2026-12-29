@@ -25,6 +25,7 @@ data class MarkdownSyntax(
     val source: DocumentSnapshot,
     val spans: List<SyntaxSpan>,
     val blocks: List<SourceRange> = emptyList(),
+    val tables: Map<SourceRange, MarkdownTable> = emptyMap(),
 )
 
 fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): MarkdownSyntax {
@@ -69,7 +70,11 @@ fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): Ma
     }
     val blocks = root.children.filter { it.type != T.EOL && it.endOffset > it.startOffset }
         .map { SourceRange(it.startOffset, it.endOffset) }
-    return MarkdownSyntax(source, spans, blocks)
+    val tables = root.children.filter { it.type == GFMElementTypes.TABLE }.mapNotNull {
+        val range = SourceRange(it.startOffset, it.endOffset)
+        parseTable(source.text.substring(range.start, range.endExclusive))?.let { table -> range to table }
+    }.toMap()
+    return MarkdownSyntax(source, spans, blocks, tables)
 }
 
 // 仅为已配对且仍有可见正文的语法生成折叠范围。绝不跨行折叠。

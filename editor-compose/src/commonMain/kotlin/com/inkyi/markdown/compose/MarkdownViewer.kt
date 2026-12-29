@@ -133,6 +133,10 @@ internal fun ReadingPane(
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(blocks.size) { index ->
                 val range = blocks[index]
+                syntax.tables[range]?.let {
+                    TableView(it, colors)
+                    return@items
+                }
                 val parts = remember(syntax, range) { syntax.blockSpans(range) }
                 val code = parts.firstOrNull()?.takeIf { it.fenceBody != null }
                 val content = remember(syntax, range, colors, host) { syntax.readBlock(range, parts, colors, host) }

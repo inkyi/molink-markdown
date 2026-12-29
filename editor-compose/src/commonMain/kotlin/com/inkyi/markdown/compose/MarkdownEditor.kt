@@ -24,6 +24,7 @@ import kotlinx.coroutines.*
 
 @Stable
 class MarkdownEditorState(documentId: String, initialMarkdown: String) {
+    internal var tableBase by mutableStateOf<EditContext?>(null)
     val search = MarkdownSearch(this)
     internal val inputState = TextFieldState(initialMarkdown, TextRange.Zero)
     var snapshot by mutableStateOf(DocumentSnapshot(documentId, 0, initialMarkdown))
@@ -208,7 +209,16 @@ fun MarkdownEditor(
                 },
             )
         }
+        LaunchedEffect(locked) { if (locked) state.tableBase = null }
+        val table = state.tableBase
         Column(modifier) {
+            if (table != null && !locked) {
+                TablePanel(state, table, colors) { draft, value ->
+                    if (draft != null && value != null) state.applyTransaction(draft.apply(value))
+                    state.tableBase = null
+                }
+                return@Column
+            }
             if (state.search.visible) SearchBar(state.search, colors, locked)
             val pane = Modifier.weight(1f).fillMaxWidth()
             when {
@@ -221,7 +231,7 @@ fun MarkdownEditor(
             }
         }
         SideEffect {
-            state.focusEditor = if (mode == MarkdownEditorMode.READING && !state.search.visible) {
+            state.focusEditor = if (table != null || mode == MarkdownEditorMode.READING && !state.search.visible) {
                 {}
             } else {
                 { requester.requestFocus() }
