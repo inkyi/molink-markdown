@@ -15,6 +15,7 @@ android {
         }
     }
     defaultConfig {
+        testInstrumentationRunner = "com.inkyi.markdown.sample.EditorInputInstrumentation"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
@@ -28,6 +29,7 @@ android {
 
 dependencies {
     implementation(project(":sample:shared"))
+    androidTestImplementation(project(":editor-compose"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.foundation)
 }

@@ -161,6 +161,14 @@ internal fun ViewportEditor(
                         inputTransformation = remember(state) {
                             InputTransformation {
                                 // 变换边缘可能映射到一整段隐藏正文，禁止用户输入碰到视口外的原文。
+                                // Android IME 将光标设在输出边界时，删除映射可能返回整段隐藏文字。
+                                if (changes.changeCount == 0 && !selection.collapsed && selection != originalSelection) {
+                                    if (selection.min == rightEdge && selection.max == length && rightEdge > 0) {
+                                        selection = TextRange(rightEdge)
+                                    } else if (selection.min == 0 && selection.max == leftEdge && leftEdge < length) {
+                                        selection = TextRange(leftEdge)
+                                    }
+                                }
                                 val left = minOf(leftEdge, originalSelection.min)
                                 val right = maxOf(rightEdge, originalSelection.max).coerceAtMost(originalText.length)
                                 // 常规按键只检查 Compose 已记录的变更。平台上报整段替换时再比对隐藏区。

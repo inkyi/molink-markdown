@@ -21,9 +21,10 @@ internal typealias ReceiveImages = (suspend () -> List<ImageBitmap>) -> Unit
 
 @Composable
 internal fun imageInput(state: MarkdownEditorState, host: MarkdownResourceHost?, focused: Boolean): Modifier {
-    if (host !is MarkdownImageHost || !state.canEdit) return Modifier
+    // 组词期间保持 Android 内容接收器挂载，导入事务仍会校验 canEdit。
+    if (host !is MarkdownImageHost) return Modifier
     val scope = rememberCoroutineScope()
-    return platformImages(focused) { load ->
+    return platformImages(focused && state.canEdit) { load ->
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             host.onImageImport(state.importResources {
                 val images = load()
