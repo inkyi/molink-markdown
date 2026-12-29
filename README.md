@@ -85,6 +85,7 @@ The detailed guides are in Simplified Chinese.
 
 - [Editing guide and shortcuts](docs/14-编辑器操作指南.md) · [API and sessions](docs/06-公共API设计.md) · [Images and extensions](docs/07-插件与扩展机制.md)
 - [Architecture](docs/02-整体技术架构.md) · [Platform notes](docs/08-跨平台适配.md) · [Roadmap](docs/11-开发计划与进度.md) · [Development guide](docs/13-继续开发指南.md)
+- [Publishing to Maven Central](docs/15-Maven-Central.md)
 
 <details>
 <summary>Run tests and build the samples</summary>

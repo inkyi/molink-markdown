@@ -83,6 +83,7 @@ fun NoteEditor(id: String, initialText: String, onEdit: (String) -> Unit) {
 
 - [操作指南与快捷键](docs/14-编辑器操作指南.md) · [公共 API 与会话](docs/06-公共API设计.md) · [图片与扩展接口](docs/07-插件与扩展机制.md)
 - [整体架构](docs/02-整体技术架构.md) · [跨平台适配](docs/08-跨平台适配.md) · [开发进度](docs/11-开发计划与进度.md) · [继续开发指南](docs/13-继续开发指南.md)
+- [Maven Central 发布指南](docs/15-Maven-Central.md)
 
 <details>
 <summary>运行测试并构建示例</summary>

@@ -1,0 +1,67 @@
+name: Maven Central
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: central-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android SDK
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.1.0"'
+      - name: Test and build samples
+        run: |
+          ./gradlew \
+            :editor-core:testAndroidHostTest \
+            :editor-markdown:testAndroidHostTest \
+            :editor-compose:testAndroidHostTest \
+            :editor-core:jvmTest \
+            :editor-markdown:jvmTest \
+            :editor-compose:jvmTest \
+            :sample:desktopApp:test \
+            :sample:androidApp:assembleDebug \
+            :sample:webApp:compileKotlinJs \
+            :sample:webApp:compileKotlinWasmJs \
+            :sample:webApp:jsBrowserDevelopmentWebpack \
+            :sample:webApp:wasmJsBrowserDevelopmentWebpack
+      - name: Verify publications and standalone host
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          ./gradlew -Dmaven.repo.local="$PWD/build/maven-local" publishToMavenLocal
+          python3 scripts/check-publications.py
+          ./gradlew -p examples/host run --args=--check
+      - name: Sign and upload for manual approval in Central Portal
+        if: github.event_name == 'release'
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.GPG_KEY_CONTENTS }}
+        run: |
+          for key in mavenCentralUsername mavenCentralPassword signingInMemoryKeyId signingInMemoryKeyPassword signingInMemoryKey; do
+            var="ORG_GRADLE_PROJECT_$key"
+            if [[ -z "${!var}" ]]; then
+              echo "::error::Missing credential for $key"
+              exit 1
+            fi
+          done
+          ./gradlew --no-daemon --no-configuration-cache -PcentralRelease=true publishToMavenCentral
