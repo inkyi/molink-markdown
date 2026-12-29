@@ -45,6 +45,26 @@ class LongSceneTest {
                 assertEquals(middle + i + 1, state.selection.end)
             }
             assertEquals(text.substring(0, middle) + "字".repeat(7) + text.substring(middle), state.markdown)
+            fun settle() = repeat(6) { Thread.sleep(16); frame() }
+            settle()
+            val beforeIme = state.markdown
+            assertEquals(beforeIme, state.snapshot.text)
+            val at = middle + 7
+            fun send(cmd: EditCommand) {
+                checkNotNull(session).onEditCommand(listOf(cmd))
+                settle()
+            }
+            send(SetComposingTextCommand("zh", 1))
+            send(SetComposingTextCommand("zhong", 1))
+            assertEquals(beforeIme, state.snapshot.text)
+            assertNotNull(state.composition)
+            send(CommitTextCommand("中", 1))
+            val committed = beforeIme.replaceRange(at, at, "中")
+            assertEquals(committed, state.snapshot.text)
+            send(SetComposingTextCommand("qu", 1))
+            send(SetComposingTextCommand("", 1))
+            assertNull(state.composition)
+            assertEquals(committed, state.markdown)
             if (bench) println("BENCH input/$size median_us=${samples.sorted()[3]} max_us=${samples.max()}")
         } finally {
             scene.close()
@@ -78,6 +98,8 @@ class LongSceneTest {
                     if (i > 0) timings.add(duration)
                 }
                 assertEquals(text + "字".repeat(7), state.markdown)
+                repeat(4) { scene.render().close() }
+                assertEquals(state.markdown, state.snapshot.text)
                 println("BENCH scene/$size first_us=$first median_us=${timings.sorted()[3]} max_us=${timings.max()}")
             } finally {
                 scene.close()

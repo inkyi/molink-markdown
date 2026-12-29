@@ -30,7 +30,13 @@ class LongDocumentTest {
             val source = DocumentSnapshot("bench", 0, corpus(size))
             val syntax = parseMarkdown(source)
             assertTrue(syntax.spans.isNotEmpty())
+            val middle = source.text.indexOf("重要", source.text.length / 2)
+            val next = source.edit(source.text.replaceRange(middle, middle, "新"))
+            assertEquals(parseMarkdown(next), syntax.updateBlock(next))
             if (!run) continue
+            measure("incremental/$size") {
+                assertEquals(syntax.spans.size, assertNotNull(syntax.updateBlock(next)).spans.size)
+            }
             measure("parse/$size") { assertEquals(syntax.spans.size, parseMarkdown(source).spans.size) }
             val edited = source.text + "字"
             measure("plan/$size") {

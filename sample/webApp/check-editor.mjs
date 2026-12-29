@@ -1,0 +1,143 @@
+// 从仓库根目录执行。仅使用无头浏览器、临时配置和本地构建产物。
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { extname, join } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
+import assert from 'node:assert/strict'
+
+const chrome = process.env.CHROME_BIN || 'google-chrome'
+const base = 'sample/webApp/build'
+const types = { '.js': 'text/javascript', '.wasm': 'application/wasm', '.html': 'text/html', '.ttf': 'font/ttf' }
+await mkdir(base + '/reports', {recursive:true})
+
+async function exercise(target, server, profile) {
+    const child = spawn(chrome, ['--headless', '--disable-background-networking', '--no-first-run',
+        '--window-size=1220,820', '--force-device-scale-factor=1', '--remote-debugging-port=0',
+        '--user-data-dir=' + profile, 'about:blank'], {stdio:'ignore'})
+    await once(child, 'spawn')
+    try {
+        let port
+        for (let i = 0; i < 80 && !port; i++) {
+            await wait(100)
+            port = (await readFile(join(profile,'DevToolsActivePort'),'utf8').catch(() => '')).split('\n')[0]
+        }
+        assert.ok(port, '浏览器调试端口没有就绪')
+        const pages = await (await fetch('http://127.0.0.1:' + port + '/json/list')).json()
+        const ws = new WebSocket(pages.find(p => p.type === 'page').webSocketDebuggerUrl)
+        await new Promise((resolve,reject) => { ws.onopen = resolve; ws.onerror = reject })
+        let id = 0
+        const pending = new Map()
+        const errors = []
+        ws.onmessage = ({data}) => {
+            const message = JSON.parse(data)
+            if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text)
+            const job = pending.get(message.id)
+            if (!job) return
+            clearTimeout(job.timer)
+            pending.delete(message.id)
+            if (message.error) job.reject(new Error(message.error.message))
+            else job.resolve(message.result)
+        }
+        function send(method, params = {}) {
+            return new Promise((resolve, reject) => {
+                const timer = setTimeout(() => reject(new Error(method + ' 超时')), 15000)
+                pending.set(++id, {resolve, reject, timer})
+                ws.send(JSON.stringify({id, method, params}))
+            })
+        }
+        const click = async (x,y) => {
+            for (const type of ['mousePressed','mouseReleased']) {
+                await send('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1})
+            }
+            await wait(320)
+        }
+        const shot = async name => {
+            const {data} = await send('Page.captureScreenshot')
+            await writeFile(base + '/reports/' + target + name + '.png', Buffer.from(data,'base64'))
+            return data
+        }
+        // 在示例代码行内检查背景色，避免只检查 Markdown 字符串而漏掉闪烁。
+        async function checkCode(name) {
+            const data = await shot(name)
+            const expression = "(async()=>{const img=new Image();img.src='data:image/png;base64," + data +
+                "';await img.decode();const c=document.createElement('canvas');c.width=210;c.height=26;" +
+                "const ctx=c.getContext('2d');ctx.drawImage(img,-220,-496);" +
+                "const p=ctx.getImageData(0,0,210,26).data;let count=0;" +
+                "for(let i=0;i<p.length;i+=4)if(p[i]===247&&p[i+1]===239&&p[i+2]===232)count++;return count})()"
+            const {result} = await send('Runtime.evaluate',{expression,awaitPromise:true})
+            assert.ok(result.value > 2000, target + ' ' + name + ' 代码背景缺失')
+            if (name === 'Commit6') {
+                // 多余拼音会把代码行背景从约 458px 延长到 540px。
+                const tail = expression.replace('-220,-496', '-480,-496')
+                const extra = await send('Runtime.evaluate', {expression:tail,awaitPromise:true})
+                assert.ok(extra.result.value < 80, target + ' 组合输入结束后仍有多余文字')
+                assert.ok(result.value > 3000, target + ' 提交后的代码行异常短')
+            }
+        }
+        await send('Runtime.enable')
+        await send('Page.navigate', {url:'http://127.0.0.1:' + server.address().port})
+        await wait(3500)
+        await click(404,510)
+        const ime = async text => {
+            await send('Input.imeSetComposition',{text,selectionStart:text.length,selectionEnd:text.length})
+            await wait(90)
+        }
+        await ime('zh')
+        await ime('zhong')
+        await checkCode('Candidate6')
+        await send('Input.insertText',{text:'中'})
+        await ime('qu')
+        await ime('')
+        for (const ch of 'Hello') {
+            await send('Input.insertText',{text:ch})
+            await checkCode('Key' + ch)
+        }
+        await wait(220)
+        await checkCode('Commit6')
+        await click(223,159)
+        await click(344,68)
+        await click(238,122)
+        await click(313,122)
+        await click(265,284)
+        await send('Input.insertText',{text:'观察'})
+        await wait(300)
+        await click(354,159)
+        await shot('Grid6')
+        await click(428,123)
+        await click(476,25)
+        await shot('TableRead6')
+        assert.deepEqual(errors, [])
+        ws.close()
+        console.log(target + ' 背景检查通过，组合输入与表格结果已截图')
+    } finally {
+        if (child.exitCode === null && child.signalCode === null) {
+            const exited = once(child,'exit')
+            child.kill()
+            await exited
+        }
+    }
+}
+
+for (const target of ['js','wasmJs']) {
+    const root = await mkdtemp(join(tmpdir(),'editor-check-'))
+    const server = createServer(async (req,res) => {
+        const file = req.url === '/' ? '/index.html' : req.url
+        if (!/^\/[\w./-]+$/.test(file) || file.includes('..')) return res.writeHead(400).end()
+        for (const dir of ['/kotlin-webpack/' + target + '/developmentExecutable','/processedResources/' + target + '/main']) {
+            const data = await readFile(base + dir + file).catch(() => null)
+            if (data) return res.writeHead(200,{'Content-Type':types[extname(file)] || 'application/octet-stream'}).end(data)
+        }
+        res.writeHead(404).end()
+    })
+    server.listen(0,'127.0.0.1')
+    await once(server,'listening')
+    try {
+        await exercise(target,server,root)
+    } finally {
+        server.close()
+        await rm(root,{recursive:true,force:true,maxRetries:3})
+    }
+}

@@ -82,5 +82,10 @@ internal fun MarkdownSyntax.editorSpans(text: CharSequence, caret: Int): List<Sy
     val first = (center - WINDOW / 2).coerceIn(0, spans.size - WINDOW)
     val part = spans.subList(first, first + WINDOW)
     if (text.length != source.text.length) return emptyList()
-    return if (text.contentEquals(source.text)) part else emptyList()
+    if (!text.contentEquals(source.text)) return emptyList()
+    // 词法窗口可能从代码块中间开始。保留外层等宽字体和背景。
+    val outer = spans.subList(0, first).lastOrNull {
+        it.fenceBody != null && it.range.endExclusive > part.first().range.start
+    }
+    return if (outer == null) part else listOf(outer) + part.dropLast(1)
 }

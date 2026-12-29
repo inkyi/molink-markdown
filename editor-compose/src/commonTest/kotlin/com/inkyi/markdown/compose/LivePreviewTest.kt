@@ -25,6 +25,14 @@ class LivePreviewTest {
         }
     }
 
+    @Test fun denseFenceStillHasBackground() {
+        val raw = "```sql\n" + "select 1;\n".repeat(700) + "```"
+        val syntax = parseMarkdown(DocumentSnapshot("dense", 0, raw))
+        val edited = raw.replaceFirst("select", "selected")
+        val spans = syntax.editorSpans(edited, edited.length - 6)
+        assertTrue(spans.any { it.fenceBody != null && it.range.endExclusive == edited.length })
+    }
+
     private val text = "前 **中文🌿** 和 `代码` 后"
     private val syntax = parseMarkdown(DocumentSnapshot("A", 0, text))
 

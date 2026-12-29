@@ -38,7 +38,7 @@ internal fun Suggestions(state: MarkdownEditorState, colors: MarkdownColors, pro
         state.focusEditor()
     }
     val list = rememberLazyListState()
-    LaunchedEffect(selected, base) { list.scrollToItem(selected) }
+    LaunchedEffect(selected, base) { list.requestScrollToItem(selected) }
     DisposableEffect(base, options) {
         val items = options
         state.completionKey = { key ->

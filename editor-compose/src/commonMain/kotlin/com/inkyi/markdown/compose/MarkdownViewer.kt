@@ -135,7 +135,7 @@ internal fun ReadingPane(
     val blocks = syntax.blocks.ifEmpty { listOf(SourceRange(0, syntax.source.text.length)) }
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
     LaunchedEffect(jump) {
-        if (jump != null && jump.block in blocks.indices) list.scrollToItem(jump.block)
+        if (jump != null && jump.block in blocks.indices) list.requestScrollToItem(jump.block)
     }
     SelectionContainer(modifier) {
         LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -181,8 +181,9 @@ internal fun ResourceImage(ref: MarkdownResource, host: MarkdownResourceHost, pe
     bitmap?.let {
         val width = (percent ?: 100) / 100f
         Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-            Image(it, ref.label, Modifier.heightIn(max = (320 * width).dp).fillMaxWidth(width)
-                .clickable { host.open(ref) })
+            val frame = Modifier.heightIn(max = (320 * width).dp).fillMaxWidth(width)
+            val sized = if (percent == null) frame else frame.aspectRatio(it.width.toFloat() / it.height)
+            Image(it, ref.label, sized.clickable { host.open(ref) })
         }
     }
 }

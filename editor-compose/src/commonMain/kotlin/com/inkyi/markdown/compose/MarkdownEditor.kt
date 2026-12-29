@@ -193,7 +193,12 @@ fun MarkdownEditor(
         }
         val styleEditor = syntaxHighlighting && !paged
         val parsed = rememberSyntax(source, styleEditor || preview || state.outlineVisible)
-        val current = parsed.takeIf { styleEditor }
+        // 代码输入期间同时保留其他行的图片占位，避免上方缩略图反复折叠造成滚动跳变。
+        val current = if (!styleEditor || parsed == null) null else if (state.composition != null) parsed
+        else remember(parsed, state.markdown) {
+            if (parsed.source.text == state.markdown || parsed.spans.none { it.fenceBody != null }) parsed
+            else parsed.updateBlock(parsed.source.edit(state.markdown), fencesOnly = true) ?: parsed
+        }
         val searching = state.search.visible
         SideEffect { state.limitedHighlighting = (current?.spans?.size ?: 0) > DENSE_SPAN_LIMIT }
         val editor: @Composable () -> Unit = {
@@ -203,6 +208,9 @@ fun MarkdownEditor(
             val slots = if (resourceHost != null && mode == MarkdownEditorMode.LIVE_PREVIEW &&
                 !searching && current != null && current.source.text == state.markdown && state.composition == null
             ) current.imageSlots(state.selection.takeIf { focused && !locked || !it.collapsed }) else emptyList()
+            // 解析结果和图片位置变化时保持同一个输出变换，避免重启平台输入会话。
+            val latestSyntax by rememberUpdatedState(current)
+            val latestSlots by rememberUpdatedState(slots)
             Box(Modifier.fillMaxSize().clipToBounds().then(images)) {
                 if (paged) {
                     ViewportEditor(state, colors, locked, requester) { focused = it }
@@ -218,12 +226,12 @@ fun MarkdownEditor(
                     inputTransformation = remember(state) { state.listInput() },
                     textStyle = TextStyle(color = colors.text, fontSize = 17.sp, lineHeight = 29.sp),
                     cursorBrush = SolidColor(colors.accent),
-                    outputTransformation = if (current == null && !searching) null else remember(current, colors, mode, locked, searching, slots) {
+                    outputTransformation = if (!styleEditor && !searching) null else remember(colors, mode, locked, searching) {
                         OutputTransformation {
                             val display = if (searching) MarkdownEditorMode.SOURCE else mode
-                            if (current != null) {
-                                val valid = state.composition == null && current.source.text.contentEquals(asCharSequence())
-                                highlight(current, colors, display, state.composition, focused && !locked, if (valid) slots else emptyList())
+                            latestSyntax?.let { syntax ->
+                                val valid = state.composition == null && syntax.source.text.contentEquals(asCharSequence())
+                                highlight(syntax, colors, display, state.composition, focused && !locked, if (valid) latestSlots else emptyList())
                             }
                             if (searching && state.composition == null) {
                                 val style = SpanStyle(background = Color(0x66F5B628))

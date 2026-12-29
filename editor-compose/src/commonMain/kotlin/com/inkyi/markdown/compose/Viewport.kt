@@ -45,10 +45,14 @@ internal fun ViewportEditor(
     val text = state.markdown
     val pages = remember(text) { viewportPages(text) }
     val cursor = state.selection
-    val first = (pages.pageAt(cursor.min) - 1).coerceAtLeast(0)
-    val last = (pages.pageAt(cursor.max) + 1).coerceAtMost(pages.lastIndex)
+    val ime = state.composition
+    val startOffset = minOf(cursor.min, ime?.min ?: cursor.min)
+    val endOffset = maxOf(cursor.max, ime?.max ?: cursor.max)
+    val first = (pages.pageAt(startOffset) - 1).coerceAtLeast(0)
+    val last = (pages.pageAt(endOffset) + 1).coerceAtMost(pages.lastIndex)
     val list = rememberLazyListState(first)
     val style = TextStyle(color = colors.text, fontSize = 17.sp, lineHeight = 29.sp)
+    var hasFocus by remember { mutableStateOf(false) }
     var request by remember { mutableStateOf(false) }
     val scroll = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -59,11 +63,16 @@ internal fun ViewportEditor(
     SideEffect {
         if (previousPage != first) {
             list.requestScrollToItem(first)
+            if (hasFocus) request = true
             previousPage = first
         }
     }
     LaunchedEffect(first, cursor, request, layout) {
-        if (list.layoutInfo.visibleItemsInfo.none { it.index == first && it.key == "active" }) list.scrollToItem(first)
+        // 避免在组合应用期间同步触发 LazyColumn 的二次测量。
+        if (list.layoutInfo.visibleItemsInfo.none { it.index == first && it.key == "active" }) {
+            list.requestScrollToItem(first)
+        }
+        withFrameNanos { }
         if (request) {
             withFrameNanos { }
             focus.requestFocus()
@@ -91,7 +100,10 @@ internal fun ViewportEditor(
                     state = state.inputState,
                     modifier = Modifier.fillMaxWidth().then(drag.page("active", begin, layout, colors.accent))
                         .focusRequester(focus)
-                        .onFocusChanged { onFocus(it.isFocused) }
+                        .onFocusChanged {
+                            hasFocus = it.isFocused
+                            onFocus(it.isFocused)
+                        }
                         .bringIntoViewRequester(scroll)
                         .onPreviewKeyEvent { event ->
                             state.handleShortcut(event) || state.crossEdge(event, begin, end)
@@ -115,8 +127,8 @@ internal fun ViewportEditor(
                     onTextLayout = { get -> layout = get() },
                     outputTransformation = remember(state) {
                         OutputTransformation {
-                            val left = minOf(leftEdge, selection.min, length)
-                            val right = maxOf(selection.max, rightEdge + length - priorLength).coerceIn(left, length)
+                            val left = minOf(leftEdge, selection.min, length, state.composition?.min ?: length)
+                            val right = maxOf(selection.max, state.composition?.max ?: 0, rightEdge + length - priorLength).coerceIn(left, length)
                             if (right < length) delete(right, length)
                             if (left > 0) delete(0, left)
                             if (state.search.visible) {

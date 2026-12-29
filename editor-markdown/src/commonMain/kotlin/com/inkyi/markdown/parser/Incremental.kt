@@ -28,8 +28,7 @@ fun MarkdownSyntax.updateBlock(
     val block = blocks.getOrNull(index) ?: return null
     if (end > block.endExclusive || block in tables) return null
     val changed = SourceRange(block.start, block.endExclusive + delta)
-    val local = spans.filter { it.range.start in block.start until block.endExclusive }
-    val code = local.firstOrNull { it.range == block && it.fenceBody != null }
+    val code = spans.firstOrNull { it.range == block && it.fenceBody != null }
     val body = code?.fenceBody
     val replacement = mutableListOf<SyntaxSpan>()
     if (body != null) {
