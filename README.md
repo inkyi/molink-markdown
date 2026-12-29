@@ -68,3 +68,11 @@ MarkdownEditor(state = state, mode = MarkdownEditorMode.LIVE_PREVIEW, onMarkdown
 | Enter | 续行，空列表项退出 |
 
 快捷键仅在编辑区获得焦点时生效。系统或浏览器可能优先处理快捷键。任务续行会重置勾选，代码围栏内不自动追加列表标记。
+
+## 阅读、双栏与查找
+
+- `MarkdownEditorMode.READING` 显示只读块列表，`SPLIT` 同时展示源码和预览，拖动分隔条调节宽度。小于 600dp 的容器改为上下排列。预览与源码独立滚动。
+- 独立阅读可调用 `MarkdownViewer(markdown, modifier, colors, resourceHost)`。图片加载与附件打开由宿主实现，见 [资源接口](docs/07-插件与扩展机制.md)。Sample 使用内存中的示例附件，不连接实际文件系统。
+- 编辑区使用 Ctrl / ⌘ + F 查找，Ctrl / ⌘ + H 替换，也可以点击工具栏。Enter、F3 向后查找，配合 Shift 反向查找，Esc 关闭。系统可能保留部分组合键。只读时允许查找，不允许替换。
+- 围栏语言支持 Kotlin、Java、SQL 和 JSON 的基础词法着色。非支持语言使用普通等宽样式。
+- 语法范围过密时只在光标附近高亮。超大文档编辑区使用纯源码，预览仍保留格式。参见 [性能实测和限制](benchmarks/README.md)。

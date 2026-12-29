@@ -3,7 +3,7 @@
 ## 当前可调用接口
 
 - rememberMarkdownEditorState(documentId, initialMarkdown) 按文档标识保留状态，相同标识重复传入初始值不会覆盖输入。
-- MarkdownEditor(state, modifier, colors, syntaxHighlighting, readOnly, mode, onMarkdownChange) 接收颜色和只读开关。宿主负责约束可用高度。
+- MarkdownEditor(state, modifier, colors, syntaxHighlighting, readOnly, mode, resourceHost, onMarkdownChange) 接收颜色和只读开关。宿主负责约束可用高度。
 - state.markdown 直接读取当前输入，state.selection 提供带方向选区，state.snapshot 返回最近发布的版本。MarkdownColors 分离正文、强调、次要、代码文字与底色。
 
 观察器可能合并同一帧中的多次编辑。初始化与单纯选区变化不发正文事件。卸载时补发未观察到的非组合正文。消费者用 change.documentId 路由，避免闭包捕获当前活动标签页。回调只代表最新正文可用，不能据此宣称已写盘。
@@ -14,10 +14,16 @@ state.composition 暴露当前组合范围，state.markdown 包含正在输入�
 
 ## 拟新增接口
 
-flush、applyExternalUpdate 和 MarkdownViewer 尚未交付。外部更新必须区分同文回显、明确恢复与冲突，不允许用重组参数无条件覆盖编辑状态。
+flush 和 applyExternalUpdate 尚未交付。外部更新必须区分同文回显、明确恢复与冲突，不允许用重组参数无条件覆盖编辑状态。
 
 ## 第三轮命令
 
 调用 state.execute(MarkdownCommand.BOLD) 等命令，或从 state.context() 创建有方向选区和原文坐标的 EditTransaction，交给 state.applyTransaction。state.undo() 和 state.redo() 返回是否执行成功。每个编辑器状态绑定一个活动输入框，不要在不同读写模式的视图间复用。
 
 输入层检查光标位置是否恰好新增一个换行。支持普通列表、带编号列表、任务列表、嵌套引用和缩进。已完成任务续行为未完成。空列表项删除当前标记，引用中的空列表保留引用层级。围栏内只保留缩进。替换选区和多行粘贴走原生输入。单独粘贴一个换行与回车使用同一规则。
+
+## 第四轮视图和查找
+
+MarkdownViewer 独立接受正文、布局、颜色与可选资源宿主。MarkdownEditor 的 READING 和 SPLIT 使用相同阅读组件。资源导入、加载和打开见 [资源接口](07-插件与扩展机制.md)。
+
+state.search.open(replace = true) 打开替换面板。query、replacement、matchCase 控制字面量非重叠匹配，next(backward)、replaceCurrent()、replaceAll()、close() 提供导航与替换。未选中匹配时显示 0/总数。仅前 1000 项绘制背景，全部结果仍可定位和替换。全部替换按原文一次生成新文本，不会递归替换新增内容。搜索范围包含 Markdown 标记和链接地址，查找期间显示源码。阅读视图通过 Sample 的查找按钮进入只读源码搜索。
