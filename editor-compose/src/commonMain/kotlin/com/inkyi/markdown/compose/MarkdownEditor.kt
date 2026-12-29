@@ -248,8 +248,8 @@ fun MarkdownEditor(
                 if (!paged && !searching) layout?.let {
                     CodePanels(it, scroll.value, current, state, colors, true, locked, mode == MarkdownEditorMode.LIVE_PREVIEW)
                 }
-                if (resourceHost != null && slots.isNotEmpty()) layout?.let {
-                    InlineImages(slots, it, scroll.value, scroll.viewportSize, resourceHost)
+                if (current != null && resourceHost != null && slots.isNotEmpty()) layout?.let {
+                    InlineImages(slots, it, scroll.value, scroll.viewportSize, resourceHost, state, current, colors)
                 }
             }
         }

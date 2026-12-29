@@ -159,6 +159,36 @@ async function exercise(target, server, profile) {
         })()`})
         const [top,bottom,height] = bounds.result.value
         assert.ok(top > 175 && bottom < 380 && height > 110, '图片应放大且不覆盖相邻正文')
+        const dragX = 610 + Math.round(height * 2 / 3)
+        const dragY = bottom - 9
+        await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,x:dragX,y:dragY,clickCount:1})
+        for (let i=1;i<=6;i++) {
+            await send('Input.dispatchMouseEvent',{type:'mouseMoved',button:'left',buttons:1,x:dragX-14*i,y:dragY})
+            await wait(55)
+        }
+        await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',buttons:0,x:dragX-84,y:dragY,clickCount:1})
+        await wait(450)
+        const smaller = await shot('Drag7')
+        async function imageHeight(data) {
+            const result = await send('Runtime.evaluate',{awaitPromise:true,expression:`(async()=>{
+                const img=new Image()
+                img.src='data:image/png;base64,${data}'
+                await img.decode()
+                const canvas=document.createElement('canvas')
+                canvas.height=img.height
+                const ctx=canvas.getContext('2d')
+                ctx.drawImage(img,-610,0)
+                const p=ctx.getImageData(0,0,1,img.height).data
+                let n=0
+                for(let i=0;i<p.length;i+=4) if(p[i]===21&&p[i+1]===153&&p[i+2]===89)n++
+                return n
+            })()`})
+            return result.result.value
+        }
+        const reduced = await imageHeight(smaller)
+        assert.ok(reduced > 15 && reduced < height - 15, '拖动应缩小图片，实际高度 ' + reduced)
+        await click(229,68)
+        assert.equal(await imageHeight(await shot('UndoDrag7')),height)
         assert.deepEqual(errors, [])
         ws.close()
         console.log(target + ' 代码背景及图片边界检查通过，组合输入与表格结果已截图')
