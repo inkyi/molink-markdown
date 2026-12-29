@@ -1,0 +1,94 @@
+package com.inkyi.markdown.sample
+
+import androidx.compose.ui.*
+import androidx.compose.ui.focus.*
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.input.*
+import com.inkyi.markdown.compose.*
+import kotlinx.coroutines.awaitCancellation
+import kotlin.test.*
+
+@OptIn(ExperimentalComposeUiApi::class)
+class CompositionTest {
+    private fun SemanticsNode.layout(): String? {
+        if (SemanticsActions.GetTextLayoutResult in config) {
+            val result = mutableListOf<TextLayoutResult>()
+            if (config[SemanticsActions.GetTextLayoutResult].action!!(result)) {
+                return result.single().layoutInput.text.text
+            }
+        }
+        return children.firstNotNullOfOrNull { it.layout() }
+    }
+
+    @Test
+    fun chineseCompositionAndCancellation() {
+        val state = MarkdownEditorState("A", "前 **字** 后\n\n`末行`")
+        val changes = mutableListOf<String>()
+        val focus = FocusRequester()
+        var session: PlatformTextInputMethodRequest? = null
+        val scene = ImageComposeScene(600, 300) {
+            InterceptPlatformTextInput({ request, _ ->
+                session = request
+                awaitCancellation()
+            }) {
+                MarkdownEditor(state, Modifier.focusRequester(focus), mode = MarkdownEditorMode.LIVE_PREVIEW) {
+                    changes.add(it.text)
+                }
+            }
+        }
+        fun display() = scene.semanticsOwners.first().rootSemanticsNode.layout()
+        fun settle() {
+            repeat(10) {
+                scene.render().close()
+                Thread.sleep(16)
+            }
+        }
+        fun send(command: EditCommand) {
+            checkNotNull(session).onEditCommand(listOf(command))
+            settle()
+        }
+        try {
+            scene.render().close()
+            focus.requestFocus()
+            settle()
+            assertEquals("前 字 后\n\n末行", display())
+            send(SetSelectionCommand(4, 4))
+            assertEquals("前 **字** 后\n\n末行", display())
+            send(SetComposingTextCommand("zhong", 1))
+            assertNotNull(state.composition)
+            assertEquals("前 **zhong字** 后\n\n末行", display())
+            assertTrue(changes.isEmpty())
+            send(CommitTextCommand("中", 1))
+            assertNull(state.composition)
+            assertEquals(listOf("前 **中字** 后\n\n`末行`"), changes)
+            send(SetComposingTextCommand("qu", 1))
+            send(SetComposingTextCommand("", 1))
+            assertEquals(1, changes.size)
+            assertEquals(changes.single(), state.markdown)
+            send(SetSelectionCommand(0, 0))
+            assertEquals("前 中字 后\n\n末行", display())
+            // IME 允许原样提交，不能把这种情况误判成中断。
+            send(SetComposingTextCommand("甲", 1))
+            send(FinishComposingTextCommand())
+            assertEquals("甲前 **中字** 后\n\n`末行`", changes.last())
+            assertEquals(2, changes.size)
+            send(SetSelectionCommand(0, 0))
+            send(SetComposingTextCommand("lin", 1))
+            assertNotNull(state.composition)
+            val other = MarkdownEditorState("B", "另一篇")
+            scene.setContent { MarkdownEditor(other) { changes.add(it.text) } }
+            settle()
+            assertEquals("另一篇", display())
+            assertEquals("lin甲前 **中字** 后\n\n`末行`", state.interruptedDraft)
+            assertEquals(changes.last(), state.snapshot.text)
+            scene.setContent { MarkdownEditor(state) { changes.add(it.text) } }
+            settle()
+            assertEquals(2, changes.size)
+            assertEquals("甲前 **中字** 后\n\n`末行`", state.snapshot.text)
+        } finally {
+            scene.close()
+        }
+    }
+}

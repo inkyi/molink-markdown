@@ -3,10 +3,14 @@
 ## 当前可调用接口
 
 - rememberMarkdownEditorState(documentId, initialMarkdown) 按文档标识保留状态，相同标识重复传入初始值不会覆盖输入。
-- MarkdownEditor(state, modifier, colors, syntaxHighlighting, readOnly, onMarkdownChange) 接收颜色和只读开关。宿主负责约束可用高度。
+- MarkdownEditor(state, modifier, colors, syntaxHighlighting, readOnly, mode, onMarkdownChange) 接收颜色和只读开关。宿主负责约束可用高度。
 - state.markdown 直接读取当前输入，state.selection 提供带方向选区，state.snapshot 返回最近发布的版本。MarkdownColors 分离正文、强调、次要、代码文字与底色。
 
-观察器可能合并同一帧中的多次编辑。初始化与单纯选区变化不发正文事件。卸载时补发未观察到的正文。消费者用 change.documentId 路由，避免闭包捕获当前活动标签页。回调只代表最新正文可用，不能据此宣称已写盘。
+观察器可能合并同一帧中的多次编辑。初始化与单纯选区变化不发正文事件。卸载时补发未观察到的非组合正文。消费者用 change.documentId 路由，避免闭包捕获当前活动标签页。回调只代表最新正文可用，不能据此宣称已写盘。
+
+## 输入法与草稿
+
+state.composition 暴露当前组合范围，state.markdown 包含正在输入的候选。组合期间暂缓正文通知。候选原样确认时等待一帧区分输入框卸载。中断时将已观察到的组合草稿保留在原状态对象的 interruptedDraft，重新挂载同一对象不自动发布该草稿。用户后续编辑可继续修改这份正文并发布。宿主需要自行保留原状态对象，进程退出后无法恢复内存草稿。组合开始和卸载若发生在同一帧且观察器尚未运行，无法保证识别所有中断。
 
 ## 拟新增接口
 

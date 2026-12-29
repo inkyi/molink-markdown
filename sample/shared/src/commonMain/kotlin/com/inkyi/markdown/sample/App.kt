@@ -35,6 +35,7 @@ private val example = """
 fun App() {
     val state = rememberMarkdownEditorState("field-notes", example)
     var dark by remember { mutableStateOf(false) }
+    var live by remember { mutableStateOf(true) }
     var enabled by remember { mutableStateOf(true) }
     val ink = if (dark) MarkdownColors(
         Color(0xFFE2E9ED), Color(0xFF72D8BD), Color(0xFFABBDCA), Color(0xFFFFB692), Color(0xFF382D2A),
@@ -48,7 +49,13 @@ fun App() {
                     modifier = Modifier.background(Color(0xFF006D65), RoundedCornerShape(7.dp)).padding(6.dp))
                 Text("  手记.md", Modifier.weight(1f), color = ink.text, fontWeight = FontWeight.SemiBold)
                 TextButton(onClick = { enabled = !enabled }) {
-                    Text(if (enabled) "关闭高亮" else "开启高亮", color = ink.accent)
+                    Text(if (enabled) "无样式" else "高亮", color = ink.accent)
+                }
+                TextButton(onClick = {
+                    live = !live
+                    enabled = true
+                }) {
+                    Text(if (live) "源码" else "即时", color = ink.accent)
                 }
                 TextButton(onClick = { dark = !dark }) { Text(if (dark) "浅色" else "深色", color = ink.accent) }
             }
@@ -56,11 +63,12 @@ fun App() {
                 MarkdownEditor(
                     state, Modifier.widthIn(max = 820.dp).fillMaxSize().padding(20.dp),
                     colors = ink, syntaxHighlighting = enabled,
+                    mode = if (live) MarkdownEditorMode.LIVE_PREVIEW else MarkdownEditorMode.SOURCE,
                 )
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 9.dp)) {
                 Text("示例 · 仅在内存中编辑", Modifier.weight(1f), color = ink.muted, fontSize = 12.sp)
-                Text("${state.markdown.count { it == '\n' } + 1} 行   ·   源码", color = ink.muted, fontSize = 12.sp)
+                Text("${state.markdown.count { it == '\n' } + 1} 行   ·   ${if (!enabled) "无样式" else if (live) "即时" else "源码"}", color = ink.muted, fontSize = 12.sp)
             }
         }
     }

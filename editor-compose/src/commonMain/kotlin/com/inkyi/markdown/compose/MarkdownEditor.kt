@@ -3,6 +3,7 @@ package com.inkyi.markdown.compose
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.*
@@ -23,9 +24,40 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
     var snapshot by mutableStateOf(DocumentSnapshot(documentId, 0, initialMarkdown))
         private set
     val selection: TextRange get() = inputState.selection
+    val composition: TextRange? get() = inputState.composition
     val markdown: String get() = inputState.text.toString()
 
+    // 输入框卸载时平台可能先清除组合范围。保留最近观察到的候选正文用于识别这种情况。
+    private var composingDraft: String? = null
+    var interruptedDraft by mutableStateOf<String?>(null)
+        private set
+
+    internal suspend fun observeInput(notify: (DocumentSnapshot) -> Unit) {
+        if (composition != null) {
+            composingDraft = markdown
+            return
+        }
+        if (markdown == composingDraft) {
+            // 卸载与原样确认都会清除组合范围。等待下一帧，卸载时任务会取消，由 detach 收集草稿。
+            withFrameNanos { }
+            if (composition != null) return
+        }
+        composingDraft = null
+        if (markdown != interruptedDraft) publish(notify)
+    }
+
+    internal fun detach(notify: (DocumentSnapshot) -> Unit) {
+        if (composition != null || markdown == composingDraft) {
+            interruptedDraft = markdown
+        } else if (markdown != interruptedDraft) {
+            publish(notify)
+        }
+        composingDraft = null
+    }
+
     internal fun publish(notify: (DocumentSnapshot) -> Unit) {
+        if (composition != null) return
+        interruptedDraft = null
         val next = snapshot.edit(markdown)
         if (next === snapshot) return
         snapshot = next
@@ -46,9 +78,23 @@ data class MarkdownColors(
     val codeBackground: Color = Color(0xFFF7EFE8),
 )
 
-internal fun TextFieldBuffer.highlight(syntax: MarkdownSyntax, colors: MarkdownColors) {
-    if (!asCharSequence().contentEquals(syntax.source.text)) return
-    for ((kind, range) in syntax.spans) {
+internal fun TextFieldBuffer.highlight(
+    syntax: MarkdownSyntax,
+    colors: MarkdownColors,
+    mode: MarkdownEditorMode = MarkdownEditorMode.SOURCE,
+    composition: TextRange? = null,
+    showCaret: Boolean = true,
+) {
+    val spans = syntax.unchangedSpans(asCharSequence())
+    val folds = if (mode == MarkdownEditorMode.LIVE_PREVIEW) {
+        FoldMap(spans, selection.takeUnless { !showCaret && it.collapsed }, composition)
+    } else null
+    folds?.hidden?.asReversed()?.forEach { delete(it.start, it.endExclusive) }
+    for ((kind, range) in spans) {
+        if (composition != null && range.start < composition.max && range.endExclusive > composition.min) continue
+        val start = folds?.offset(range.start) ?: range.start
+        val end = folds?.offset(range.endExclusive) ?: range.endExclusive
+        if (start >= end) continue
         val style = when (kind) {
             SyntaxKind.TITLE -> SpanStyle(colors.accent, 1.55.em, fontWeight = FontWeight.Bold)
             SyntaxKind.HEADING -> SpanStyle(colors.accent, 1.2.em, fontWeight = FontWeight.Bold)
@@ -59,7 +105,7 @@ internal fun TextFieldBuffer.highlight(syntax: MarkdownSyntax, colors: MarkdownC
             SyntaxKind.CODE -> SpanStyle(colors.code, fontFamily = FontFamily.Monospace, background = colors.codeBackground)
             SyntaxKind.QUOTE -> SpanStyle(colors.muted)
         }
-        addStyle(style, range.start, range.endExclusive)
+        addStyle(style, start, end)
     }
 }
 
@@ -70,21 +116,24 @@ fun MarkdownEditor(
     colors: MarkdownColors = MarkdownColors(),
     syntaxHighlighting: Boolean = true,
     readOnly: Boolean = false,
+    mode: MarkdownEditorMode = MarkdownEditorMode.SOURCE,
     onMarkdownChange: (DocumentSnapshot) -> Unit = {},
 ) {
     key(state) {
+        var focused by remember { mutableStateOf(false) }
         val notify by rememberUpdatedState(onMarkdownChange)
         LaunchedEffect(state) {
-            snapshotFlow { state.markdown }.collect { state.publish(notify) }
-        }
-        DisposableEffect(state) {
-            onDispose { state.publish(notify) }
+            // 候选串留在输入框，确认后再发布。取消组词不会制造空版本。
+            snapshotFlow { state.markdown to state.composition }
+                .collect { state.observeInput(notify) }
         }
         val source = state.snapshot
         var syntax by remember { mutableStateOf<MarkdownSyntax?>(null) }
         LaunchedEffect(source, syntaxHighlighting) {
-            syntax = null
-            if (!syntaxHighlighting || source.text.isEmpty()) return@LaunchedEffect
+            if (!syntaxHighlighting || source.text.isEmpty()) {
+                syntax = null
+                return@LaunchedEffect
+            }
             delay(45)
             val parsed = try {
                 withContext(Dispatchers.Default) {
@@ -93,21 +142,29 @@ fun MarkdownEditor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
+                syntax = null
                 // 高亮解析失败时保留可编辑源码。
                 return@LaunchedEffect
             }
             if (source == state.snapshot) syntax = parsed
         }
-        val current = syntax?.takeIf { it.source == source && syntaxHighlighting }
+        val current = syntax.takeIf { syntaxHighlighting }
         BasicTextField(
             state = state.inputState,
-            modifier = modifier,
+            modifier = modifier.onFocusChanged { focused = it.isFocused },
             readOnly = readOnly,
             textStyle = TextStyle(color = colors.text, fontSize = 17.sp, lineHeight = 29.sp),
             cursorBrush = SolidColor(colors.accent),
-            outputTransformation = remember(current, colors) {
-                current?.let { OutputTransformation { highlight(it, colors) } }
+            outputTransformation = remember(current, colors, mode, readOnly) {
+                current?.let { parsed ->
+                    OutputTransformation {
+                        highlight(parsed, colors, mode, state.composition, focused && !readOnly)
+                    }
+                }
             },
         )
+        DisposableEffect(state) {
+            onDispose { state.detach(notify) }
+        }
     }
 }

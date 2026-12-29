@@ -10,6 +10,7 @@ dependencies {
     implementation(libs.compose.foundation)
     runtimeOnly(libs.kotlinx.coroutinesSwing)
     testImplementation(libs.kotlin.test)
+    testImplementation(libs.kotlinx.coroutines.core)
     testImplementation(project(":editor-compose"))
 }
 

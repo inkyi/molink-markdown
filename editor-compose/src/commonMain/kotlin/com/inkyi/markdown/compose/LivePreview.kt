@@ -1,0 +1,66 @@
+package com.inkyi.markdown.compose
+
+import androidx.compose.ui.text.TextRange
+import com.inkyi.markdown.core.SourceRange
+import com.inkyi.markdown.parser.MarkdownSyntax
+import com.inkyi.markdown.parser.SyntaxSpan
+
+enum class MarkdownEditorMode { SOURCE, LIVE_PREVIEW }
+
+// 输入期间只复用完全未改动的整行，避免每次按键令其他段落闪回源码。
+internal fun MarkdownSyntax.unchangedSpans(text: CharSequence): List<SyntaxSpan> {
+    val old = source.text
+    if (text.contentEquals(old)) return spans
+    val limit = minOf(old.length, text.length)
+    var prefix = 0
+    var i = 0
+    while (i < limit && old[i] == text[i]) {
+        if (old[i++] == '\n') prefix = i
+    }
+    var suffix = old.length
+    var n = 0
+    while (n < limit - prefix && old[old.lastIndex - n] == text[text.lastIndex - n]) {
+        if (old[old.lastIndex - n] == '\n') suffix = old.length - n
+        n++
+    }
+    val delta = text.length - old.length
+    fun shift(range: SourceRange) = SourceRange(range.start + delta, range.endExclusive + delta)
+    return spans.mapNotNull {
+        when {
+            it.range.endExclusive <= prefix -> it
+            it.range.start >= suffix -> it.copy(range = shift(it.range), markers = it.markers.map(::shift))
+            else -> null
+        }
+    }
+}
+
+internal class FoldMap(
+    spans: List<SyntaxSpan>,
+    selection: TextRange?,
+    composition: TextRange?,
+) {
+    // 端点也展开，避免光标紧贴隐藏标记时误删。
+    private fun SourceRange.touches(other: TextRange?) =
+        other != null && other.min <= endExclusive && other.max >= start
+
+    val hidden = spans.asSequence()
+        .filterNot { it.range.touches(selection) || it.range.touches(composition) }
+        .flatMap { it.markers.asSequence() }
+        .sortedBy { it.start }
+        .toList()
+
+    private val removed = IntArray(hidden.size + 1).apply {
+        hidden.forEachIndexed { index, range -> this[index + 1] = this[index] + range.endExclusive - range.start }
+    }
+
+    // 样式区间使用输出坐标，光标和选区映射交给 Compose 的输出变换。
+    fun offset(source: Int): Int {
+        var low = 0
+        var high = hidden.size
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (hidden[mid].endExclusive <= source) low = mid + 1 else high = mid
+        }
+        return minOf(source, hidden.getOrNull(low)?.start ?: source) - removed[low]
+    }
+}

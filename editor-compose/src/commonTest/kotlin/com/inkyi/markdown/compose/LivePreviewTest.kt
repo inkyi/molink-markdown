@@ -1,0 +1,38 @@
+package com.inkyi.markdown.compose
+
+import androidx.compose.ui.text.TextRange
+import com.inkyi.markdown.core.DocumentSnapshot
+import com.inkyi.markdown.parser.parseMarkdown
+import kotlin.test.*
+
+class LivePreviewTest {
+    private val text = "前 **中文🌿** 和 `代码` 后"
+    private val syntax = parseMarkdown(DocumentSnapshot("A", 0, text))
+
+    private fun preview(selection: TextRange, ime: TextRange? = null): String {
+        val map = FoldMap(syntax.spans, selection, ime)
+        val output = map.hidden.asReversed().fold(text) { result, marker ->
+            result.removeRange(marker.start, marker.endExclusive)
+        }
+        assertEquals(output.length, map.offset(text.length))
+        assertTrue((0..text.length).map(map::offset).zipWithNext().all { (a, b) -> b - a in 0..1 })
+        return output
+    }
+
+    @Test
+    fun caretSelectionAndComposition() {
+        assertEquals("前 中文🌿 和 代码 后", preview(TextRange.Zero))
+        for (i in 2..10) assertEquals("前 **中文🌿** 和 代码 后", preview(TextRange(i)))
+        assertEquals(text, preview(TextRange(15, 5)))
+        assertEquals("前 **中文🌿** 和 代码 后", preview(TextRange.Zero, TextRange(4, 6)))
+    }
+
+    @Test
+    fun keepOnlyUnchangedLinesWhileTyping() {
+        val old = "**首行**\n**拼音**\n`末行`"
+        val current = old.replace("拼音", "pin'yin🌿")
+        val spans = parseMarkdown(DocumentSnapshot("A", 0, old)).unchangedSpans(current)
+        assertEquals(listOf("**首行**", "`末行`"), spans.map { current.substring(it.range.start, it.range.endExclusive) })
+        assertEquals(listOf("**", "**", "`", "`"), spans.flatMap { it.markers }.map { current.substring(it.start, it.endExclusive) })
+    }
+}

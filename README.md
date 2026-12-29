@@ -1,6 +1,6 @@
 # Molink Markdown
 
-独立 Compose Multiplatform Markdown 源码编辑器，当前版本 `0.1.0-SNAPSHOT`。示例可编辑中文 Markdown，切换浅深色及语法高亮。正文只在内存中保留，退出、刷新或重建页面会丢失示例改动。
+独立 Compose Multiplatform Markdown 源码编辑器，当前版本 `0.1.0-SNAPSHOT`。示例可编辑中文 Markdown，默认开启即时渲染，可切换源码、无样式和浅深色。正文只在内存中保留，退出、刷新或重建页面会丢失示例改动。
 
 ## 快速开始
 
@@ -21,11 +21,12 @@
 
 ```kotlin
 import com.inkyi.markdown.compose.MarkdownEditor
+import com.inkyi.markdown.compose.MarkdownEditorMode
 import com.inkyi.markdown.compose.rememberMarkdownEditorState
 
 // 在可组合函数内调用
 val state = rememberMarkdownEditorState(documentId = "note-1", initialMarkdown = "# 手记")
-MarkdownEditor(state = state, onMarkdownChange = { change ->
+MarkdownEditor(state = state, mode = MarkdownEditorMode.LIVE_PREVIEW, onMarkdownChange = { change ->
     println(change.revision)
 })
 ```
