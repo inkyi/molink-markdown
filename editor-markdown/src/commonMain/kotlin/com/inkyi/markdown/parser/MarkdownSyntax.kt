@@ -11,7 +11,11 @@ import org.intellij.markdown.parser.MarkdownParser
 
 enum class SyntaxKind { TITLE, HEADING, BOLD, ITALIC, STRIKE, LINK, CODE, QUOTE }
 
-data class SyntaxSpan(val kind: SyntaxKind, val range: SourceRange)
+data class SyntaxSpan(
+    val kind: SyntaxKind,
+    val range: SourceRange,
+    val markers: List<SourceRange> = emptyList(),
+)
 
 data class MarkdownSyntax(val source: DocumentSnapshot, val spans: List<SyntaxSpan>)
 
@@ -37,10 +41,46 @@ fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): Ma
             else -> null
         }
         if (kind != null && node.startOffset < node.endOffset) {
-            spans.add(SyntaxSpan(kind, SourceRange(node.startOffset, node.endOffset)))
+            spans.add(SyntaxSpan(kind, SourceRange(node.startOffset, node.endOffset), node.markers(source.text)))
         }
         // 代码中的星号和链接只作为字面内容。
-        if (kind != SyntaxKind.CODE) pending.addAll(node.children.asReversed())
+        if (kind != SyntaxKind.CODE && node.type != M.IMAGE) pending.addAll(node.children.asReversed())
     }
     return MarkdownSyntax(source, spans)
+}
+
+// 仅为已配对且仍有可见正文的语法生成折叠范围。绝不跨行折叠。
+private fun ASTNode.markers(text: String): List<SourceRange> {
+    val start = startOffset
+    val end = endOffset
+    val (left, right) = when (type) {
+        M.STRONG, GFMElementTypes.STRIKETHROUGH -> 2 to 2
+        M.EMPH -> 1 to 1
+        M.CODE_SPAN -> {
+            var n = 0
+            while (start + n < end && text[start + n] == '`') n++
+            if (n == 0) return emptyList()
+            n to n
+        }
+        M.ATX_1, M.ATX_2, M.ATX_3, M.ATX_4, M.ATX_5, M.ATX_6 -> {
+            var i = start
+            while (i < end && text[i] == '#') i++
+            if (i == start) return emptyList()
+            while (i < end && (text[i] == ' ' || text[i] == '\t')) i++
+            i - start to 0
+        }
+        M.INLINE_LINK -> {
+            val label = children.firstOrNull { it.type == M.LINK_TEXT } ?: return emptyList()
+            if (label.startOffset != start || text[start] != '[' || text[label.endOffset - 1] != ']') return emptyList()
+            1 to (end - label.endOffset + 1)
+        }
+        else -> return emptyList()
+    }
+    if (left + right >= end - start || (start until end).any { text[it] == '\n' || text[it] == '\r' }) {
+        return emptyList()
+    }
+    return buildList {
+        add(SourceRange(start, start + left))
+        if (right > 0) add(SourceRange(end - right, end))
+    }
 }
