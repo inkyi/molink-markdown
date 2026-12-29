@@ -86,7 +86,10 @@ fun App() {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("M↓", color = Color.White, fontWeight = FontWeight.Bold,
                     modifier = Modifier.background(Color(0xFF006D65), RoundedCornerShape(7.dp)).padding(6.dp))
-                Text("  手记.md", Modifier.weight(1f), maxLines = 1, color = ink.text, fontWeight = FontWeight.SemiBold)
+                val width = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width
+                if (width > with(androidx.compose.ui.platform.LocalDensity.current) { 600.dp.roundToPx() }) {
+                    Text("  手记.md", Modifier.weight(1f), maxLines = 1, color = ink.text, fontWeight = FontWeight.SemiBold)
+                }
                 Row(Modifier.weight(3f).horizontalScroll(rememberScrollState())) {
                     for ((item, title) in modes) {
                         val selected = item == mode

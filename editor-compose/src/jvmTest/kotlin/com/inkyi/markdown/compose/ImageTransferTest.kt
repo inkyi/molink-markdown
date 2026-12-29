@@ -6,6 +6,22 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
 class ImageTransferTest {
+    @Test fun privateClipboardDecodesPlainStreamOnly() {
+        val clipboard = Clipboard("test")
+        val value = "中文🌱\r\nabc"
+        clipboard.setContents(StringSelection(value), null)
+        assertEquals(value, clipboard.getContents(null).plainText())
+        fun stream(mime: String) = object : Transferable {
+            val type = DataFlavor("$mime; charset=UTF-16LE; class=java.io.InputStream")
+            override fun getTransferDataFlavors() = arrayOf(type)
+            override fun isDataFlavorSupported(flavor: DataFlavor) = flavor == type
+            override fun getTransferData(flavor: DataFlavor) = value.byteInputStream(Charsets.UTF_16LE)
+        }
+        clipboard.setContents(stream("text/plain"), null)
+        assertEquals(value, clipboard.getContents(null).plainText())
+        assertNull(stream("text/html").plainText())
+    }
+
     @Test fun nativeImageAndText() = runTest {
         assertNull(StringSelection("文字").images())
         val data = object : Transferable {

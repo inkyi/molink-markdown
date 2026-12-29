@@ -8,6 +8,6 @@ internal actual suspend fun Clipboard.copyPlain(text: String) = setClipEntry(Cli
 internal actual suspend fun Clipboard.readPlain(): String? {
     val clip = getClipEntry()?.clipData ?: return null
     // 不主动打开 URI，也不把图片路径当作正文插入。
-    return (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).text?.toString() }
+    return (0 until clip.itemCount).map { clip.getItemAt(it).text?.toString() ?: return null }
         .takeIf { it.isNotEmpty() }?.joinToString("\n")
 }

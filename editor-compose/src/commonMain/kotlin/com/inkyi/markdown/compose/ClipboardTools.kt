@@ -40,8 +40,13 @@ internal suspend fun MarkdownEditorState.transfer(
     currentCoroutineContext().ensureActive()
     if (generation != mountGeneration || !canEdit || editingTable || search.visible) return ClipStatus.STALE
     val edit = base.replace(range.start, range.end, replacement)
-    if (edit.resolve(context()) == null) return ClipStatus.STALE
-    if (replacement != base.text.substring(range.start, range.end) && !applyTransaction(edit)) return ClipStatus.STALE
+    if (replacement.length == range.end - range.start &&
+        base.text.regionMatches(range.start, replacement, 0, replacement.length)
+    ) {
+        // 同文粘贴只移动光标，不新增撤销项。仍需验证原始选区与版本。
+        if (edit.resolve(context()) == null) return ClipStatus.STALE
+        inputState.edit { selection = androidx.compose.ui.text.TextRange(range.end) }
+    } else if (!applyTransaction(edit)) return ClipStatus.STALE
     return ClipStatus.DONE
 }
 
@@ -60,8 +65,8 @@ internal fun ClipboardTools(state: MarkdownEditorState, colors: MarkdownColors, 
     for (command in ClipCommand.entries) {
         val enabled = pending == null && state.composition == null && !state.search.visible && !state.editingTable &&
             (editable || command == ClipCommand.COPY) && (!state.selection.collapsed || command == ClipCommand.PASTE)
-        val label = feedback?.takeIf { it.first == command }?.second?.label ?: command.title
-        Tool(label, command.title, colors, enabled) {
+        val message = feedback?.takeIf { it.first == command }?.second?.label
+        Tool(command.title, command.title, colors, enabled, feedback = message) {
             if (pending != null) return@Tool
             pending = command
             feedback = null

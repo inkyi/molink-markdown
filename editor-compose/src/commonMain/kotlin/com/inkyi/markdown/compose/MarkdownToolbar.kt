@@ -112,6 +112,7 @@ internal fun Tool(
     enabled: Boolean,
     command: MarkdownCommand? = null,
     active: Boolean = false,
+    feedback: String? = null,
     onClick: () -> Unit,
 ) {
     val width = LocalWindowInfo.current.containerSize.width
@@ -134,7 +135,14 @@ internal fun Tool(
             .sizeIn(minWidth = size, minHeight = size).padding(horizontal = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (enabled && hover && !pressed && label != text) {
+        // 提示使用独立浮层，避免按钮宽度变化挤动窄屏上的相邻操作。
+        if (feedback != null) Popup(alignment = Alignment.BottomCenter,
+            offset = IntOffset(0, with(LocalDensity.current) { 32.dp.roundToPx() })) {
+            BasicText(feedback, Modifier.background(colors.text, RoundedCornerShape(6.dp))
+                .semantics { liveRegion = LiveRegionMode.Polite }
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+                style = TextStyle(if (colors.text.luminance() > 0.45f) Color.Black else Color.White, 12.sp))
+        } else if (enabled && hover && !pressed && label != text) {
             var visible by remember(label) { mutableStateOf(false) }
             LaunchedEffect(label) { delay(500); visible = true }
             if (visible) Popup(alignment = Alignment.BottomCenter,

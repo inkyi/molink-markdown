@@ -5,6 +5,14 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
 class ClipboardTest {
+    @Test fun sameTextPasteCollapsesWithoutHistory() = runTest {
+        val state = MarkdownEditorState("clip", "前中文后")
+        state.inputState.edit { selection = TextRange(3, 1) }
+        assertEquals(ClipStatus.DONE, state.transfer(ClipCommand.PASTE, { "中文" }, {}))
+        assertEquals(TextRange(3), state.selection)
+        assertFalse(state.canUndo)
+    }
+
     @Test fun reversedSelectionAndRawMultilinePaste() = runTest {
         val state = MarkdownEditorState("clip", "前**中文🌱**后")
         val end = state.markdown.lastIndex
