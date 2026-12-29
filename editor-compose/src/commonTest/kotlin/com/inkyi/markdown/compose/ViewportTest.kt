@@ -3,6 +3,30 @@ package com.inkyi.markdown.compose
 import kotlin.test.*
 
 class ViewportTest {
+    @Test fun controlsUseOriginalOffsetsEvenInsideLongFences() {
+        val head = "![图](demo://1)\n\n- [ ] hello\n\n"
+        val code = "```java\n" + "int i = 3;\n".repeat(110) + "```"
+        val raw = head + code + "\n\n- [x] end"
+        val syntax = com.inkyi.markdown.parser.parseMarkdown(MarkdownEditorState("page", raw).snapshot)
+        val index = PageIndex(syntax)
+        for (word in listOf("hello", "helloABC", "hello中文")) {
+            val text = raw.replace("hello", word)
+            val source = PageSource(index, text)
+            val pages = viewportPages(text)
+            val visuals = pages.mapIndexed { i, begin ->
+                val end = pages.getOrNull(i + 1)?.minus(1) ?: text.length
+                val view = source.page(begin, end, true, true, MarkdownColors())
+                for (p in 0..end - begin) assertEquals(p, view.source(view.display(p)))
+                view
+            }
+            assertEquals(1, visuals.sumOf { it.slots.size })
+            assertEquals(2, visuals.sumOf { it.tasks.size })
+            assertEquals(1, visuals.flatMap { it.fences }.count { it.opening })
+            assertEquals(1, visuals.flatMap { it.fences }.count { it.closing })
+            assertTrue(visuals.all { it.fences.single().span.language == "java" })
+        }
+    }
+
     @Test
     fun reconstructAndFindEveryBoundary() {
         val text = "a".repeat(1535) + "🌿" + "中文\r\n".repeat(9000) + "末"

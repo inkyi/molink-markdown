@@ -93,7 +93,7 @@ private fun ResizePreview(slot: ImageSlot, host: MarkdownResourceHost, state: Ma
         Box(Modifier.size(w, h)) {
             Image(bitmap, slot.ref.label, Modifier.fillMaxSize().clickable { host.open(slot.ref) })
         }
-        if (state.canEdit) {
+        if (state.canEdit && state.markdown == syntax.source.text) {
             val startWidth = slot.width ?: (bitmap.height * scale * 100 / heightLimit).roundToInt().coerceIn(10, 100)
             Box(Modifier.offset(x = w / 2, y = h / 2 - 9.dp).size(28.dp)
                 .semantics { contentDescription = "拖动调整图片宽度" }

@@ -144,7 +144,7 @@ fun App() {
                         }
                         "已选 $count 个字符"
                     }
-                    !reading && state.largeDocument -> "大文档 · 源码编辑"
+                    !reading && state.largeDocument -> "大文档 · 分段编辑"
                     !reading && state.limitedHighlighting -> "大文档 · 光标附近高亮"
                     else -> message
                 }

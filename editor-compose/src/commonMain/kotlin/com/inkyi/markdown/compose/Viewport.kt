@@ -40,9 +40,14 @@ internal fun ViewportEditor(
     colors: MarkdownColors,
     locked: Boolean,
     focus: FocusRequester,
+    syntax: com.inkyi.markdown.parser.MarkdownSyntax?,
+    live: Boolean,
+    host: MarkdownResourceHost?,
     onFocus: (Boolean) -> Unit,
 ) {
     val text = state.markdown
+    val index = remember(syntax) { syntax?.let(::PageIndex) }
+    val source = remember(index, text) { index?.let { PageSource(it, text) } }
     val pages = remember(text) { viewportPages(text) }
     val cursor = state.selection
     val ime = state.composition
@@ -59,6 +64,11 @@ internal fun ViewportEditor(
     val begin = pages[first]
     val limit = pages.getOrNull(last + 1) ?: text.length
     val end = if (last + 1 < pages.size && text[limit - 1] == '\n') limit - 1 else limit
+    // 极大范围选区退回原文，避免为全选构建数万个样式与图片。
+    val active = remember(source, begin, end, live, host, colors) {
+        if (end - begin > 8192) null else source?.page(begin, end, live, host != null, colors)
+    }
+    val latest by rememberUpdatedState(active)
     var previousPage by remember { mutableIntStateOf(first) }
     SideEffect {
         if (previousPage != first) {
@@ -79,8 +89,9 @@ internal fun ViewportEditor(
             request = false
         }
         val result = layout ?: return@LaunchedEffect
-        if (result.layoutInput.text.length == end - begin) {
-            scroll.bringIntoView(result.getCursorRect((cursor.end - begin).coerceIn(0, end - begin)))
+        if (result.layoutInput.text.length == (active?.output?.length ?: (end - begin))) {
+            val pos = (cursor.end - begin).coerceIn(0, end - begin)
+            scroll.bringIntoView(result.getCursorRect(active?.display(pos, true) ?: pos))
         }
     }
 
@@ -96,72 +107,87 @@ internal fun ViewportEditor(
                     val handle = container?.pin()
                     onDispose { handle?.release() }
                 }
-                BasicTextField(
-                    state = state.inputState,
-                    modifier = Modifier.fillMaxWidth().then(drag.page("active", begin, layout, colors.accent))
-                        .focusRequester(focus)
-                        .onFocusChanged {
-                            hasFocus = it.isFocused
-                            onFocus(it.isFocused)
-                        }
-                        .bringIntoViewRequester(scroll)
-                        .onPreviewKeyEvent { event ->
-                            state.handleShortcut(event) || state.crossEdge(event, begin, end)
+                Box(Modifier.fillMaxWidth()) {
+                    PageControls(active, layout, state, colors, locked, live, host, false)
+                    BasicTextField(
+                        state = state.inputState,
+                        modifier = Modifier.fillMaxWidth().then(drag.page("active", begin, layout, colors.accent, active))
+                            .focusRequester(focus)
+                            .onFocusChanged {
+                                hasFocus = it.isFocused
+                                onFocus(it.isFocused)
+                            }
+                            .bringIntoViewRequester(scroll)
+                            .onPreviewKeyEvent { event ->
+                                state.handleShortcut(event) || state.crossEdge(event, begin, end)
+                            },
+                        inputTransformation = remember(state) {
+                            InputTransformation {
+                                // 变换边缘可能映射到一整段隐藏正文，禁止用户输入碰到视口外的原文。
+                                val left = minOf(leftEdge, originalSelection.min)
+                                val right = maxOf(rightEdge, originalSelection.max).coerceAtMost(originalText.length)
+                                val tail = originalText.length - right
+                                val result = asCharSequence().toString()
+                                val original = originalText.toString()
+                                if (length < left + tail || !result.regionMatches(0, original, 0, left) ||
+                                    !result.regionMatches(length - tail, original, right, tail)
+                                ) revertAllChanges()
+                            }.then(state.listInput())
                         },
-                    inputTransformation = remember(state) {
-                        InputTransformation {
-                            // 变换边缘可能映射到一整段隐藏正文，禁止用户输入碰到视口外的原文。
-                            val left = minOf(leftEdge, originalSelection.min)
-                            val right = maxOf(rightEdge, originalSelection.max).coerceAtMost(originalText.length)
-                            val tail = originalText.length - right
-                            val result = asCharSequence().toString()
-                            val original = originalText.toString()
-                            if (length < left + tail || !result.regionMatches(0, original, 0, left) ||
-                                !result.regionMatches(length - tail, original, right, tail)
-                            ) revertAllChanges()
-                        }.then(state.listInput())
-                    },
-                    textStyle = style,
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.accent),
-                    readOnly = locked,
-                    onTextLayout = { get -> layout = get() },
-                    outputTransformation = remember(state) {
-                        OutputTransformation {
-                            val left = minOf(leftEdge, selection.min, length, state.composition?.min ?: length)
-                            val right = maxOf(selection.max, state.composition?.max ?: 0, rightEdge + length - priorLength).coerceIn(left, length)
-                            if (right < length) delete(right, length)
-                            if (left > 0) delete(0, left)
-                            if (state.search.visible) {
-                                for (hit in state.search.matches) {
-                                    if (hit.start >= right) break
-                                    if (hit.start >= left && hit.endExclusive <= right) {
-                                        addStyle(SpanStyle(background = androidx.compose.ui.graphics.Color(0x66F5B628)),
-                                            hit.start - left, hit.endExclusive - left)
+                        textStyle = style,
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.accent),
+                        readOnly = locked,
+                        onTextLayout = { get -> layout = get() },
+                        outputTransformation = remember(state) {
+                            OutputTransformation {
+                                val left = minOf(leftEdge, selection.min, length, state.composition?.min ?: length)
+                                val right = maxOf(selection.max, state.composition?.max ?: 0, rightEdge + length - priorLength).coerceIn(left, length)
+                                if (right < length) delete(right, length)
+                                if (left > 0) delete(0, left)
+                                if (!state.search.visible && left == leftEdge && right == rightEdge && length == right - left &&
+                                    priorLength == state.markdown.length && asCharSequence().toString().regionMatches(0, state.markdown, left, length)
+                                ) latest?.applyTo(this)
+                                if (state.search.visible) {
+                                    for (hit in state.search.matches) {
+                                        if (hit.start >= right) break
+                                        if (hit.start >= left && hit.endExclusive <= right) {
+                                            addStyle(SpanStyle(background = androidx.compose.ui.graphics.Color(0x66F5B628)),
+                                                hit.start - left, hit.endExclusive - left)
+                                        }
                                     }
                                 }
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                    PageControls(active, layout, state, colors, locked, live, host, true)
+                }
             } else {
                 val page = if (index < first) index else index + last - first
                 val offset = pages[page]
                 val stop = pages.getOrNull(page + 1) ?: text.length
                 val part = text.substring(offset, stop).removeSuffix("\n")
                 var measured by remember { mutableStateOf<TextLayoutResult?>(null) }
-                BasicText(
-                    part, style = style, onTextLayout = { measured = it },
-                    modifier = Modifier.fillMaxWidth().then(drag.page("block-$index", offset, measured, colors.accent))
-                        .pointerInput(offset, part) {
-                        detectTapGestures { point ->
-                            if (state.composition == null) {
-                                val pos = offset + (measured?.getOffsetForPosition(point) ?: 0)
-                                state.inputState.edit { selection = TextRange(pos) }
-                                request = true
+                val visual = remember(source, offset, part, live, host, colors) {
+                    source?.page(offset, offset + part.length, live, host != null, colors)
+                }
+                Box(Modifier.fillMaxWidth()) {
+                    PageControls(visual, measured, state, colors, locked, live, host, false)
+                    BasicText(
+                        visual?.output ?: AnnotatedString(part), style = style, onTextLayout = { measured = it },
+                        modifier = Modifier.fillMaxWidth().then(drag.page("block-$index", offset, measured, colors.accent, visual))
+                            .pointerInput(offset, part, visual) {
+                            detectTapGestures { point ->
+                                if (state.composition == null) {
+                                    val at = measured?.getOffsetForPosition(point) ?: 0
+                                    val pos = offset + (visual?.source(at) ?: at).coerceIn(0, part.length)
+                                    state.inputState.edit { selection = TextRange(pos) }
+                                    request = true
+                                }
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                    PageControls(visual, measured, state, colors, locked, live, host, true)
+                }
             }
         }
     }

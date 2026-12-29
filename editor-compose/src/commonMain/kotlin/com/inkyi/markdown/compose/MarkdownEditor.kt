@@ -207,10 +207,10 @@ fun MarkdownEditor(
                 if (restore && !state.readOnly && !state.editingTable) requester.requestFocus()
             }
         }
-        val styleEditor = syntaxHighlighting && !paged
+        val styleEditor = syntaxHighlighting
         val parsed = rememberSyntax(source, styleEditor || preview || state.outlineVisible)
         // 代码输入期间同时保留其他行的图片占位，避免上方缩略图反复折叠造成滚动跳变。
-        val current = if (!styleEditor || parsed == null) null else if (state.composition != null) parsed
+        val current = if (!styleEditor || parsed == null) null else if (paged || state.composition != null) parsed
         else remember(parsed, state.markdown) {
             if (parsed.source.text == state.markdown || parsed.spans.none { it.fenceBody != null }) parsed
             else parsed.updateBlock(parsed.source.edit(state.markdown), fencesOnly = true) ?: parsed
@@ -221,7 +221,7 @@ fun MarkdownEditor(
             val images = if (locked) Modifier else imageInput(state, resourceHost, focused)
             val scroll = rememberScrollState()
             var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-            val slots = if (resourceHost != null && mode == MarkdownEditorMode.LIVE_PREVIEW &&
+            val slots = if (!paged && resourceHost != null && mode == MarkdownEditorMode.LIVE_PREVIEW &&
                 !searching && current != null && current.source.text == state.markdown && state.composition == null
             ) current.imageSlots(state.selection.takeIf { focused && !locked || !it.collapsed }) else emptyList()
             // 解析结果和图片位置变化时保持同一个输出变换，避免重启平台输入会话。
@@ -232,7 +232,7 @@ fun MarkdownEditor(
                     CodePanels(it, scroll.value, scroll.viewportSize, current, state, colors, false, locked, mode == MarkdownEditorMode.LIVE_PREVIEW)
                 }
                 if (paged) {
-                    ViewportEditor(state, colors, locked, requester) { focused = it }
+                    ViewportEditor(state, colors, locked, requester, current.takeUnless { searching }, mode == MarkdownEditorMode.LIVE_PREVIEW, resourceHost) { focused = it }
                 } else BasicTextField(
                     state = state.inputState,
                     scrollState = scroll,
@@ -264,7 +264,7 @@ fun MarkdownEditor(
                 if (!paged && !searching) layout?.let {
                     CodePanels(it, scroll.value, scroll.viewportSize, current, state, colors, true, locked, mode == MarkdownEditorMode.LIVE_PREVIEW)
                 }
-                if (current != null && mode == MarkdownEditorMode.LIVE_PREVIEW && !searching) layout?.let {
+                if (!paged && current != null && mode == MarkdownEditorMode.LIVE_PREVIEW && !searching) layout?.let {
                     TaskControls(it, current, current.spans, state.takeUnless { locked }, colors, scroll.value, scroll.viewportSize)
                 }
                 if (current != null && resourceHost != null && slots.isNotEmpty()) layout?.let {

@@ -10,6 +10,34 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class PreviewTest {
+    @Test fun interactiveViewport() {
+        val text = "- [ ] hello\n\n```java\nint i = 3;\n```\n\n![图](demo://image)\n\n" + "正文。".repeat(12000)
+        val state = MarkdownEditorState("viewport", text)
+        val host = object : MarkdownResourceHost {
+            override suspend fun loadImage(resource: MarkdownResource) = ImageBitmap(120, 60)
+            override fun open(resource: MarkdownResource) = Unit
+        }
+        val scene = ImageComposeScene(480, 620) {
+            MarkdownEditor(state, mode = MarkdownEditorMode.LIVE_PREVIEW, resourceHost = host)
+        }
+        try {
+            scene.settle()
+            scene.settle()
+            scene.save("viewport8")
+            val nodes = scene.semanticsOwners.first().rootSemanticsNode.nodes()
+            val actions = nodes.flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+            for (key in listOf("拖动调整图片宽度", "代码语言", "复制代码")) assertTrue(key in actions, actions.toString())
+            val task = nodes.single { it.config.getOrNull(SemanticsProperties.Role) == Role.Checkbox }
+            assertTrue(task.config[SemanticsActions.OnClick].action!!())
+            scene.settle()
+            assertEquals(text.replace("[ ]", "[x]"), state.markdown)
+            assertTrue(state.undo())
+            assertEquals(text, state.markdown)
+        } finally {
+            scene.close()
+        }
+    }
+
     private fun SemanticsNode.nodes(): List<SemanticsNode> = listOf(this) + children.flatMap { it.nodes() }
 
     private fun ImageComposeScene.settle() {

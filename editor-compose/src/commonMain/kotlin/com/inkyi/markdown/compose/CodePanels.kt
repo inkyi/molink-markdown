@@ -88,22 +88,24 @@ private fun CodeButton(text: String, label: String, colors: MarkdownColors, enab
 // 直接读取实际排版中的代码样式位置，折叠和图片预留行已经包含在显示坐标中。
 @Composable
 internal fun BoxScope.CodePanels(layout: TextLayoutResult, scroll: Int, viewport: Int, syntax: MarkdownSyntax?,
-    state: MarkdownEditorState, colors: MarkdownColors, controls: Boolean, locked: Boolean, live: Boolean) {
+    state: MarkdownEditorState, colors: MarkdownColors, controls: Boolean, locked: Boolean, live: Boolean, page: List<PageFence>? = null) {
     val text = layout.layoutInput.text
-    val fences = remember(text) {
+    val styled = remember(text) {
         text.spanStyles.filter {
             it.item.fontFamily == FontFamily.Monospace &&
                 (text.text.startsWith("```", it.start) || text.text.startsWith("~~~", it.start)) &&
                 text.text.indexOf('\n', it.start) in it.start until it.end
         }
     }
+    val blocks = if (page == null) remember(syntax) { syntax?.spans?.filter { it.fenceBody != null }.orEmpty() }
+        else page.map { it.span }
+    val fences = page?.map { it.start until it.end } ?: styled.map { it.start until it.end }
     if (fences.isEmpty()) return
-    val blocks = remember(syntax) { syntax?.spans?.filter { it.fenceBody != null }.orEmpty() }
     val density = LocalDensity.current
     for ((index, fence) in fences.withIndex()) {
-        val line = layout.getLineForOffset(fence.start)
+        val line = layout.getLineForOffset(fence.first)
         val top = layout.getLineTop(line) - scroll
-        val bottom = layout.getLineBottom(layout.getLineForOffset(fence.end - 1)) - scroll
+        val bottom = layout.getLineBottom(layout.getLineForOffset(fence.last)) - scroll
         if (bottom <= 0 || top >= viewport) continue
         if (!controls) {
             Canvas(Modifier.matchParentSize()) {
@@ -112,6 +114,7 @@ internal fun BoxScope.CodePanels(layout: TextLayoutResult, scroll: Int, viewport
                 drawRoundRect(colors.codeBackground, Offset(-inset, top), rect, CornerRadius(inset))
             }
         } else if (syntax != null && blocks.size == fences.size && (syntax.source.text == state.markdown || state.composition != null)) {
+            if (page?.get(index)?.opening == false) continue
             val block = blocks[index]
             val divider = layout.getLineBottom(line) - scroll
             Canvas(Modifier.matchParentSize()) {
@@ -120,9 +123,9 @@ internal fun BoxScope.CodePanels(layout: TextLayoutResult, scroll: Int, viewport
             val body = block.fenceBody ?: continue
             val hide = live && (locked || state.selection.min >= body.start || state.selection.max < block.range.start)
             if (!hide && layout.size.width - layout.getLineRight(line) < with(density) { 165.dp.toPx() }) continue
-            if (live && body.endExclusive < block.range.endExclusive &&
+            if (live && page?.get(index)?.closing != false && body.endExclusive < block.range.endExclusive &&
                 (locked || state.selection.max < body.endExclusive || state.selection.min > block.range.endExclusive)) {
-                val last = layout.getLineForOffset(fence.end - 1)
+                val last = layout.getLineForOffset(fence.last)
                 val y = layout.getLineTop(last) - scroll
                 val right = layout.getLineRight(last)
                 if (last > line && layout.getLineLeft(last) == 0f) {
