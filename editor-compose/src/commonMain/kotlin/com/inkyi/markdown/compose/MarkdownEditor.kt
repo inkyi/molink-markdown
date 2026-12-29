@@ -26,6 +26,8 @@ import kotlinx.coroutines.*
 
 @Stable
 class MarkdownEditorState(documentId: String, initialMarkdown: String) {
+    var outlineVisible by mutableStateOf(false)
+    internal var jump by mutableStateOf<HeadingJump?>(null)
     internal var tableBase by mutableStateOf<EditContext?>(null)
     val search = MarkdownSearch(this)
     internal val inputState = TextFieldState(initialMarkdown, TextRange.Zero)
@@ -186,7 +188,7 @@ fun MarkdownEditor(
             }
         }
         val styleEditor = syntaxHighlighting && !paged
-        val parsed = rememberSyntax(source, styleEditor || preview)
+        val parsed = rememberSyntax(source, styleEditor || preview || state.outlineVisible)
         val current = parsed.takeIf { styleEditor }
         val searching = state.search.visible
         SideEffect { state.limitedHighlighting = (current?.spans?.size ?: 0) > DENSE_SPAN_LIMIT }
@@ -243,14 +245,15 @@ fun MarkdownEditor(
                 }
                 return@Column
             }
+            if (state.outlineVisible) Outline(state, parsed?.takeIf { it.source == source }, colors)
             if (state.search.visible) SearchBar(state.search, colors, locked)
             val pane = Modifier.weight(1f).fillMaxWidth()
             when {
                 mode == MarkdownEditorMode.SPLIT -> SplitPane(colors, pane, editor) {
-                    ReadingPane(source, parsed, colors, resourceHost, Modifier.fillMaxSize())
+                    ReadingPane(source, parsed, colors, resourceHost, Modifier.fillMaxSize(), state.jump)
                 }
                 mode == MarkdownEditorMode.READING && !state.search.visible ->
-                    ReadingPane(source, parsed, colors, resourceHost, pane)
+                    ReadingPane(source, parsed, colors, resourceHost, pane, state.jump)
                 else -> Box(pane) { editor() }
             }
         }

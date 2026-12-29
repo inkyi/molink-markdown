@@ -107,6 +107,7 @@ fun App() {
                             }
                         }) { Text("示例附件", color = ink.accent) }
                     } else {
+                        TextButton(onClick = { state.outlineVisible = !state.outlineVisible }) { Text("大纲", color = ink.accent) }
                         TextButton(onClick = { state.search.open() }) { Text("查找", color = ink.accent) }
                     }
                 }

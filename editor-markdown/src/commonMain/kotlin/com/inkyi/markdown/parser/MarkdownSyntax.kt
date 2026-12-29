@@ -21,10 +21,13 @@ data class SyntaxSpan(
     val language: String = "",
 )
 
+data class MarkdownHeading(val level: Int, val title: String, val offset: Int)
+
 data class MarkdownSyntax(
     val source: DocumentSnapshot,
     val spans: List<SyntaxSpan>,
     val blocks: List<SourceRange> = emptyList(),
+    val headings: List<MarkdownHeading> = emptyList(),
     val tables: Map<SourceRange, MarkdownTable> = emptyMap(),
 )
 
@@ -33,6 +36,7 @@ fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): Ma
     val text: CharSequence = source.text
     val root = parser.buildMarkdownTreeFromString(text)
     val spans = mutableListOf<SyntaxSpan>()
+    val headings = mutableListOf<MarkdownHeading>()
     val pending = ArrayDeque<ASTNode>()
     pending.add(root)
     while (pending.isNotEmpty()) {
@@ -51,6 +55,16 @@ fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): Ma
         }
         if (kind != null && node.startOffset < node.endOffset) {
             val range = SourceRange(node.startOffset, node.endOffset)
+            if (kind == SyntaxKind.TITLE || kind == SyntaxKind.HEADING) {
+                val raw = source.text.substring(range.start, range.endExclusive).trim()
+                val setext = node.type == M.SETEXT_1 || node.type == M.SETEXT_2
+                val level = if (setext) {
+                    if (node.type == M.SETEXT_1) 1 else 2
+                } else raw.takeWhile { it == '#' }.length.coerceIn(1, 6)
+                val title = if (setext) raw.substringBeforeLast('\n').replace('\n', ' ')
+                    else raw.drop(level).replace(Regex("""\s+#+$"""), "")
+                headings.add(MarkdownHeading(level, title.trim().ifBlank { "无标题" }, range.start))
+            }
             if (node.type == M.CODE_FENCE) {
                 val lang = node.children.firstOrNull { it.type == T.FENCE_LANG }?.let {
                     source.text.substring(it.startOffset, it.endOffset).trim().substringBefore(' ')
@@ -74,7 +88,7 @@ fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): Ma
         val range = SourceRange(it.startOffset, it.endOffset)
         parseTable(source.text.substring(range.start, range.endExclusive))?.let { table -> range to table }
     }.toMap()
-    return MarkdownSyntax(source, spans, blocks, tables)
+    return MarkdownSyntax(source, spans, blocks, headings, tables)
 }
 
 // 仅为已配对且仍有可见正文的语法生成折叠范围。绝不跨行折叠。

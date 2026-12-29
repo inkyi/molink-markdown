@@ -122,6 +122,7 @@ internal fun ReadingPane(
     colors: MarkdownColors,
     host: MarkdownResourceHost?,
     modifier: Modifier,
+    jump: HeadingJump? = null,
 ) {
     if (source.text.isEmpty()) return
     if (syntax == null) {
@@ -129,8 +130,12 @@ internal fun ReadingPane(
         return
     }
     val blocks = syntax.blocks.ifEmpty { listOf(SourceRange(0, syntax.source.text.length)) }
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(jump) {
+        if (jump != null && jump.block in blocks.indices) list.scrollToItem(jump.block)
+    }
     SelectionContainer(modifier) {
-        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(blocks.size) { index ->
                 val range = blocks[index]
                 syntax.tables[range]?.let {

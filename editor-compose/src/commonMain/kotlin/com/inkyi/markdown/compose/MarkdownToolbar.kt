@@ -78,6 +78,9 @@ fun MarkdownToolbar(
         Tool("↷", "重做", colors, editable && state.canRedo) { state.redo(); state.focusEditor() }
         Tool("查找", "查找和替换", colors, state.composition == null && state.tableBase == null) { state.search.open() }
         Tool("表格", "编辑表格", colors, editable) { state.tableBase = state.context() }
+        Tool("大纲", "标题大纲", colors, state.composition == null && state.tableBase == null) {
+            state.outlineVisible = !state.outlineVisible
+        }
         for (group in groups) {
             Spacer(Modifier.padding(horizontal = 5.dp).size(1.dp, 16.dp).background(colors.muted.copy(alpha = 0.3f)))
             for (command in group) {
