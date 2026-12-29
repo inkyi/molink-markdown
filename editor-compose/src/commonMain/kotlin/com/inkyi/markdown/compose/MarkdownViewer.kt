@@ -151,8 +151,11 @@ internal fun ReadingPane(
                 val panel = if (code != null) Modifier.background(colors.codeBackground, RoundedCornerShape(8.dp)).padding(12.dp)
                     else Modifier
                 Column(Modifier.fillMaxWidth().then(panel)) {
-                    if (code != null && code.language.isNotBlank()) {
-                        BasicText(code.language, style = TextStyle(colors.muted, 12.sp, fontFamily = FontFamily.Monospace))
+                    if (code != null) {
+                        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+                            CodeActions(syntax, code, colors, spread = true)
+                        }
+                        Spacer(Modifier.fillMaxWidth().height(1.dp).background(colors.muted.copy(alpha = 0.2f)))
                     }
                     BasicText(content, style = TextStyle(colors.text, 17.sp, lineHeight = 29.sp))
                     if (host != null) {

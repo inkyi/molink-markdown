@@ -72,14 +72,26 @@ async function exercise(target, server, profile) {
             if (name === 'Commit6') {
                 // 多余拼音会把代码行背景从约 458px 延长到 540px。
                 const tail = expression.replace('-220,-496', '-480,-496')
+                    .replace('p[i]===247&&p[i+1]===239&&p[i+2]===232','p[i]<160&&p[i+1]<160')
                 const extra = await send('Runtime.evaluate', {expression:tail,awaitPromise:true})
-                assert.ok(extra.result.value < 80, target + ' 组合输入结束后仍有多余文字')
+                assert.ok(extra.result.value < 20, target + ' 组合输入结束后仍有多余文字')
                 assert.ok(result.value > 3000, target + ' 提交后的代码行异常短')
             }
         }
         await send('Runtime.enable')
         await send('Page.navigate', {url:'http://127.0.0.1:' + server.address().port})
         await wait(3500)
+        // 仅在独立测试页面替换剪贴板，避免修改用户剪贴板。
+        await send('Runtime.evaluate',{expression:"Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}})"})
+        await click(965,479)
+        const copied = await send('Runtime.evaluate',{expression:'window.copied'})
+        assert.equal(copied.result.value, 'val weather = "雨后初晴"\n')
+        await click(250,479)
+        await shot('Language7')
+        await click(240,585)
+        await shot('Java7')
+        await send('Page.reload')
+        await wait(3200)
         await click(404,510)
         const ime = async text => {
             await send('Input.imeSetComposition',{text,selectionStart:text.length,selectionEnd:text.length})

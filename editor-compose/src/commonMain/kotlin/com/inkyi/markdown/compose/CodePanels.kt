@@ -1,0 +1,137 @@
+package com.inkyi.markdown.compose
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.*
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.unit.*
+import androidx.compose.ui.window.*
+import com.inkyi.markdown.parser.*
+import kotlinx.coroutines.*
+
+internal expect suspend fun Clipboard.copyPlain(text: String)
+
+@Composable
+internal fun CodeActions(
+    syntax: MarkdownSyntax,
+    block: SyntaxSpan,
+    colors: MarkdownColors,
+    editor: MarkdownEditorState? = null,
+    spread: Boolean = false,
+) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    var message by remember(block.range.start) { mutableStateOf("") }
+    var menu by remember { mutableStateOf(false) }
+    val editable = editor?.canEdit == true && editor.markdown == syntax.source.text
+    val language = block.language.ifEmpty { "纯文本" }
+    Row(if (spread) Modifier.fillMaxWidth() else Modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box {
+            CodeButton(language.take(12) + if (editable) " ▾" else "", "代码语言", colors, editable) { menu = true }
+            if (menu && editable) Popup(
+                alignment = Alignment.TopEnd,
+                offset = IntOffset(0, with(LocalDensity.current) { 27.dp.roundToPx() }),
+                onDismissRequest = { menu = false },
+                properties = PopupProperties(focusable = true),
+            ) {
+                val paper = if (colors.text.luminance() < 0.5f) Color.White else Color(0xFF26333B)
+                Column(Modifier.background(paper, RoundedCornerShape(8.dp))
+                    .border(1.dp, colors.muted.copy(alpha = 0.28f), RoundedCornerShape(8.dp))
+                    .padding(5.dp).verticalScroll(rememberScrollState())) {
+                    for (lang in fenceLanguages) {
+                        val label = lang.ifEmpty { "纯文本" }
+                        Tool(label, "选择$label", colors, true) {
+                            menu = false
+                            editor.context().changeLanguage(syntax, block, lang)?.let { editor.applyTransaction(it) }
+                            editor.focusEditor()
+                        }
+                    }
+                }
+            }
+        }
+        if (spread) Spacer(Modifier.weight(1f))
+        CodeButton(message.ifEmpty { "复制" }, "复制代码", colors, message.isEmpty()) {
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                message = try {
+                    clipboard.copyPlain(syntax.codeText(block))
+                    "已复制"
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    "失败"
+                }
+                delay(1400)
+                message = ""
+            }
+        }
+    }
+}
+
+@Composable
+private fun CodeButton(text: String, label: String, colors: MarkdownColors, enabled: Boolean, click: () -> Unit) {
+    BasicText(text, Modifier.background(colors.accent.copy(alpha = 0.09f), RoundedCornerShape(5.dp))
+        .semantics { contentDescription = label }
+        .clickable(enabled = enabled, role = Role.Button, onClick = click)
+        .padding(horizontal = 8.dp, vertical = 3.dp),
+        style = TextStyle(colors.accent, 12.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+}
+
+// 直接读取实际排版中的代码样式位置，折叠和图片预留行已经包含在显示坐标中。
+@Composable
+internal fun BoxScope.CodePanels(layout: TextLayoutResult, scroll: Int, syntax: MarkdownSyntax?,
+    state: MarkdownEditorState, colors: MarkdownColors, controls: Boolean, locked: Boolean, live: Boolean) {
+    val text = layout.layoutInput.text
+    val fences = text.spanStyles.filter {
+        it.item.fontFamily == FontFamily.Monospace &&
+            (text.text.startsWith("```", it.start) || text.text.startsWith("~~~", it.start)) &&
+            text.text.indexOf('\n', it.start) in it.start until it.end
+    }
+    if (fences.isEmpty()) return
+    val blocks = syntax?.spans?.filter { it.fenceBody != null }.orEmpty()
+    val density = LocalDensity.current
+    for ((index, fence) in fences.withIndex()) {
+        val line = layout.getLineForOffset(fence.start)
+        val top = layout.getLineTop(line) - scroll
+        val bottom = layout.getLineBottom(layout.getLineForOffset(fence.end - 1)) - scroll
+        if (bottom <= 0 || top > layout.size.height) continue
+        if (!controls) {
+            Canvas(Modifier.matchParentSize()) {
+                val rect = Size(size.width, bottom - top)
+                drawRoundRect(colors.codeBackground, Offset(0f, top), rect, CornerRadius(8.dp.toPx()))
+                drawLine(colors.accent.copy(alpha = 0.22f), Offset(0f, top + 29.sp.toPx()),
+                    Offset(size.width, top + 29.sp.toPx()))
+            }
+        } else if (syntax != null && blocks.size == fences.size && syntax.source.text == state.markdown &&
+            layout.size.width - layout.getLineRight(line) > with(density) { 172.dp.toPx() }) {
+            val block = blocks[index]
+            val body = block.fenceBody ?: continue
+            val hide = live && (locked || state.selection.min >= body.start || state.selection.max < block.range.start)
+            if (live && body.endExclusive < block.range.endExclusive &&
+                (locked || state.selection.max < body.endExclusive || state.selection.min > block.range.endExclusive)) {
+                val last = layout.getLineForOffset(fence.end - 1)
+                val y = layout.getLineTop(last) - scroll
+                val right = layout.getLineRight(last)
+                if (last > line && layout.getLineLeft(last) == 0f) {
+                    Box(Modifier.offset { IntOffset(0, y.toInt()) }
+                        .size(with(density) { right.toDp() }, with(density) { (bottom - y).toDp() })
+                        .background(colors.codeBackground))
+                }
+            }
+            val header = if (hide) Modifier.fillMaxWidth().background(colors.codeBackground).padding(start = 7.dp) else Modifier
+            Box(Modifier.align(Alignment.TopEnd).offset { IntOffset(0, top.toInt()) }
+                .height(with(density) { (layout.getLineBottom(line) - layout.getLineTop(line)).toDp() })
+                .then(header).padding(end = 7.dp), contentAlignment = Alignment.CenterEnd) {
+                CodeActions(syntax, block, colors, state.takeUnless { locked }, hide)
+            }
+        }
+    }
+}

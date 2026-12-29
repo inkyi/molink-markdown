@@ -212,6 +212,9 @@ fun MarkdownEditor(
             val latestSyntax by rememberUpdatedState(current)
             val latestSlots by rememberUpdatedState(slots)
             Box(Modifier.fillMaxSize().clipToBounds().then(images)) {
+                if (!paged && !searching) layout?.let {
+                    CodePanels(it, scroll.value, current, state, colors, false, locked, mode == MarkdownEditorMode.LIVE_PREVIEW)
+                }
                 if (paged) {
                     ViewportEditor(state, colors, locked, requester) { focused = it }
                 } else BasicTextField(
@@ -242,6 +245,9 @@ fun MarkdownEditor(
                         }
                     },
                 )
+                if (!paged && !searching) layout?.let {
+                    CodePanels(it, scroll.value, current, state, colors, true, locked, mode == MarkdownEditorMode.LIVE_PREVIEW)
+                }
                 if (resourceHost != null && slots.isNotEmpty()) layout?.let {
                     InlineImages(slots, it, scroll.value, scroll.viewportSize, resourceHost)
                 }
