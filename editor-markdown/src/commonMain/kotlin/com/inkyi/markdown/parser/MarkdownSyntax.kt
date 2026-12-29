@@ -3,21 +3,29 @@ package com.inkyi.markdown.parser
 import com.inkyi.markdown.core.DocumentSnapshot
 import com.inkyi.markdown.core.SourceRange
 import org.intellij.markdown.MarkdownElementTypes as M
+import org.intellij.markdown.MarkdownTokenTypes as T
 import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.flavours.gfm.GFMElementTypes
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
 import org.intellij.markdown.parser.CancellationToken
 import org.intellij.markdown.parser.MarkdownParser
 
-enum class SyntaxKind { TITLE, HEADING, BOLD, ITALIC, STRIKE, LINK, CODE, QUOTE }
+enum class SyntaxKind { TITLE, HEADING, BOLD, ITALIC, STRIKE, LINK, CODE, QUOTE, KEYWORD, STRING, NUMBER, COMMENT }
 
 data class SyntaxSpan(
     val kind: SyntaxKind,
     val range: SourceRange,
     val markers: List<SourceRange> = emptyList(),
+    val resource: MarkdownResource? = null,
+    val fenceBody: SourceRange? = null,
+    val language: String = "",
 )
 
-data class MarkdownSyntax(val source: DocumentSnapshot, val spans: List<SyntaxSpan>)
+data class MarkdownSyntax(
+    val source: DocumentSnapshot,
+    val spans: List<SyntaxSpan>,
+    val blocks: List<SourceRange> = emptyList(),
+)
 
 fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): MarkdownSyntax {
     val parser = MarkdownParser(GFMFlavourDescriptor(), cancellationToken = CancellationToken { checkCancelled() })
@@ -41,12 +49,27 @@ fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): Ma
             else -> null
         }
         if (kind != null && node.startOffset < node.endOffset) {
-            spans.add(SyntaxSpan(kind, SourceRange(node.startOffset, node.endOffset), node.markers(source.text)))
+            val range = SourceRange(node.startOffset, node.endOffset)
+            if (node.type == M.CODE_FENCE) {
+                val lang = node.children.firstOrNull { it.type == T.FENCE_LANG }?.let {
+                    source.text.substring(it.startOffset, it.endOffset).trim().substringBefore(' ')
+                }.orEmpty()
+                val end = node.children.firstOrNull { it.type == T.CODE_FENCE_END }?.startOffset ?: range.endExclusive
+                val start = source.text.indexOf('\n', range.start).let { if (it in range.start until end) it + 1 else end }
+                val body = SourceRange(start, end)
+                spans.add(SyntaxSpan(kind, range, fenceBody = body, language = lang))
+                highlightCode(source.text, body, lang, spans, checkCancelled)
+            } else {
+                val resource = if (kind == SyntaxKind.LINK) node.resource(source.text) else null
+                spans.add(SyntaxSpan(kind, range, node.markers(source.text), resource))
+            }
         }
         // 代码中的星号和链接只作为字面内容。
         if (kind != SyntaxKind.CODE && node.type != M.IMAGE) pending.addAll(node.children.asReversed())
     }
-    return MarkdownSyntax(source, spans)
+    val blocks = root.children.filter { it.type != T.EOL && it.endOffset > it.startOffset }
+        .map { SourceRange(it.startOffset, it.endOffset) }
+    return MarkdownSyntax(source, spans, blocks)
 }
 
 // 仅为已配对且仍有可见正文的语法生成折叠范围。绝不跨行折叠。

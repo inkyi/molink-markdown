@@ -82,7 +82,9 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
         if (markdown != interruptedDraft) publish(notify)
     }
 
+    internal var mountGeneration = 0L
     internal fun detach(notify: (DocumentSnapshot) -> Unit) {
+        mountGeneration++
         if (composition != null || markdown == composingDraft) {
             interruptedDraft = markdown
         } else if (markdown != interruptedDraft) {
@@ -131,16 +133,7 @@ internal fun TextFieldBuffer.highlight(
         val start = folds?.offset(range.start) ?: range.start
         val end = folds?.offset(range.endExclusive) ?: range.endExclusive
         if (start >= end) continue
-        val style = when (kind) {
-            SyntaxKind.TITLE -> SpanStyle(colors.accent, 1.55.em, fontWeight = FontWeight.Bold)
-            SyntaxKind.HEADING -> SpanStyle(colors.accent, 1.2.em, fontWeight = FontWeight.Bold)
-            SyntaxKind.BOLD -> SpanStyle(fontWeight = FontWeight.Bold)
-            SyntaxKind.ITALIC -> SpanStyle(fontStyle = FontStyle.Italic)
-            SyntaxKind.STRIKE -> SpanStyle(textDecoration = TextDecoration.LineThrough)
-            SyntaxKind.LINK -> SpanStyle(colors.accent, textDecoration = TextDecoration.Underline)
-            SyntaxKind.CODE -> SpanStyle(colors.code, fontFamily = FontFamily.Monospace, background = colors.codeBackground)
-            SyntaxKind.QUOTE -> SpanStyle(colors.muted)
-        }
+        val style = kind.style(colors)
         addStyle(style, start, end)
     }
 }
@@ -213,4 +206,19 @@ fun MarkdownEditor(
             }
         }
     }
+}
+
+internal fun SyntaxKind.style(colors: MarkdownColors): SpanStyle = when (this) {
+    SyntaxKind.TITLE -> SpanStyle(colors.accent, 1.55.em, fontWeight = FontWeight.Bold)
+    SyntaxKind.HEADING -> SpanStyle(colors.accent, 1.2.em, fontWeight = FontWeight.Bold)
+    SyntaxKind.BOLD -> SpanStyle(fontWeight = FontWeight.Bold)
+    SyntaxKind.ITALIC -> SpanStyle(fontStyle = FontStyle.Italic)
+    SyntaxKind.STRIKE -> SpanStyle(textDecoration = TextDecoration.LineThrough)
+    SyntaxKind.LINK -> SpanStyle(colors.accent, textDecoration = TextDecoration.Underline)
+    SyntaxKind.CODE -> SpanStyle(colors.text, fontFamily = FontFamily.Monospace, background = colors.codeBackground)
+    SyntaxKind.QUOTE -> SpanStyle(colors.muted)
+    SyntaxKind.KEYWORD -> SpanStyle(colors.accent, fontWeight = FontWeight.Bold)
+    SyntaxKind.STRING -> SpanStyle(colors.code)
+    SyntaxKind.NUMBER -> SpanStyle(colors.text, fontWeight = FontWeight.Bold)
+    SyntaxKind.COMMENT -> SpanStyle(colors.muted, fontStyle = FontStyle.Italic)
 }

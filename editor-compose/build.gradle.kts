@@ -31,6 +31,9 @@ kotlin {
             api(libs.compose.foundation)
             implementation(libs.kotlinx.coroutines.core)
         }
-        commonTest.dependencies { implementation(libs.kotlin.test) }
+        commonTest.dependencies {
+            impleimplementationmentation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+        }
     }
 }
