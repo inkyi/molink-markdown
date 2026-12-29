@@ -55,6 +55,8 @@ MarkdownEditor(state = state, mode = MarkdownEditorMode.LIVE_PREVIEW, onMarkdown
 
 ## 工具栏与快捷键
 
+主工具栏的 22 个按钮使用矢量图标，鼠标悬停或键盘聚焦约 500 毫秒显示说明。默认中文，英文和自定义翻译见 [工具栏文案](docs/06-公共API设计.md#主工具栏文案)。
+
 把 `MarkdownToolbar(state)` 放在同一状态的 `MarkdownEditor` 上方即可。工具栏支持横向滚动，提供撤销、重做、H1～H3、行内格式、链接、引用、三种列表及缩进。只读视图建议同时传入 readOnly。工具栏按钮与键盘复用 state.execute，选中文本可直接应用格式，未选中时可在成对标记之间继续输入。
 
 | 按键 | 操作 |

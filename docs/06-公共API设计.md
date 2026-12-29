@@ -27,3 +27,20 @@ flush 和 applyExternalUpdate 尚未交付。外部更新必须区分同文回�
 MarkdownViewer 独立接受正文、布局、颜色与可选资源宿主。MarkdownEditor 的 READING 和 SPLIT 使用相同阅读组件。资源导入、加载和打开见 [资源接口](07-插件与扩展机制.md)。
 
 state.search.open(replace = true) 打开替换面板。query、replacement、matchCase 控制字面量非重叠匹配，next(backward)、replaceCurrent()、replaceAll()、close() 提供导航与替换。未选中匹配时显示 0/总数。仅前 1000 项绘制背景，全部结果仍可定位和替换。全部替换按原文一次生成新文本，不会递归替换新增内容。搜索范围包含 Markdown 标记和链接地址，查找期间显示源码。阅读视图通过 Sample 的查找按钮进入只读源码搜索。
+
+## 主工具栏文案
+
+MarkdownToolbar 保持原有调用方式。图标与动作独立于语言，说明和无障碍名称共用同一份翻译。默认显示中文。宿主可在 Compose 树中提供英文映射。
+
+```kotlin
+import androidx.compose.runtime.CompositionLocalProvider
+import com.inkyi.markdown.compose.LocalMarkdownToolbarLabels
+import com.inkyi.markdown.compose.MarkdownToolbar
+
+// 在已有的可组合函数中使用编辑器状态
+CompositionLocalProvider(LocalMarkdownToolbarLabels provides { key -> key.english }) {
+    MarkdownToolbar(state)
+}
+```
+
+其他语言可以按 MarkdownToolbarText 枚举键从宿主词条表查值，缺少翻译时返回 key.chinese 或 key.english。该映射覆盖主工具栏的 22 条操作说明和 5 条剪贴板状态。示例顶栏、表格编辑面板、查找框及代码块内的独立按钮仍由各自组件管理。
