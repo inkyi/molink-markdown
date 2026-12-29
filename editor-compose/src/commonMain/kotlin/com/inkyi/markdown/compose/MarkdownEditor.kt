@@ -31,6 +31,9 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
     val selection: TextRange get() = inputState.selection
     val composition: TextRange? get() = inputState.composition
     val markdown: String get() = inputState.text.toString()
+    val largeDocument: Boolean get() = inputState.text.length > 262144
+    var limitedHighlighting by mutableStateOf(false)
+        internal set
 
     internal var focusEditor: () -> Unit = {}
     private val session = Any()
@@ -125,8 +128,8 @@ internal fun TextFieldBuffer.highlight(
     composition: TextRange? = null,
     showCaret: Boolean = true,
 ) {
-    val spans = syntax.unchangedSpans(asCharSequence())
-    val folds = if (mode == MarkdownEditorMode.LIVE_PREVIEW) {
+    val spans = syntax.editorSpans(asCharSequence(), selection.end)
+    val folds = if (mode == MarkdownEditorMode.LIVE_PREVIEW && syntax.spans.size <= DENSE_SPAN_LIMIT) {
         FoldMap(spans, selection.takeUnless { !showCaret && it.collapsed }, composition)
     } else null
     folds?.hidden?.asReversed()?.forEach { delete(it.start, it.endExclusive) }
@@ -164,8 +167,11 @@ fun MarkdownEditor(
         }
         val source = state.snapshot
         val preview = mode == MarkdownEditorMode.READING || mode == MarkdownEditorMode.SPLIT
-        val parsed = rememberSyntax(source, syntaxHighlighting || preview)
-        val current = parsed.takeIf { syntaxHighlighting }
+        val styleEditor = syntaxHighlighting && !state.largeDocument
+        val parsed = rememberSyntax(source, styleEditor || preview)
+        val current = parsed.takeIf { styleEditor }
+        val searching = state.search.visible
+        SideEffect { state.limitedHighlighting = (current?.spans?.size ?: 0) > DENSE_SPAN_LIMIT }
         val editor: @Composable () -> Unit = {
             BasicTextField(
                 state = state.inputState,
@@ -177,9 +183,8 @@ fun MarkdownEditor(
                 inputTransformation = remember(state) { state.listInput() },
                 textStyle = TextStyle(color = colors.text, fontSize = 17.sp, lineHeight = 29.sp),
                 cursorBrush = SolidColor(colors.accent),
-                outputTransformation = remember(current, colors, mode, locked) {
+                outputTransformation = if (current == null && !searching) null else remember(current, colors, mode, locked, searching) {
                     OutputTransformation {
-                        val searching = state.search.visible
                         val display = if (searching) MarkdownEditorMode.SOURCE else mode
                         if (current != null) highlight(current, colors, display, state.composition, focused && !locked)
                         if (searching && state.composition == null) {

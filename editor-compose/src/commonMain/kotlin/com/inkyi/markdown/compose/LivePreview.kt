@@ -64,3 +64,18 @@ internal class FoldMap(
         return minOf(source, hidden.getOrNull(low)?.start ?: source) - removed[low]
     }
 }
+
+// Compose 为每次 addStyle 和 delete 跟踪变更。密集文档不能把数万个范围逐个放进入口缓冲区。
+internal const val DENSE_SPAN_LIMIT = 1024
+private const val WINDOW = 160
+
+internal fun MarkdownSyntax.editorSpans(text: CharSequence, caret: Int): List<SyntaxSpan> {
+    if (spans.size <= DENSE_SPAN_LIMIT) return unchangedSpans(text)
+    // 仅定位光标附近的样式，正文和阅读视图保留完整内容。
+    val hit = spans.binarySearchBy(caret) { it.range.start }
+    val center = if (hit < 0) -hit - 1 else hit
+    val first = (center - WINDOW / 2).coerceIn(0, spans.size - WINDOW)
+    val part = spans.subList(first, first + WINDOW)
+    if (text.length != source.text.length) return emptyList()
+    return if (text.contentEquals(source.text)) part else emptyList()
+}

@@ -36,3 +36,18 @@ class LivePreviewTest {
         assertEquals(listOf("**", "**", "`", "`"), spans.flatMap { it.markers }.map { current.substring(it.start, it.endExclusive) })
     }
 }
+
+class DensePreviewTest {
+    @Test
+    fun windowFollowsCaretAndNeverAppliesStaleStyles() {
+        val text = "**中文**\n\n".repeat(DENSE_SPAN_LIMIT + 10)
+        val syntax = parseMarkdown(DocumentSnapshot("dense", 0, text))
+        val first = syntax.editorSpans(text, 0)
+        val last = syntax.editorSpans(text, text.length)
+        assertTrue(first.size <= 160)
+        assertEquals(syntax.spans.first(), first.first())
+        assertEquals(syntax.spans.last(), last.last())
+        assertTrue(syntax.editorSpans(text + "字", 0).isEmpty())
+        assertTrue(syntax.editorSpans("X" + text.drop(1), 0).isEmpty())
+    }
+}

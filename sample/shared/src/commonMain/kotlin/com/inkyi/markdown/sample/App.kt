@@ -114,7 +114,12 @@ fun App() {
                 )
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 9.dp)) {
-                Text(message, Modifier.weight(1f), maxLines = 1, color = ink.muted, fontSize = 12.sp)
+                val status = when {
+                    !reading && state.largeDocument -> "大文档 · 源码编辑"
+                    !reading && state.limitedHighlighting -> "大文档 · 光标附近高亮"
+                    else -> message
+                }
+                Text(status, Modifier.weight(1f), maxLines = 1, color = ink.muted, fontSize = 12.sp)
                 Text("${state.markdown.count { it == '\n' } + 1} 行   ·   ${modes[mode]}", color = ink.muted, fontSize = 12.sp)
             }
         }
