@@ -31,12 +31,12 @@ RELEASE_TAG=v0.1.0-rc.1 python3 scripts/check-publications.py
 
 将示例标签替换为目标版本。核对脚本检查坐标、版本、内部依赖、POM、平台二进制、Gradle 元数据、源码包和文档包。文档包提供双语 README、许可证、公共 API 和扩展指南。独立宿主应输出 `HOST_OK`。最后一条命令仅预演任务图。
 
-工作流进入默认分支后，可在 Actions → Maven Central → Run workflow 手动运行跨平台测试、示例构建和本地发布检查。手动运行不会读取发布密钥或上传。日常构建无需设置 `centralRelease`，不要将这个开关写入全局配置。
+工作流进入默认分支后，可在 Actions → Maven Central → Run workflow 手动运行跨平台测试、示例构建和本地发布检查。留空 `deployment_id` 时不会读取发布密钥或上传。在 main 分支手动输入已有部署 UUID 时，仅使用 Central 令牌查询状态，跳过构建、签名和上传。日常构建无需设置 `centralRelease`，不要将这个开关写入全局配置。
 
 ## 上传与确认
 
 1. 只为已审核的提交创建 GitHub Release。标签必须为 `v` 加完整版本号，例如 `v0.1.0-rc.1`。候选版本可标记为 Pre-release。仅推送标签不会触发上传。
-2. 发布 GitHub Release 后，工作流先运行检查，再向签名上传步骤注入五项密钥，通过 `-PcentralRelease=true publishToMavenCentral` 上传并等待 Central 验证。不要同时从本地重复上传。
+2. 发布 GitHub Release 后，工作流先运行检查，再向签名上传步骤注入五项密钥，通过 `-PcentralRelease=true publishToMavenCentral` 上传。人工发布模式下插件会跳过校验等待，独立的 validate 作业使用部署 ID 轮询 Central，等待校验通过。不要同时从本地重复上传。
 3. 在 [Central 部署列表](https://central.sonatype.com/publishing/deployments) 核对版本、15 套坐标和文件。状态达到 `VALIDATED` 后人工点击 **Publish**。如工作流超时，先查看已有部署再决定是否重试。正式发布后的版本无法覆盖。
 4. 待 Central 可解析后，在只配置 `google()` 和 `mavenCentral()` 的独立工程验证依赖，去掉双语 README 中尚未发布的提示，并保留本地开发说明。
 

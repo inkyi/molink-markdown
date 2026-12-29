@@ -4,6 +4,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      deployment_id:
+        description: 'Optional Central deployment UUID to check instead of building'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -14,6 +19,9 @@ concurrency:
 
 jobs:
   publish:
+    if: github.event_name == 'release' || inputs.deployment_id == ''
+    outputs:
+      deployment_id: ${{ steps.upload.outputs.deployment_id }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -49,6 +57,7 @@ jobs:
           python3 scripts/check-publications.py
           ./gradlew -p examples/host run --args=--check
       - name: Sign and upload for manual approval in Central Portal
+        id: upload
         if: github.event_name == 'release'
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
@@ -64,4 +73,27 @@ jobs:
               exit 1
             fi
           done
-          ./gradlew --no-daemon --no-configuration-cache -PcentralRelease=true publishToMavenCentral
+          set -o pipefail
+          ./gradlew --no-daemon --no-configuration-cache -PcentralRelease=true publishToMavenCentral --console=plain | tee "$RUNNER_TEMP/central.log"
+          id=$(sed -nE 's/.*Uploaded bundle to Central Portal as USER_MANAGED, deployment id: ([0-9a-fA-F-]{36}).*/\1/p' "$RUNNER_TEMP/central.log")
+          [[ "$id" =~ ^[0-9a-fA-F-]{36}$ ]] || { echo "::error::Check the upload log for the deployment ID"; exit 1; }
+          echo "deployment_id=$id" >> "$GITHUB_OUTPUT"
+
+  validate:
+    needs: publish
+    if: >-
+      always() && !cancelled() &&
+      ((github.event_name == 'release' && needs.publish.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && inputs.deployment_id != '' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Wait for Maven Central validation
+        env:
+          DEPLOYMENT_ID: ${{ needs.publish.outputs.deployment_id || inputs.deployment_id }}
+          CENTRAL_USER: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: python3 scripts/check-central.py
