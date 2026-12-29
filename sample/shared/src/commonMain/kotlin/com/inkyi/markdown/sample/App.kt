@@ -59,6 +59,10 @@ fun App() {
                 }
                 TextButton(onClick = { dark = !dark }) { Text(if (dark) "浅色" else "深色", color = ink.accent) }
             }
+            Box(Modifier.fillMaxWidth().background(paper), contentAlignment = Alignment.Center) {
+                MarkdownToolbar(state, Modifier.widthIn(max = 820.dp).fillMaxWidth().padding(horizontal = 12.dp), ink)
+            }
+            HorizontalDivider(color = ink.muted.copy(alpha = 0.18f))
             Box(Modifier.fillMaxWidth().weight(1f).background(paper), contentAlignment = Alignment.TopCenter) {
                 MarkdownEditor(
                     state, Modifier.widthIn(max = 820.dp).fillMaxSize().padding(20.dp),

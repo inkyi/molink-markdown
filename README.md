@@ -52,3 +52,19 @@ MarkdownEditor(state = state, mode = MarkdownEditorMode.LIVE_PREVIEW, onMarkdown
 - [Molink集成方案](docs/10-Molink集成方案.md)
 - [开发计划与进度](docs/11-开发计划与进度.md)
 - [技术预研记录](docs/12-技术预研记录.md)
+
+## 工具栏与快捷键
+
+把 `MarkdownToolbar(state)` 放在同一状态的 `MarkdownEditor` 上方即可。工具栏支持横向滚动，提供撤销、重做、H1～H3、行内格式、链接、引用、三种列表及缩进。只读视图建议同时传入 readOnly。工具栏按钮与键盘复用 state.execute，选中文本可直接应用格式，未选中时可在成对标记之间继续输入。
+
+| 按键 | 操作 |
+|---|---|
+| Ctrl / ⌘ + B、I、E、K | 加粗、斜体、行内代码、插入链接并选中 URL |
+| Ctrl / ⌘ + Shift + X、. | 删除线、引用 |
+| Ctrl / ⌘ + Shift + 7、8、9 | 有序、无序、任务列表 |
+| Ctrl / ⌘ + Alt + 1～6 | 一级到六级标题 |
+| Tab、Shift + Tab | 增加、减少缩进 |
+| Ctrl / ⌘ + Z、Shift + Z、Y | 撤销、重做、重做 |
+| Enter | 续行，空列表项退出 |
+
+快捷键仅在编辑区获得焦点时生效。系统或浏览器可能优先处理快捷键。任务续行会重置勾选，代码围栏内不自动追加列表标记。

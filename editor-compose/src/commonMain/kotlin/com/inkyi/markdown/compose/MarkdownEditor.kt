@@ -3,7 +3,10 @@ package com.inkyi.markdown.compose
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.*
@@ -27,6 +30,7 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
     val composition: TextRange? get() = inputState.composition
     val markdown: String get() = inputState.text.toString()
 
+    internal var focusEditor: () -> Unit = {}
     private val session = Any()
     internal var readOnly by mutableStateOf(false)
     val canEdit: Boolean get() = !readOnly && composition == null
@@ -153,6 +157,7 @@ fun MarkdownEditor(
 ) {
     key(state) {
         SideEffect { state.readOnly = readOnly }
+        val requester = remember { FocusRequester() }
         var focused by remember { mutableStateOf(false) }
         val notify by rememberUpdatedState(onMarkdownChange)
         LaunchedEffect(state) {
@@ -184,7 +189,10 @@ fun MarkdownEditor(
         val current = syntax.takeIf { syntaxHighlighting }
         BasicTextField(
             state = state.inputState,
-            modifier = modifier.onFocusChanged { focused = it.isFocused },
+            modifier = modifier
+                .focusRequester(requester)
+                .onFocusChanged { focused = it.isFocused }
+                .onPreviewKeyEvent { !readOnly && state.handleShortcut(it) },
             readOnly = readOnly,
             inputTransformation = remember(state) { state.listInput() },
             textStyle = TextStyle(color = colors.text, fontSize = 17.sp, lineHeight = 29.sp),
@@ -198,7 +206,11 @@ fun MarkdownEditor(
             },
         )
         DisposableEffect(state) {
-            onDispose { state.detach(notify) }
+            state.focusEditor = { requester.requestFocus() }
+            onDispose {
+                state.focusEditor = {}
+                state.detach(notify)
+            }
         }
     }
 }
