@@ -149,7 +149,7 @@ internal fun TextFieldBuffer.highlight(
         return pos + IMAGE_SPACE.length * slots.count { it.offset < pos || !ending && it.offset == pos }
     }
     for ((kind, range) in spans) {
-        if (composition != null && range.start < composition.max && range.endExclusive > composition.min) continue
+        if (kind != SyntaxKind.CODE && composition != null && range.start < composition.max && range.endExclusive > composition.min) continue
         val start = displayOffset(range.start, false)
         val end = displayOffset(range.endExclusive, true)
         if (start >= end) continue

@@ -14,6 +14,17 @@ class LivePreviewTest {
         assertTrue(slots.all { it.offset == raw.indexOf('\n') - 2 })
     }
 
+    @Test fun fenceKeepsStyleBetweenKeystrokes() {
+        val before = "前\n\n```kotlin\nval x = 1\nprintln(x)\n```\n\n后"
+        val syntax = parseMarkdown(DocumentSnapshot("code", 0, before))
+        var current = before
+        for (ch in "English") {
+            current = current.replace("println(", "println($ch")
+            val spans = syntax.editorSpans(current, current.indexOf(')'))
+            assertEquals(parseMarkdown(syntax.source.edit(current)).spans, spans)
+        }
+    }
+
     private val text = "前 **中文🌿** 和 `代码` 后"
     private val syntax = parseMarkdown(DocumentSnapshot("A", 0, text))
 

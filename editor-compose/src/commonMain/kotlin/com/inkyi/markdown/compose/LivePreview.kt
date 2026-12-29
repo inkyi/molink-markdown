@@ -4,6 +4,7 @@ import androidx.compose.ui.text.TextRange
 import com.inkyi.markdown.core.SourceRange
 import com.inkyi.markdown.parser.MarkdownSyntax
 import com.inkyi.markdown.parser.SyntaxSpan
+import com.inkyi.markdown.parser.updateBlock
 
 enum class MarkdownEditorMode { SOURCE, LIVE_PREVIEW, READING, SPLIT }
 
@@ -70,6 +71,10 @@ internal const val DENSE_SPAN_LIMIT = 1024
 private const val WINDOW = 160
 
 internal fun MarkdownSyntax.editorSpans(text: CharSequence, caret: Int): List<SyntaxSpan> {
+    if (spans.any { it.fenceBody != null } && !text.contentEquals(source.text)) {
+        val updated = updateBlock(source.edit(text.toString()), fencesOnly = true)
+        if (updated != null) return updated.editorSpans(updated.source.text, caret)
+    }
     if (spans.size <= DENSE_SPAN_LIMIT) return unchangedSpans(text)
     // 仅定位光标附近的样式，正文和阅读视图保留完整内容。
     val hit = spans.binarySearchBy(caret) { it.range.start }

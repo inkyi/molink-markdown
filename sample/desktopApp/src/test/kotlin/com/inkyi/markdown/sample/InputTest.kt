@@ -15,6 +15,37 @@ class InputTest {
     }
 
     @Test
+    fun codeIsMonospacedOnEveryFrame() {
+        val source = "```kotlin\nval name = \"\"\n```"
+        val state = MarkdownEditorState("code", source)
+        val scene = ImageComposeScene(650, 350) {
+            MarkdownEditor(state, mode = MarkdownEditorMode.LIVE_PREVIEW)
+        }
+        try {
+            repeat(8) { scene.render().close(); Thread.sleep(25) }
+            val field = scene.semanticsOwners.first().rootSemanticsNode.editor()!!
+            val at = source.lastIndexOf('"')
+            assertTrue(field.config[SemanticsActions.SetSelection].action!!(at, at, true))
+            for (ch in "fastEnglish") {
+                assertTrue(field.config[SemanticsActions.InsertTextAtCursor].action!!(AnnotatedString(ch.toString())))
+                scene.render().close()
+                val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                assertTrue(field.config[SemanticsActions.GetTextLayoutResult].action!!(layout))
+                val rendered = layout.single().layoutInput.text
+                assertEquals(state.markdown, rendered.text)
+                assertTrue(rendered.spanStyles.any {
+                    it.start == 0 && it.end == rendered.length &&
+                        it.item.fontFamily == androidx.compose.ui.text.font.FontFamily.Monospace &&
+                        it.item.background == MarkdownColors().codeBackground
+                })
+            }
+            assertTrue(state.markdown.contains("fastEnglish"))
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
     fun onlySendNewMarkdownFromEditableField() {
         val state = MarkdownEditorState("A", "初稿")
         val changes = mutableListOf<String>()

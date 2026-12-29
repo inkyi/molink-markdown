@@ -37,8 +37,11 @@ internal fun rememberSyntax(source: DocumentSnapshot, enabled: Boolean): Markdow
             return@LaunchedEffect
         }
         delay(if (source.text.length > 65536) 200 else 45)
+        val previous = syntax
         syntax = try {
-            withContext(Dispatchers.Default) { parseMarkdown(source) { ensureActive() } }
+            withContext(Dispatchers.Default) {
+                previous?.updateBlock(source) { ensureActive() } ?: parseMarkdown(source) { ensureActive() }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
