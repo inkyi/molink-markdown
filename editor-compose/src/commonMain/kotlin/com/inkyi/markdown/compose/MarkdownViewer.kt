@@ -158,7 +158,7 @@ internal fun ReadingPane(
                     if (host != null) {
                         for (part in parts) {
                             val ref = part.resource ?: continue
-                            if (ref.image) key(host, ref) { ResourceImage(ref, host) }
+                            if (ref.image) key(host, ref) { ResourceImage(ref, host, part.widthPercent) }
                         }
                     }
                 }
@@ -168,7 +168,7 @@ internal fun ReadingPane(
 }
 
 @Composable
-internal fun ResourceImage(ref: MarkdownResource, host: MarkdownResourceHost) {
+internal fun ResourceImage(ref: MarkdownResource, host: MarkdownResourceHost, percent: Int?) {
     val bitmap by produceState<ImageBitmap?>(null, ref, host) {
         value = try {
             host.loadImage(ref)
@@ -179,6 +179,10 @@ internal fun ResourceImage(ref: MarkdownResource, host: MarkdownResourceHost) {
         }
     }
     bitmap?.let {
-        Image(it, ref.label, Modifier.heightIn(max = 320.dp).fillMaxWidth().clickable { host.open(ref) })
+        val width = (percent ?: 100) / 100f
+        Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            Image(it, ref.label, Modifier.heightIn(max = (320 * width).dp).fillMaxWidth(width)
+                .clickable { host.open(ref) })
+        }
     }
 }

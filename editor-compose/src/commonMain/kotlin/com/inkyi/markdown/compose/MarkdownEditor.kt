@@ -143,10 +143,10 @@ internal fun TextFieldBuffer.highlight(
         FoldMap(spans, selection.takeUnless { !showCaret && it.collapsed }, composition)
     } else null
     folds?.hidden?.asReversed()?.forEach { delete(it.start, it.endExclusive) }
-    for (slot in slots.asReversed()) insert(slot.offset, IMAGE_SPACE)
+    for (slot in slots.asReversed()) insert(slot.offset, slot.space)
     fun displayOffset(value: Int, ending: Boolean): Int {
         val pos = folds?.offset(value) ?: value
-        return pos + IMAGE_SPACE.length * slots.count { it.offset < pos || !ending && it.offset == pos }
+        return pos + slots.sumOf { if (it.offset < pos || !ending && it.offset == pos) it.space.length else 0 }
     }
     for ((kind, range) in spans) {
         if (kind != SyntaxKind.CODE && composition != null && range.start < composition.max && range.endExclusive > composition.min) continue
@@ -254,6 +254,9 @@ fun MarkdownEditor(
                     Suggestions(state, colors, state.completionProvider)
                 }
             }
+            if (!locked && !searching && state.composition == null && parsed != null && parsed.source == source &&
+                parsed.imageAt(state.selection.min, state.selection.max) != null
+            ) ImageSizes(state, parsed, colors)
             if (state.outlineVisible) Outline(state, parsed?.takeIf { it.source == source }, colors)
             if (state.search.visible) SearchBar(state.search, colors, locked)
             val pane = Modifier.weight(1f).fillMaxWidth()

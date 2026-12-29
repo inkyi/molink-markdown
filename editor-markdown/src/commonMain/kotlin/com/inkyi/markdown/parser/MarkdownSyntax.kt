@@ -19,6 +19,7 @@ data class SyntaxSpan(
     val resource: MarkdownResource? = null,
     val fenceBody: SourceRange? = null,
     val language: String = "",
+    val imageTitle: String? = null,
 )
 
 data class MarkdownHeading(val level: Int, val title: String, val offset: Int)
@@ -76,7 +77,14 @@ fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): Ma
                 highlightCode(source.text, body, lang, spans, checkCancelled)
             } else {
                 val resource = if (kind == SyntaxKind.LINK) node.resource(source.text) else null
-                spans.add(SyntaxSpan(kind, range, node.markers(source.text), resource))
+                val title = if (resource?.image == true) node.children.firstOrNull { it.type == M.INLINE_LINK }
+                    ?.children?.firstOrNull { it.type == M.LINK_DESTINATION || it.type == M.AUTOLINK }?.let {
+                        source.text.substring(it.endOffset, node.endOffset - 1).trim().takeIf { part ->
+                            part.length >= 2 && part.first() in "\"'("
+                        }
+                    }
+                    else null
+                spans.add(SyntaxSpan(kind, range, node.markers(source.text), resource, imageTitle = title))
             }
         }
         // 代码中的星号和链接只作为字面内容。
