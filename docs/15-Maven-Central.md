@@ -28,7 +28,7 @@
 
 ```sh
 ./gradlew -Dmaven.repo.local="$PWD/build/maven-local" publishToMavenLocal
-RELEASE_TAG=v0.1.0-rc.3 python3 scripts/check-publications.py
+RELEASE_TAG=v0.1.0-rc.4 python3 scripts/check-publications.py
 ./gradlew -p scripts/publication-test test --tests '*FileStoreTest'
 python3 scripts/test-check-central.py
 GITHUB_EVENT_NAME=release ./gradlew -PcentralRelease=true publishToMavenCentral --dry-run --no-configuration-cache

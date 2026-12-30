@@ -1,6 +1,6 @@
 # Molink Markdown
 
-[![Maven Central](https://img.shields.io/maven-central/v/com.inkyi.markdown/editor-compose)](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.3)
+[![Maven Central](https://img.shields.io/maven-central/v/com.inkyi.markdown/editor-compose)](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.4)
 [![License](https://img.shields.io/github/license/inkyi/molink-markdown)](LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF)](gradle/libs.versions.toml)
 [![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-1.13.0-4285F4)](gradle/libs.versions.toml)
@@ -22,13 +22,13 @@ The editor renders directly in Compose without a WebView, JCEF, or an iframe. Yo
 
 ## Installation
 
-Release candidate [0.1.0-rc.3](https://github.com/inkyi/molink-markdown/releases/tag/v0.1.0-rc.3) is available on [Maven Central](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.3). In a Compose Multiplatform project, enable `google()` and `mavenCentral()` in `settings.gradle.kts`, then add the dependency to your shared module’s `build.gradle.kts`.
+Release candidate [0.1.0-rc.4](https://github.com/inkyi/molink-markdown/releases/tag/v0.1.0-rc.4) · [Maven Central](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.4). In a Compose Multiplatform project, enable `google()` and `mavenCentral()` in `settings.gradle.kts`, then add the dependency to your shared module’s `build.gradle.kts`.
 
 ```kotlin
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("com.inkyi.markdown:editor-compose:0.1.0-rc.3")
+            implementation("com.inkyi.markdown:editor-compose:0.1.0-rc.4")
         }
     }
 }
@@ -113,15 +113,15 @@ The sample runs in memory by default. Click **★** or type `/star` at the start
 
 [File mode](sample/desktopApp/src/main/kotlin/com/inkyi/markdown/sample/FileStore.kt) saves after 800 ms of inactivity or when you click Save. If the file changes externally, the window stays open with your draft intact. Use the default mode to try in-memory images and attachments.
 
-### Custom toolbar (unreleased)
+### Custom toolbar
 
 Switch to English, open **Task ▾** next to the outline button, choose **Quote**, then click the list icon with a plus sign to insert `> ` at the start of the selection. Select lowercase text to reveal **Aa**, click it to convert the selection to uppercase, then try Undo. Scroll the toolbar horizontally on narrow screens.
 
 [SampleToolbar.kt](sample/shared/src/commonMain/kotlin/com/inkyi/markdown/sample/SampleToolbar.kt) shows a custom icon, a menu with a selected item and a conditional Compose control. See the [toolbar guide](docs/07-插件与扩展机制.md#自定义工具栏) for group positions and asynchronous actions.
 
-### Insert an image or attachment (unreleased)
+### Insert an image or attachment
 
-Run `./gradlew :sample:desktopApp:run` from this checkout. The toolbar menu is not included in `0.1.0-rc.3`.
+Run `./gradlew :sample:desktopApp:run` from this checkout.
 
 1. Select **EN**, switch to **Source**, and place the cursor on a blank line.
 2. Click the circled plus → **Insert image**. On a new line, choose **Insert attachment**.

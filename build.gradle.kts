@@ -21,7 +21,7 @@ if (localMarkdownVersion != null) {
 
 allprojects {
     group = "com.inkyi.markdown"
-    version = localMarkdownVersion ?: "0.1.0-rc.3"
+    version = localMarkdownVersion ?: "0.1.0-rc.4"
 }
 
 val libraryDescriptions = mapOf(
