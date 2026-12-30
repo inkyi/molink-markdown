@@ -12,9 +12,22 @@ interface MarkdownImageHost : MarkdownResourceHost {
     fun onImageImport(result: ImportResult)
 }
 
+private const val MAX_IMAGE_PIXELS = 16_000_000L
 internal const val MAX_IMAGE_BYTES = 16 * 1024 * 1024
 internal fun checkImageSize(width: Int, height: Int) {
-    require(width > 0 && height > 0 && width.toLong() * height <= 16000000L)
+    require(width > 0 && height > 0 && width.toLong() * height <= MAX_IMAGE_PIXELS)
+}
+
+/** 逐张解码前扣减预算，避免批量导入同时持有多份大位图。 */
+internal class ImagePixelBudget {
+    private var remaining = MAX_IMAGE_PIXELS
+
+    fun reserve(width: Int, height: Int) {
+        checkImageSize(width, height)
+        val pixels = width.toLong() * height
+        require(pixels <= remaining)
+        remaining -= pixels
+    }
 }
 
 internal typealias ReceiveImages = (suspend () -> List<ImageBitmap>) -> Unit

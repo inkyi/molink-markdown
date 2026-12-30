@@ -41,7 +41,7 @@ internal suspend fun MarkdownEditorState.transfer(
         return ClipStatus.FAILED
     }
     currentCoroutineContext().ensureActive()
-    if (generation != mountGeneration || !canEdit || editingTable || search.visible) return ClipStatus.STALE
+    if (generation != mountGeneration || !canEdit || search.visible) return ClipStatus.STALE
     val edit = base.replace(range.start, range.end, replacement)
     if (replacement.length == range.end - range.start &&
         base.text.regionMatches(range.start, replacement, 0, replacement.length)

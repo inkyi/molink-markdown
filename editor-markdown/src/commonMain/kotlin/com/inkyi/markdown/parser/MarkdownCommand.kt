@@ -7,11 +7,11 @@ enum class MarkdownCommand {
     H1, H2, H3, H4, H5, H6, QUOTE, BULLET, NUMBER, TASK, INDENT, OUTDENT,
 }
 
-fun EditContext.format(command: MarkdownCommand): EditTransaction? = when (command) {
-    MarkdownCommand.BOLD -> wrap("**")
-    MarkdownCommand.ITALIC -> wrap("*")
-    MarkdownCommand.STRIKE -> wrap("~~")
-    MarkdownCommand.CODE -> wrap("`")
+fun EditContext.format(command: MarkdownCommand, syntax: MarkdownSyntax? = null): EditTransaction? = when (command) {
+    MarkdownCommand.BOLD -> wrap("**", syntax)
+    MarkdownCommand.ITALIC -> wrap("*", syntax)
+    MarkdownCommand.STRIKE -> wrap("~~", syntax)
+    MarkdownCommand.CODE -> wrap("`", syntax)
     MarkdownCommand.LINK -> {
         val label = text.substring(selection.start, selection.end)
         val url = selection.start + label.length + 3
@@ -20,7 +20,7 @@ fun EditContext.format(command: MarkdownCommand): EditTransaction? = when (comma
     else -> formatLines(command)
 }
 
-private fun EditContext.wrap(requested: String): EditTransaction {
+private fun EditContext.wrap(requested: String, syntax: MarkdownSyntax?): EditTransaction? {
     val a = selection.start
     val b = selection.end
     val body = text.substring(a, b)
@@ -28,42 +28,54 @@ private fun EditContext.wrap(requested: String): EditTransaction {
     val marker = if (requested == "`" && '`' in body) {
         "`".repeat(1 + Regex("`+").findAll(body).maxOf { it.value.length })
     } else requested
-    val n = marker.length
+    val code = requested == "`"
+    val pad = code && (body.startsWith('`') || body.endsWith('`') ||
+        body.startsWith(' ') && body.endsWith(' ') && body.any { it != ' ' })
+    val left = marker + if (pad) " " else ""
+    val right = if (pad) " $marker" else marker
+    val n = left.length
     fun selected(start: Int, end: Int) =
         if (selection.anchor > selection.head) EditorSelection(end, start) else EditorSelection(start, end)
-    // 单星号不能把现有粗体的一半当作斜体标记。
-    fun paired(start: Int, end: Int): Boolean {
-        if (start < 0 || end > text.length || end - start < n * 2) return false
-        if (!text.startsWith(marker, start) || !text.startsWith(marker, end - n)) return false
-        if (start > 0 && text[start - 1] == '\\') return false
-        if (end - start == n * 2 && selection.collapsed) return true
-        if (marker == "*" && (text.getOrNull(start - 1) == '*' || text.getOrNull(end) == '*')) {
-            return start >= 2 && text[start - 2] == '*' && text.getOrNull(end + 1) == '*'
-        }
-        return marker != "*" || !text.startsWith("**", start)
-    }
-    // 选中多个独立节点时，不能只删掉首尾两个不相配的标记。
-    fun wholeNode(): Boolean {
-        if (!body.startsWith(requested) || !body.endsWith(requested)) return false
+
+    // 仅在存在候选标记时解析，避免普通加格式操作扫描全文。
+    val outside = a >= n && text.startsWith(left, a - n) && text.startsWith(right, b)
+    val across = b > a && a >= requested.length && text.startsWith(requested, a - requested.length) &&
+        text.startsWith(requested, b) && requested in body
+    val whole = body.startsWith(requested) && body.endsWith(requested)
+    if (outside || whole || across) {
         val kind = when (requested) {
             "**" -> SyntaxKind.BOLD
             "*" -> SyntaxKind.ITALIC
             "~~" -> SyntaxKind.STRIKE
             else -> SyntaxKind.CODE
         }
-        return parseMarkdown(document.copy(text = body)).spans.any {
-            it.kind == kind && it.range == SourceRange(0, body.length) && it.markers.size == 2 &&
-                it.markers.first().endExclusive == requested.length
+        // 空占位符尚未形成语法节点，保留再次点击取消的行为。
+        if (outside && selection.collapsed && text.getOrNull(a - n - 1) != '\\') {
+            return replace(a - n, b + n, "", selected(a - n, a - n))
+        }
+        val spans = (syntax?.takeIf { it.source == document } ?: parseMarkdown(document)).spans
+        fun node(start: Int, end: Int) = spans.firstOrNull {
+            it.kind == kind && it.range.start == start && it.range.endExclusive == end && it.markers.size == 2
+        }
+        if (outside && node(a - n, b + n)?.markers?.first()?.endExclusive == a - n + marker.length) {
+            return replace(a - n, b + n, body, selected(a - n, b - n))
+        }
+        // 两端分别紧贴独立节点的开、闭标记时，增删外层标记都会破坏原有格式。
+        if (across && spans.any {
+                it.kind == kind && it.markers.firstOrNull()?.endExclusive == a && it.range.endExclusive <= b
+            } && spans.any {
+                it.kind == kind && it.markers.lastOrNull()?.start == b && it.range.start >= a
+            }
+        ) return null
+        if (whole) node(a, b)?.let { span ->
+            val raw = text.substring(span.markers.first().endExclusive, span.markers.last().start)
+            val content = if (code && raw.startsWith(' ') && raw.endsWith(' ') && raw.any { it != ' ' }) {
+                raw.drop(1).dropLast(1)
+            } else raw
+            return replace(a, b, content, selected(a, a + content.length))
         }
     }
-    return when {
-        paired(a - n, b + n) -> replace(a - n, b + n, body, selected(a - n, b - n))
-        wholeNode() -> {
-            val width = requested.length
-            replace(a, b, body.substring(width, body.length - width), selected(a, b - 2 * width))
-        }
-        else -> replace(a, b, marker + body + marker, selected(a + n, b + n))
-    }
+    return replace(a, b, left + body + right, selected(a + n, b + n))
 }
 
 internal fun String.lineStart(at: Int) = if (at == 0) 0 else lastIndexOf('\n', at - 1) + 1

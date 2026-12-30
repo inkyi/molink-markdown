@@ -10,7 +10,7 @@ class CompletionTest {
         for (text in listOf("https://x", "mail@abc", "    /", "~~~\n/task", "` @abc", "正文 /")) {
             assertNull(base(text).completionQuery(), text)
         }
-        val ctx = base("中文\n/任")
+        val ctx = base("中文\n/tas")
         val choice = ctx.completionQuery()!!.commands().single()
         assertEquals("中文\n- [ ] ", ctx.complete(choice)!!.resolve(ctx))
         assertEquals("李", base("你好 @李").completionQuery()?.query)

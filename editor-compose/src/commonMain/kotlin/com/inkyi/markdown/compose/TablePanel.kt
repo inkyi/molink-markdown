@@ -158,12 +158,14 @@ internal fun TableView(table: MarkdownTable, colors: MarkdownColors) {
             Row {
                 for ((j, cell) in row.withIndex()) {
                     val mark = table.separators[j]
-                    BasicText(cell.replace("\\|", "|"), Modifier.cell(i, colors), style = cellStyle(i, colors).copy(textAlign = cellAlignment(mark)))
+                    BasicText(cell.tableDisplayText(), Modifier.cell(i, colors), style = cellStyle(i, colors).copy(textAlign = cellAlignment(mark)))
                 }
             }
         }
     }
 }
+
+internal fun String.tableDisplayText() = replace("\\|", "|")
 
 internal fun cellAlignment(mark: String) = when {
     !mark.endsWith(':') -> TextAlign.Start

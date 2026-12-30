@@ -14,16 +14,16 @@ fun interface MarkdownResourceImporter {
 
 fun EditContext.insertResources(items: List<MarkdownResource>): EditTransaction? {
     if (items.isEmpty()) return null
-    val content = items.joinToString("\n") { resource ->
-        val label = resource.label.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
-        (if (resource.image) "!" else "") + "[$label](<${resource.uri}>)"
-    }
     if (items.any { item ->
             item.uri.isBlank() || item.label.any { it == '\n' || it == '\r' } ||
                 item.uri.any { it <= ' ' || it in "<>\\" } ||
                 item.uri.substringBefore(':').lowercase() in listOf("javascript", "data", "blob", "file")
         }
     ) return null
+    val content = items.joinToString("\n") { resource ->
+        val label = resource.label.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+        (if (resource.image) "!" else "") + "[$label](<${resource.uri}>)"
+    }
     return replace(selection.start, selection.end, content)
 }
 

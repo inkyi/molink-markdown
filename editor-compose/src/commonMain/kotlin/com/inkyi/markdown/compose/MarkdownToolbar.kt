@@ -53,7 +53,7 @@ fun MarkdownToolbar(
     readOnly: Boolean = false,
 ) {
     val options = LocalMarkdownOptions.current
-    val editable = !readOnly && state.canEdit && state.tableBase == null
+    val editable = !readOnly && state.canEdit
     Row(
         modifier.horizontalScroll(rememberScrollState()).padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -87,7 +87,7 @@ fun MarkdownToolbar(
         }
         for (tool in options.extraTools) {
             Tool(tool.symbol, tool.description, colors, editable) {
-                if (state.canEdit && !state.editingTable) {
+                if (state.canEdit) {
                     tool.transaction(state.context())?.let(state::applyTransaction)
                     state.focusEditor()
                 }

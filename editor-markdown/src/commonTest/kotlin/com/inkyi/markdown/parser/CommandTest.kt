@@ -69,4 +69,32 @@ class CommandTest {
             assertTrue(enter("$prefix\n$fence\n- 正文").endsWith("\n- "))
         }
     }
+
+    @Test fun separateNodesNeverLoseOuterMarkers() {
+        for ((command, mark) in listOf(MarkdownCommand.BOLD to "**", MarkdownCommand.ITALIC to "*",
+            MarkdownCommand.STRIKE to "~~", MarkdownCommand.CODE to "`")) {
+            val raw = "${mark}甲$mark 和 ${mark}乙$mark"
+            val base = EditContext(Any(), DocumentSnapshot("A", 0, raw), EditorSelection(raw.length - mark.length, mark.length))
+            assertNull(base.format(command), raw)
+        }
+    }
+
+    @Test fun codeWithBoundaryBackticks() {
+        for (body in listOf("`abc", "abc`", "``", " a ")) {
+            val base = context(body)
+            val edit = assertNotNull(base.format(MarkdownCommand.CODE))
+            val text = assertNotNull(edit.resolve(base))
+            val marker = if (body == "``") "```" else if ('`' in body) "``" else "`"
+            assertEquals("$marker $body $marker", text)
+            val next = EditContext(base.session, base.document.edit(text), edit.after)
+            assertEquals(base.selection, next.format(MarkdownCommand.CODE)!!.after)
+            assertEquals(body, next.format(MarkdownCommand.CODE)!!.resolve(next))
+        }
+    }
+    @Test fun cachedFenceTracksPrefixChanges() {
+        val cache = FenceCache()
+        for (text in listOf("~~~\n- a", "~~~\n- ab", "~~~\n- ab\n- c", "~~~\n- ab\n- c\n~~~\n- d", "abc\n- ab", "~~~\n~~~\n- a", "- abc")) {
+            assertEquals(continueList(text, text.length), continueList(text, text.length, cache))
+        }
+    }
 }

@@ -5,9 +5,11 @@ import com.inkyi.markdown.core.TextChange
 private val containers = Regex("""^(?:[ \t]*>[ \t]?)*""")
 private val fence = Regex("""^[ \t]*(`{3,}|~{3,})(.*)$""")
 
-internal fun String.inFence(before: Int): Boolean {
-    var open = ""
-    var i = 0
+internal fun String.inFence(before: Int) = fenceBefore(before).isNotEmpty()
+
+private fun String.fenceBefore(before: Int, from: Int = 0, initial: String = ""): String {
+    var open = initial
+    var i = from
     while (i < before) {
         val end = indexOf('\n', i)
         val line = substring(i, end).trimEnd('\r')
@@ -23,11 +25,33 @@ internal fun String.inFence(before: Int): Boolean {
         }
         i = end + 1
     }
-    return open.isNotEmpty()
+    return open
+}
+
+/** 每个编辑器独立持有。当前行之前的原文一致时复用结果，不依赖异步解析进度。 */
+class FenceCache {
+    private var previous = ""
+    private var line = 0
+    private var marker = ""
+
+    internal fun contains(text: String, start: Int): Boolean {
+        val reuse = start >= line && text.regionMatches(0, previous, 0, line)
+        if (reuse && start == line) return marker.isNotEmpty()
+        marker = if (reuse) text.fenceBefore(start, line, marker) else text.fenceBefore(start)
+        previous = text
+        line = start
+        return marker.isNotEmpty()
+    }
+
+    fun clear() {
+        previous = ""
+        line = 0
+        marker = ""
+    }
 }
 
 /** 按原文坐标返回替代一次换行的改动。普通换行交还输入组件。 */
-fun continueList(text: String, caret: Int): TextChange? {
+fun continueList(text: String, caret: Int, cache: FenceCache? = null): TextChange? {
     if (caret !in 0..text.length) return null
     val start = text.lineStart(caret)
     val end = text.indexOf('\n', caret).let { if (it < 0) text.length else it }
@@ -40,7 +64,7 @@ fun continueList(text: String, caret: Int): TextChange? {
     val newline = if (text.getOrNull(end - 1) == '\r' || (end == text.length && text.getOrNull(start - 2) == '\r')) "\r\n" else "\n"
     if (item.isEmpty() && lead.isEmpty()) return null
     if (caret < start + lead.length + item.length) return null
-    if (text.inFence(start)) {
+    if (cache?.contains(text, start) ?: text.inFence(start)) {
         return if (indent.isEmpty() && quote.isEmpty()) null else TextChange(caret, caret, newline + lead)
     }
     if (item.isNotEmpty() && body.drop(item.length).isBlank()) {

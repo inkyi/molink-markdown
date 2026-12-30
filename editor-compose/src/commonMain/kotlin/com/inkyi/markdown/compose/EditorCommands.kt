@@ -8,7 +8,7 @@ import com.inkyi.markdown.parser.format
 
 fun MarkdownEditorState.execute(command: MarkdownCommand): Boolean {
     if (!canEdit) return false
-    return context().format(command)?.let(::applyTransaction) ?: false
+    return context().format(command, latestSyntax)?.let(::applyTransaction) ?: false
 }
 
 // 在输入事务中处理单个换行，硬件回车与软键盘共用规则，多行粘贴保持原样。
@@ -23,7 +23,7 @@ internal fun MarkdownEditorState.listInput(enabled: Boolean = true) = InputTrans
     if (!after.regionMatches(0, before, 0, at) ||
         !after.regionMatches(at + 1, before, at, before.length - at)
     ) return@InputTransformation
-    val edit = continueList(before, at) ?: return@InputTransformation
+    val edit = continueList(before, at, fenceCache) ?: return@InputTransformation
     replace(edit.start, edit.end + 1, edit.replacement)
     selection = TextRange(edit.start + edit.replacement.length)
 }

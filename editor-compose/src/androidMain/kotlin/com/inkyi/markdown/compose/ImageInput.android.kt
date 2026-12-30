@@ -22,6 +22,7 @@ internal actual fun platformImages(focused: Boolean, receive: ReceiveImages): Mo
         receive {
             withContext(Dispatchers.IO) {
                 require(uris.size <= 4)
+                val budget = ImagePixelBudget()
                 uris.map { uri ->
                     val bytes = requireNotNull(resolver.openInputStream(uri)).use { stream ->
                         val out = java.io.ByteArrayOutputStream()
@@ -36,7 +37,7 @@ internal actual fun platformImages(focused: Boolean, receive: ReceiveImages): Mo
                     }
                     val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
-                    checkImageSize(opts.outWidth, opts.outHeight)
+                    budget.reserve(opts.outWidth, opts.outHeight)
                     requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size)).asImageBitmap()
                 }
             }

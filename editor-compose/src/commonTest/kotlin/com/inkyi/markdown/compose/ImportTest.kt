@@ -42,4 +42,29 @@ class ImportTest {
         })
         assertEquals(ImportResult.FAILED, state.importResources { error("读取失败") })
     }
+
+    @Test fun tableDraftBlocksImport() = runTest {
+        val state = MarkdownEditorState("table", "正文")
+        val items = listOf(MarkdownResource("图片", "demo://1", true))
+        assertEquals(ImportResult.STALE, state.importResources {
+            state.tableBase = state.context()
+            items
+        })
+        assertEquals(ImportResult.BLOCKED, state.importResources { error("不应启动导入") })
+        assertEquals("正文", state.markdown)
+        val base = assertNotNull(state.tableBase)
+        assertEquals(state.context().document, base.document)
+        assertFalse(state.applyTransaction(base.replace(0, 0, "外部写入")))
+        val table = MarkdownTable()
+        assertTrue(state.applyTable(TableDraft(base, null, table), table))
+        assertTrue(state.markdown.contains(table.render()))
+    }
+
+    @Test fun totalImagePixelsAreBounded() {
+        val batch = ImagePixelBudget()
+        batch.reserve(4000, 2000)
+        batch.reserve(4000, 2000)
+        assertFailsWith<IllegalArgumentException> { batch.reserve(1, 1) }
+        assertFailsWith<IllegalArgumentException> { ImagePixelBudget().reserve(65536, 65536) }
+    }
 }

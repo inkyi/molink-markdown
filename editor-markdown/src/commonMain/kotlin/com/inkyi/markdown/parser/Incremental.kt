@@ -32,6 +32,8 @@ fun MarkdownSyntax.updateBlock(
     val body = code?.fenceBody
     val replacement = mutableListOf<SyntaxSpan>()
     if (body != null) {
+        // 起始围栏尚未换行时，末尾输入仍属于语言和参数。
+        if (old.getOrNull(body.start - 1) != '\n') return null
         if (start < body.start || end > body.endExclusive) return null
         val updated = SourceRange(body.start, body.endExclusive + delta)
         if (body.endExclusive < block.endExclusive && text.getOrNull(updated.endExclusive - 1) != '\n') return null

@@ -21,13 +21,14 @@ internal fun Transferable.images(): (suspend () -> List<ImageBitmap>)? = runCatc
             val decode: suspend () -> List<ImageBitmap> = {
                 withContext(Dispatchers.IO) {
                     require(files.size <= 4)
+                    val budget = ImagePixelBudget()
                     files.map { file ->
                         require(file.isFile && file.length() in 1..MAX_IMAGE_BYTES.toLong())
                         javax.imageio.stream.FileImageInputStream(file).use { stream ->
                             val reader = ImageIO.getImageReaders(stream).next()
                             try {
                                 reader.input = stream
-                                checkImageSize(reader.getWidth(0), reader.getHeight(0))
+                                budget.reserve(reader.getWidth(0), reader.getHeight(0))
                                 reader.read(0).toComposeImageBitmap()
                             } finally {
                                 reader.dispose()

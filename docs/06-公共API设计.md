@@ -83,3 +83,10 @@ fun DocumentTools(
 ```
 
 宿主负责文件选择、权限、大小限制和持久化。图片返回 MarkdownResource("图", "images/a.png", true)，附件返回 MarkdownResource("报告", "files/report.pdf")。资源按返回顺序插入，整批可一次撤销。取消时返回空列表，异常映射为 FAILED，协程取消继续传播。选区或文档变化可能返回 STALE，组件不删除已经保存的文件。宿主通过 MarkdownResourceHost 加载和打开引用。对话框状态应跟随工具栏的生命周期。
+
+## 独立宿主接入变更（未发布）
+
+- 保存、关闭和外部刷新前检查 `state.hasPendingEdits`。它表示尚待确认的输入或表格草稿，不能用它判断已确认的正文是否写盘。观察到候选原样确认时仍需等待一帧。若 `interruptedDraft` 非空，征得用户同意后可调用 `state.acceptInterruptedDraft()`，成功后读取 `state.markdown` 持久化。使用 `DocumentSession` 时调用会话上的同名方法，保留保存期间的互斥保护。
+- 表格打开时 `canEdit` 为 false，普通正文事务、撤销、重做及新资源导入均被阻止。在途导入返回时若表格已打开，正文事务返回失效结果，宿主已存储的资源由宿主管理。
+- `state.search.maxReplacementLength` 默认值为 8,388,608 个 UTF-16 单元，仅限制全部替换造成的扩张。超过该长度的已有正文仍可等长替换或缩短。`exceedsReplacementLimit` 为 true 时，全部替换返回 false，原文和撤销记录不变。
+- `CompletionQuery.commands()` 默认按 `SlashCommand.id` 匹配。自定义本地化可传入 `present` 映射函数，Compose 自带中英文展示及本地化检索。格式、补全及列表 API 增加可选参数，使用新版本需重新编译调用方。

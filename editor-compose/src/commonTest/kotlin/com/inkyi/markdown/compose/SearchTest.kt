@@ -37,4 +37,23 @@ class SearchTest {
         assertFalse(state.search.replaceAll())
         assertEquals("**a**", state.markdown)
     }
+    @Test fun navigationFromPartialSelectionAndBoundedExpansion() {
+        val state = MarkdownEditorState("a", "abc abc abc")
+        val search = state.search
+        search.query = "abc"
+        state.inputState.edit { selection = androidx.compose.ui.text.TextRange(6, 5) }
+        assertTrue(search.next())
+        assertEquals(2, search.index)
+        assertTrue(search.next(true))
+        assertEquals(1, search.index)
+        search.replacement = "abcd"
+        search.maxReplacementLength = 13
+        assertTrue(search.exceedsReplacementLimit)
+        assertFalse(search.replaceAll())
+        assertEquals("abc abc abc", state.markdown)
+        search.maxReplacementLength = 14
+        assertTrue(search.replaceAll())
+        assertEquals("abcd abcd abcd", state.markdown)
+        assertTrue(state.undo())
+    }
 }

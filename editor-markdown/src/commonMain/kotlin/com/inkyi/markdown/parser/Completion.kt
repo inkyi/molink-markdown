@@ -11,7 +11,7 @@ fun interface CompletionProvider {
 
 private val token = Regex("""(?:^|\s)(/|@|\[\[)([\w\u0080-\uFFFF-]{0,48})$""")
 
-fun EditContext.completionQuery(): CompletionQuery? {
+fun EditContext.completionQuery(cache: FenceCache? = null): CompletionQuery? {
     if (!selection.collapsed) return null
     val end = selection.end
     val match = token.find(text.substring((end - 52).coerceAtLeast(0), end)) ?: return null
@@ -21,29 +21,27 @@ fun EditContext.completionQuery(): CompletionQuery? {
     val line = text.lastIndexOf('\n', start) + 1
     val prefix = text.substring(line, start)
     if (trigger == "/" && prefix.isNotBlank()) return null
-    if (prefix.startsWith("    ") || prefix.startsWith('\t') || prefix.count { it == '`' } % 2 != 0 || text.inFence(line)) return null
+    if (prefix.startsWith("    ") || prefix.startsWith('\t') || prefix.count { it == '`' } % 2 != 0 ||
+        (cache?.contains(text, line) ?: text.inFence(line))) return null
     return CompletionQuery(trigger, query, start)
 }
 
-fun EditContext.complete(item: CompletionItem): EditTransaction? {
-    val token = completionQuery() ?: return null
+fun EditContext.complete(item: CompletionItem, cache: FenceCache? = null): EditTransaction? {
+    val token = completionQuery(cache) ?: return null
     if (item.caret !in 0..item.markdown.length) return null
     return replace(token.start, selection.end, item.markdown, EditorSelection(token.start + item.caret))
 }
 
-private val commands = listOf(
-    CompletionItem("h1 一级标题", "# "),
-    CompletionItem("h2 二级标题", "## "),
-    CompletionItem("h3 三级标题", "### "),
-    CompletionItem("task 任务", "- [ ] "),
-    CompletionItem("list 无序列表", "- "),
-    CompletionItem("number 有序列表", "1. "),
-    CompletionItem("quote 引用", "> "),
-    CompletionItem("code 代码块", "```\n\n```", 4),
-    CompletionItem("table 表格", MarkdownTable().render(), 2),
-    CompletionItem("link 链接", "[]()", 1),
-    CompletionItem("rule 分隔线", "---\n"),
-)
+/** 内置命令使用稳定标识，显示文案交给调用方。 */
+enum class SlashCommand(val id: String, val markdown: String, val caret: Int = markdown.length) {
+    H1("h1", "# "), H2("h2", "## "), H3("h3", "### "),
+    TASK("task", "- [ ] "), LIST("list", "- "), NUMBER("number", "1. "),
+    QUOTE("quote", "> "), CODE("code", "```\n\n```", 4),
+    TABLE("table", MarkdownTable().render(), 2), LINK("link", "[]()", 1), RULE("rule", "---\n"),
+}
 
-fun CompletionQuery.commands(): List<CompletionItem> =
-    if (trigger == "/") commands.filter { it.label.contains(query, ignoreCase = true) } else emptyList()
+fun CompletionQuery.commands(
+    present: (SlashCommand) -> CompletionItem = { CompletionItem(it.id, it.markdown, it.caret) },
+): List<CompletionItem> = if (trigger == "/") {
+    SlashCommand.entries.map(present).filter { it.label.contains(query, ignoreCase = true) }
+} else emptyList()

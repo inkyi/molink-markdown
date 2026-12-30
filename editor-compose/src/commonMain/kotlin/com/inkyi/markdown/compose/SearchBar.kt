@@ -56,7 +56,9 @@ internal fun SearchBar(search: MarkdownSearch, colors: MarkdownColors, readOnly:
             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 field(ui.text("替换为", "Replace with"), search.replaceField, Modifier.weight(1f))
                 action(ui.text("替换当前", "Replace"), search.index >= 0) { search.replaceCurrent() }
-                action(ui.text("全部替换", "Replace all"), search.matches.isNotEmpty()) { search.replaceAll() }
+                val limited = search.exceedsReplacementLimit
+                val label = if (limited) ui.text("替换结果过长", "Result too large") else ui.text("全部替换", "Replace all")
+                action(label, search.matches.isNotEmpty() && !limited) { search.replaceAll() }
             }
         }
     }

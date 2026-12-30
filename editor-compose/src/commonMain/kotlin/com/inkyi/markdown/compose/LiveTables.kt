@@ -93,7 +93,7 @@ internal fun LiveTables(tables: List<LiveTable>, layout: TextLayoutResult,
                     Column(Modifier.width(IntrinsicSize.Max).fillMaxHeight()) {
                         for ((i, row) in table.rows.withIndex()) {
                             val edit = if (!editable) Modifier else Modifier.clickable(enabled = state.canEdit, onClickLabel = label) {
-                                if (state.canEdit && state.markdown == syntax.source.text && !state.editingTable) {
+                                if (state.canEdit && state.markdown == syntax.source.text) {
                                     val base = state.context()
                                     state.tableCells = TableCells(TableDraft(base, range, table)).apply { select(i, j) }
                                     state.tableBase = base
@@ -102,7 +102,7 @@ internal fun LiveTables(tables: List<LiveTable>, layout: TextLayoutResult,
                             Box(Modifier.weight(1f).widthIn(min = 112.dp).fillMaxWidth().then(edit)
                                 .cellFrame(i, colors).padding(horizontal = 10.dp),
                                 contentAlignment = Alignment.CenterStart) {
-                                BasicText(row[j].replace("\\|", "|"), Modifier.fillMaxWidth(), softWrap = false,
+                                BasicText(row[j].tableDisplayText(), Modifier.fillMaxWidth(), softWrap = false,
                                     style = cellStyle(i, colors).copy(textAlign = cellAlignment(mark)))
                             }
                         }

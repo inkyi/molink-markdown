@@ -12,23 +12,15 @@ import kotlinx.coroutines.*
 @Composable
 internal fun Suggestions(state: MarkdownEditorState, colors: MarkdownColors, provider: CompletionProvider?) {
     val base = remember(state.markdown, state.selection, state.snapshot) { state.context() }
-    val query = remember(base) { base.completionQuery() } ?: return
+    val query = remember(base) { base.completionQuery(state.fenceCache) } ?: return
     var dismissed by remember(base) { mutableStateOf(false) }
     if (dismissed) return
     val ui = LocalMarkdownLanguage.current
     val extra = LocalMarkdownOptions.current.slashCommands
     val commands = remember(query, ui, extra) {
-        query.copy(query = "").commands().map { item ->
-            val name = item.label.substringBefore(' ')
-            if (ui == MarkdownLanguage.Chinese) item else item.copy(
-                label = when (name) {
-                    "h1", "h2", "h3" -> "$name Heading ${name.last()}"
-                    "rule" -> "rule Horizontal line"
-                    else -> name
-                },
-                markdown = if (name == "table") ui.newTable().render() else item.markdown,
-            )
-        }.plus(if (query.trigger == "/") extra else emptyList()).filter { it.label.contains(query.query, ignoreCase = true) }
+        val builtIn = query.commands(ui::command)
+        if (query.trigger == "/") builtIn + extra.filter { it.label.contains(query.query, ignoreCase = true) }
+        else builtIn
     }
     val options by produceState(commands, base, provider, ui, extra) {
         value = commands
@@ -49,7 +41,7 @@ internal fun Suggestions(state: MarkdownEditorState, colors: MarkdownColors, pro
     var selected by remember(base, options) { mutableIntStateOf(0) }
     fun accept(item: CompletionItem) {
         if (!state.canEdit) return
-        base.complete(item)?.let { state.applyTransaction(it) }
+        base.complete(item, state.fenceCache)?.let { state.applyTransaction(it) }
         state.focusEditor()
     }
     val list = rememberLazyListState()

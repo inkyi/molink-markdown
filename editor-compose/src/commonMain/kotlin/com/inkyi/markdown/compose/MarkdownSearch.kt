@@ -23,6 +23,12 @@ class MarkdownSearch internal constructor(private val state: MarkdownEditorState
     internal var request by mutableIntStateOf(0)
         private set
 
+    /** 全部替换允许生成的 UTF-16 长度。超过预算的文档仍可缩短。 */
+    var maxReplacementLength by mutableIntStateOf(8 * 1024 * 1024)
+    private val resultLength: Long get() = state.markdown.length.toLong() +
+        matches.size.toLong() * (replacement.length - query.length)
+    val exceedsReplacementLimit: Boolean get() = resultLength > maxOf(state.markdown.length, maxReplacementLength)
+
     val matches by derivedStateOf {
         val text = state.markdown
         val term = query
@@ -65,11 +71,19 @@ class MarkdownSearch internal constructor(private val state: MarkdownEditorState
     fun next(backward: Boolean = false): Boolean {
         if (matches.isEmpty() || state.composition != null) return false
         val selected = state.selection
-        val hit = if (backward) {
-            matches.lastOrNull { it.endExclusive <= selected.min } ?: matches.last()
+        val hits = matches
+        val index = if (backward) {
+            val i = hits.binarySearchBy(selected.min) { it.endExclusive }
+            when {
+                i >= 0 -> i
+                i == -1 -> hits.lastIndex
+                else -> -i - 2
+            }
         } else {
-            matches.firstOrNull { it.start >= selected.max } ?: matches.first()
+            val i = hits.binarySearchBy(selected.max) { it.start }
+            if (i >= 0) i else (-i - 1) % hits.size
         }
+        val hit = hits[index]
         state.inputState.edit { selection = TextRange(hit.start, hit.endExclusive) }
         state.focusEditor()
         return true
@@ -84,20 +98,21 @@ class MarkdownSearch internal constructor(private val state: MarkdownEditorState
     }
 
     fun replaceAll(): Boolean {
-        if (!state.canEdit || matches.isEmpty()) return false
+        if (!state.canEdit || matches.isEmpty() || exceedsReplacementLimit) return false
+        val value = replacement
         val base = state.context()
         val hits = matches
         // 按原文范围顺序生成一次替换，避免大量匹配逐个移动文本缓冲区。
-        val result = buildString {
+        val result = buildString(resultLength.toInt()) {
             var tail = 0
             for (hit in hits) {
                 append(base.text, tail, hit.start)
-                append(replacement)
+                append(value)
                 tail = hit.endExclusive
             }
             append(base.text, tail, base.text.length)
         }
-        val cursor = hits.first().start + replacement.length
+        val cursor = hits.first().start + value.length
         return state.applyTransaction(base.replace(0, base.text.length, result, EditorSelection(cursor)))
     }
 }

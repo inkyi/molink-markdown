@@ -219,6 +219,11 @@ class CompositionTest {
             settle()
             assertEquals(2, changes.size)
             assertEquals("甲前 **中字** 后\n\n`末行`", state.snapshot.text)
+            assertTrue(state.hasPendingEdits)
+            assertTrue(state.acceptInterruptedDraft())
+            assertFalse(state.hasPendingEdits)
+            assertFalse(state.acceptInterruptedDraft())
+            assertTrue(state.markdown.startsWith("lin"))
         } finally {
             scene.close()
         }

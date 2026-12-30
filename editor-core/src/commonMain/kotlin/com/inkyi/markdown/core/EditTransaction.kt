@@ -37,6 +37,11 @@ class EditTransaction(
         ) return null
         val source = current.text
         if (!source.valid(current.selection)) return null
+        ordered.singleOrNull()?.let { change ->
+            if (change.start == 0 && change.end == source.length) {
+                return change.replacement.takeIf { it.valid(after) }
+            }
+        }
         val result = StringBuilder()
         var cursor = 0
         var previous = -1

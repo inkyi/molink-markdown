@@ -173,7 +173,9 @@ internal fun ReadingPane(
                 Column(Modifier.fillMaxWidth().then(panel)) {
                     if (code != null) {
                         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                            CodeActions(syntax, code, colors, spread = true)
+                            CodeActions(syntax, code, colors, spread = true,
+                                copyEnabled = syntax.source == source &&
+                                    (editor == null || editor.composition == null && editor.markdown == source.text))
                         }
                         Spacer(Modifier.fillMaxWidth().height(1.dp).background(colors.muted.copy(alpha = 0.2f)))
                     }

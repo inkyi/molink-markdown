@@ -254,12 +254,23 @@ internal fun ViewportEditor(
     }
 }
 
+// 编辑窗口切换时跨过完整的代理对或 CRLF，避免选区落在中间。
+internal fun String.edgeStep(at: Int, forward: Boolean): Int {
+    val step = if (forward) 1 else -1
+    val next = at + step
+    if (next <= 0 || next >= length) return next.coerceIn(0, length)
+    val left = this[next - 1]
+    val right = this[next]
+    val split = left.isHighSurrogate() && right.isLowSurrogate() || left == '\r' && right == '\n'
+    return if (split) next + step else next
+}
+
 private fun MarkdownEditorState.crossEdge(event: KeyEvent, begin: Int, end: Int): Boolean {
     if (event.type != KeyEventType.KeyDown || composition != null || !selection.collapsed) return false
     val at = selection.end
     val next = when {
-        at == begin && begin > 0 && event.key == Key.DirectionLeft -> begin - 1
-        at == end && end < markdown.length && event.key == Key.DirectionRight -> end + 1
+        at == begin && begin > 0 && event.key == Key.DirectionLeft -> markdown.edgeStep(at, forward = false)
+        at == end && end < markdown.length && event.key == Key.DirectionRight -> markdown.edgeStep(at, forward = true)
         else -> return false
     }
     inputState.edit { selection = if (event.isShiftPressed) TextRange(at, next) else TextRange(next) }

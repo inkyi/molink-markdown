@@ -70,4 +70,24 @@ class ViewportTest {
         }.joinToString(""))
         assertEquals(pages.lastIndex, pages.pageAt(text.length))
     }
+    @Test fun cumulativeImageOffsetsIncludeCoincidentSlots() {
+        val ref = com.inkyi.markdown.parser.MarkdownResource("图", "demo://1", true)
+        val slots = listOf(0, 4, 4, 8).map {
+            ImageSlot(it, ref, null, com.inkyi.markdown.core.SourceRange(it, it), null, false)
+        }
+        val offsets = ImageOffsets(slots)
+        for (i in 0..10) {
+            assertEquals(i + 4 * slots.count { it.offset < i }, offsets.display(i, true))
+            assertEquals(i + 4 * slots.count { it.offset <= i }, offsets.display(i))
+        }
+    }
+
+    @Test fun edgeStepsSkipSurrogatePairsAndCrLf() {
+        val text = "a🌿\r\nb"
+        assertEquals(3, text.edgeStep(1, forward = true))
+        assertEquals(1, text.edgeStep(3, forward = false))
+        assertEquals(5, text.edgeStep(3, forward = true))
+        assertEquals(3, text.edgeStep(5, forward = false))
+        assertEquals(6, text.edgeStep(5, forward = true))
+    }
 }

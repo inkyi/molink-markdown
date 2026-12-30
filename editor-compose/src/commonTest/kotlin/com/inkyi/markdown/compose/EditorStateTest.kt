@@ -2,7 +2,7 @@ package com.inkyi.markdown.compose
 
 import androidx.compose.ui.text.TextRange
 import com.inkyi.markdown.core.DocumentSnapshot
-import com.inkyi.markdown.parser.parseMarkdown
+import com.inkyi.markdown.parser.*
 import kotlin.test.*
 
 class EditorStateTest {
@@ -24,5 +24,12 @@ class EditorStateTest {
         val stale = parseMarkdown(DocumentSnapshot("A", 0, "**long**"))
         state.inputState.edit { highlight(stale, MarkdownColors()) }
         assertEquals("x", state.markdown)
+    }
+    @Test fun localizedCommandsKeepTheirInsertionSemantics() {
+        val query = CompletionQuery("/", "任", 0)
+        assertEquals("- [ ] ", query.commands(MarkdownLanguage.Chinese::command).single().markdown)
+        val table = query.copy(query = "table").commands(MarkdownLanguage.English::command).single()
+        assertTrue("Header 1" in table.markdown)
+        assertEquals(2, table.caret)
     }
 }

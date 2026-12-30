@@ -18,7 +18,7 @@ import kotlin.io.encoding.Base64
 
 private fun clipboard(event: Event): DataTransfer? = js("event.clipboardData")
 
-private suspend fun File.decode() = suspendCancellableCoroutine<String> { cont ->
+private suspend fun File.decode(budget: ImagePixelBudget) = suspendCancellableCoroutine<String> { cont ->
     val reader = FileReader()
     reader.onload = { cont.resume(reader.result.toString().substringAfter(',')) }
     reader.onerror = { cont.resumeWithException(IllegalArgumentException("图片读取失败")) }
@@ -26,7 +26,7 @@ private suspend fun File.decode() = suspendCancellableCoroutine<String> { cont -
     reader.readAsDataURL(this)
 }.let {
     val bitmap = org.jetbrains.skia.Image.makeFromEncoded(Base64.decode(it))
-    checkImageSize(bitmap.width, bitmap.height)
+    budget.reserve(bitmap.width, bitmap.height)
     bitmap.toComposeImageBitmap()
 }
 
@@ -57,7 +57,8 @@ internal actual fun platformImages(focused: Boolean, receive: ReceiveImages): Mo
             event.stopImmediatePropagation()
             latest {
                 require(images.size <= 4 && images.all { it.size.toDouble() <= MAX_IMAGE_BYTES })
-                images.map { it.decode() }
+                val budget = ImagePixelBudget()
+                images.map { it.decode(budget) }
             }
         }
         val names = listOf("paste", "dragover", "drop")

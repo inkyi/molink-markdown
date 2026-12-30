@@ -33,6 +33,24 @@ internal data class ImageSlot(
     val space = "\n".repeat((width?.let { it / 10 + 1 } ?: 4) - if (standalone) 1 else 0)
 }
 
+/** 同一行可有多张图。区间结束位置不包含恰好从该位置开始的预留行。 */
+internal class ImageOffsets(private val slots: List<ImageSlot>) {
+    private val prefix = IntArray(slots.size + 1).apply {
+        slots.forEachIndexed { i, slot -> this[i + 1] = this[i] + slot.space.length }
+    }
+
+    fun display(offset: Int, ending: Boolean = false): Int {
+        var low = 0
+        var high = slots.size
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            val at = slots[mid].offset
+            if (at < offset || !ending && at == offset) low = mid + 1 else high = mid
+        }
+        return offset + prefix[low]
+    }
+}
+
 internal fun imageSlot(
     text: String, range: SourceRange, ref: MarkdownResource, width: Int?,
     caret: TextRange?, ime: TextRange?, limit: Int = text.length, display: (Int) -> Int,

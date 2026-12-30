@@ -48,7 +48,7 @@ class MarkdownToolbarScope internal constructor(
     val colors get() = palette.value
     var busy by mutableStateOf(false)
         private set
-    private val editable get() = !readOnly.value && state.canEdit && !state.editingTable
+    private val editable get() = !readOnly.value && state.canEdit
     val enabled get() = editable && !busy
 
     fun execute(action: suspend EditContext.() -> EditTransaction?) {

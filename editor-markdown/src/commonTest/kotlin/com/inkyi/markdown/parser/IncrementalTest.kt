@@ -18,4 +18,13 @@ class IncrementalTest {
         }
         assertNull(tree.updateBlock(tree.source.edit(tree.source.text.replace("val", "```\nval"))))
     }
+
+    @Test fun typeOpeningFence() {
+        var tree = parseMarkdown(DocumentSnapshot("test", 0, "```"))
+        for (ch in "kotlin\nval a = 1\n```") {
+            val next = tree.source.edit(tree.source.text + ch)
+            tree = tree.updateBlock(next) ?: parseMarkdown(next)
+            assertEquals(parseMarkdown(next), tree, next.text)
+        }
+    }
 }

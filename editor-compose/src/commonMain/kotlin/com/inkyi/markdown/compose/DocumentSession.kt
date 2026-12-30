@@ -27,7 +27,7 @@ class DocumentSession private constructor(val id: String, private val store: Mar
         private set
     val closed get() = editor.retired
     val dirty get() = editor.markdown != saved.markdown || pending
-    private val pending get() = editor.pendingInput || editor.editingTable
+    private val pending get() = editor.hasPendingEdits
 
     private suspend inline fun exclusive(action: () -> Boolean): Boolean {
         if (closed || busy || pending) return false
@@ -36,11 +36,7 @@ class DocumentSession private constructor(val id: String, private val store: Mar
     }
 
     /** 用户明确接受被中断的组词后，才将候选正文作为普通修改处理。 */
-    fun acceptInterruptedDraft(): Boolean {
-        if (busy || closed || editor.composition != null || editor.interruptedDraft != editor.markdown) return false
-        editor.acceptDraft()
-        return true
-    }
+    fun acceptInterruptedDraft(): Boolean = !busy && editor.acceptInterruptedDraft()
 
     suspend fun refresh(): Boolean = exclusive {
         if (dirty) return@exclusive false

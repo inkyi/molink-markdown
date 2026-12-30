@@ -138,9 +138,8 @@ internal class PageVisual(val syntax: MarkdownSyntax, val slots: List<ImageSlot>
     val fences = mutableListOf<PageFence>()
     lateinit var output: AnnotatedString
 
-    fun display(offset: Int, ending: Boolean = false) = offset + slots.sumOf {
-        if (it.offset < offset || !ending && it.offset == offset) it.space.length else 0
-    }
+    private val offsets = ImageOffsets(slots)
+    fun display(offset: Int, ending: Boolean = false) = offsets.display(offset, ending)
 
     fun source(offset: Int): Int {
         var pos = offset
