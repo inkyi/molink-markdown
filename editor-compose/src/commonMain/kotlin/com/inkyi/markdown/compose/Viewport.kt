@@ -209,12 +209,9 @@ internal fun ViewportEditor(
                                     priorLength == state.markdown.length && asCharSequence().toString().regionMatches(0, state.markdown, left, length)
                                 ) latest?.applyTo(this)
                                 if (state.search.visible) {
-                                    for (hit in state.search.matches) {
-                                        if (hit.start >= right) break
-                                        if (hit.start >= left && hit.endExclusive <= right) {
-                                            addStyle(SpanStyle(background = androidx.compose.ui.graphics.Color(0x66F5B628)),
-                                                hit.start - left, hit.endExclusive - left)
-                                        }
+                                    for (hit in state.search.matchesIn(left, right)) {
+                                        addStyle(SpanStyle(background = androidx.compose.ui.graphics.Color(0x66F5B628)),
+                                            hit.start - left, hit.endExclusive - left)
                                     }
                                 }
                             }

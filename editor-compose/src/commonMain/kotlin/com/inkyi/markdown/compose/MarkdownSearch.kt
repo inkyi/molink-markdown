@@ -24,24 +24,52 @@ class MarkdownSearch internal constructor(private val state: MarkdownEditorState
         private set
 
     /** 全部替换允许生成的 UTF-16 长度。超过预算的文档仍可缩短。 */
-    var maxReplacementLength by mutableIntStateOf(8 * 1024 * 1024)
-    private val resultLength: Long get() = state.markdown.length.toLong() +
-        matches.size.toLong() * (replacement.length - query.length)
-    val exceedsReplacementLimit: Boolean get() = resultLength > maxOf(state.markdown.length, maxReplacementLength)
+    var maxReplacementLength: Int
+        get() = limit
+        set(value) {
+            require(value >= 0)
+            limit = value
+        }
+    private var limit by mutableIntStateOf(8 * 1024 * 1024)
+    private var cached: SearchIndex? = null
 
-    val matches by derivedStateOf {
+    private fun indexFor(text: String, term: String, exact: Boolean): SearchIndex? =
+        cached?.takeIf { it.text == text && it.term == term && it.exact == exact }
+
+    private val hits: SearchIndex get() {
         val text = state.markdown
         val term = query
-        buildList {
-            if (term.isEmpty()) return@buildList
-            var at = 0
-            while (at <= text.length - term.length) {
-                val hit = text.indexOf(term, at, ignoreCase = !matchCase)
-                if (hit < 0) break
-                at = hit + term.length
-                add(SourceRange(hit, at))
-            }
+        val exact = matchCase
+        return indexFor(text, term, exact) ?: SearchIndex(text, term, exact).also { cached = it }
+    }
+
+    val matches: List<SourceRange> get() = hits
+
+    internal fun matchesIn(start: Int, end: Int): List<SourceRange> {
+        val results = hits
+        if (end - start < results.term.length) return emptyList()
+        val from = results.lowerBound(start)
+        val until = results.lowerBound(end - results.term.length + 1)
+        return results.subList(from, until)
+    }
+
+    val exceedsReplacementLimit: Boolean get() {
+        val term = query
+        val growth = replacement.length - term.length
+        if (term.isEmpty() || growth <= 0) return false
+        val text = state.markdown
+        val allowed = (maxOf(text.length, limit) - text.length) / growth
+        if (allowed >= text.length / term.length) return false
+        val exact = matchCase
+        indexFor(text, term, exact)?.let { return it.size > allowed }
+        // 直接调用替换时，达到预算即可停止，无需先为全部命中分配空间。
+        var offset = 0
+        repeat(allowed + 1) {
+            val at = text.indexOf(term, offset, ignoreCase = !exact)
+            if (at < 0) return false
+            offset = at + term.length
         }
+        return true
     }
 
     val index: Int get() {
@@ -63,6 +91,7 @@ class MarkdownSearch internal constructor(private val state: MarkdownEditorState
     }
 
     fun close() {
+        cached = null
         visible = false
         replacing = false
         state.focusEditor()
@@ -98,21 +127,61 @@ class MarkdownSearch internal constructor(private val state: MarkdownEditorState
     }
 
     fun replaceAll(): Boolean {
-        if (!state.canEdit || matches.isEmpty() || exceedsReplacementLimit) return false
+        if (!state.canEdit || exceedsReplacementLimit || matches.isEmpty()) return false
         val value = replacement
         val base = state.context()
-        val hits = matches
+        val results = hits
         // 按原文范围顺序生成一次替换，避免大量匹配逐个移动文本缓冲区。
-        val result = buildString(resultLength.toInt()) {
+        val length = base.text.length.toLong() + results.size.toLong() * (value.length - results.term.length)
+        val result = buildString(length.toInt()) {
             var tail = 0
-            for (hit in hits) {
-                append(base.text, tail, hit.start)
+            for (i in results.indices) {
+                val start = results.start(i)
+                append(base.text, tail, start)
                 append(value)
-                tail = hit.endExclusive
+                tail = start + results.term.length
             }
             append(base.text, tail, base.text.length)
         }
-        val cursor = hits.first().start + value.length
+        val cursor = results.start(0) + value.length
         return state.applyTransaction(base.replace(0, base.text.length, result, EditorSelection(cursor)))
+    }
+}
+
+// 固定长度的字面量查询只需保存起点，分块增长，避免大量命中时反复复制大数组。
+private class SearchIndex(val text: String, val term: String, val exact: Boolean) : AbstractList<SourceRange>() {
+    private val blocks = mutableListOf<IntArray>()
+    private val blockSize = (text.length / term.length.coerceAtLeast(1)).coerceIn(1, 1024)
+    override val size: Int
+
+    init {
+        var count = 0
+        var offset = 0
+        while (term.isNotEmpty() && offset <= text.length - term.length) {
+            val at = text.indexOf(term, offset, ignoreCase = !exact)
+            if (at < 0) break
+            if (count % blockSize == 0) blocks.add(IntArray(blockSize))
+            blocks.last()[count++ % blockSize] = at
+            offset = at + term.length
+        }
+        size = count
+    }
+
+    fun start(i: Int) = blocks[i / blockSize][i % blockSize]
+
+    override fun get(index: Int): SourceRange {
+        if (index !in indices) throw IndexOutOfBoundsException(index.toString())
+        val at = start(index)
+        return SourceRange(at, at + term.length)
+    }
+
+    fun lowerBound(offset: Int): Int {
+        var low = 0
+        var high = size
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (start(mid) < offset) low = mid + 1 else high = mid
+        }
+        return low
     }
 }
