@@ -197,23 +197,36 @@ async function exercise(target, server, profile) {
         await click(271,125)
         await wait(400)
         const resized = await shot('Resize6')
-        const bounds = await send('Runtime.evaluate', {awaitPromise:true, returnByValue:true, expression:`(async()=>{
-            const image = new Image()
-            image.src = 'data:image/png;base64,${resized}'
-            await image.decode()
-            const canvas = document.createElement('canvas')
-            canvas.width = 1
-            canvas.height = image.height
-            const ctx = canvas.getContext('2d')
-            ctx.drawImage(image,-610,0)
-            const p = ctx.getImageData(0,0,1,image.height).data
-            const ys = []
-            for (let i=0;i<p.length;i+=4) if (p[i]===21 && p[i+1]===153 && p[i+2]===89) ys.push(i/4)
-            return [ys[0],ys.at(-1),ys.length]
-        })()`})
-        const [top,bottom,height] = bounds.result.value
+        // 按测试图片的绿色像素定位边界和右下角手柄。
+        async function imageBounds(data) {
+            const result = await send('Runtime.evaluate', {awaitPromise:true, returnByValue:true, expression:`(async()=>{
+                const image = new Image()
+                image.src = 'data:image/png;base64,${data}'
+                await image.decode()
+                const canvas = document.createElement('canvas')
+                canvas.width = image.width
+                canvas.height = image.height
+                const ctx = canvas.getContext('2d')
+                ctx.drawImage(image,0,0)
+                const p = ctx.getImageData(0,0,image.width,image.height).data
+                let left=image.width, right=-1, top=image.height, bottom=-1
+                for (let i=0;i<p.length;i+=4) {
+                    if (p[i]!==21 || p[i+1]!==153 || p[i+2]!==89) continue
+                    const x = (i/4) % image.width
+                    const y = Math.floor(i/4/image.width)
+                    left = Math.min(left,x)
+                    right = Math.max(right,x)
+                    top = Math.min(top,y)
+                    bottom = Math.max(bottom,y)
+                }
+                return {left,right,top,bottom,height:bottom-top+1}
+            })()`})
+            return result.result.value
+        }
+        const {left,right,top,bottom,height} = await imageBounds(resized)
+        assert.ok(Math.abs(left-220) <= 2, '图片应与正文左边缘对齐，实际位置 ' + left)
         assert.ok(top > 175 && bottom < 380 && height > 110, '图片应放大且不覆盖相邻正文')
-        const dragX = 610 + Math.round(height * 2 / 3)
+        const dragX = right
         const dragY = bottom - 9
         await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,x:dragX,y:dragY,clickCount:1})
         for (let i=1;i<=6;i++) {
@@ -223,26 +236,10 @@ async function exercise(target, server, profile) {
         await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',buttons:0,x:dragX-84,y:dragY,clickCount:1})
         await wait(450)
         const smaller = await shot('Drag7')
-        async function imageHeight(data) {
-            const result = await send('Runtime.evaluate',{awaitPromise:true,expression:`(async()=>{
-                const img=new Image()
-                img.src='data:image/png;base64,${data}'
-                await img.decode()
-                const canvas=document.createElement('canvas')
-                canvas.height=img.height
-                const ctx=canvas.getContext('2d')
-                ctx.drawImage(img,-610,0)
-                const p=ctx.getImageData(0,0,1,img.height).data
-                let n=0
-                for(let i=0;i<p.length;i+=4) if(p[i]===21&&p[i+1]===153&&p[i+2]===89)n++
-                return n
-            })()`})
-            return result.result.value
-        }
-        const reduced = await imageHeight(smaller)
+        const reduced = (await imageBounds(smaller)).height
         assert.ok(reduced > 15 && reduced < height - 15, '拖动应缩小图片，实际高度 ' + reduced)
         await click(229,68)
-        assert.equal(await imageHeight(await shot('UndoDrag7')),height)
+        assert.equal((await imageBounds(await shot('UndoDrag7'))).height,height)
         await send('Page.reload')
         await wait(3200)
         await send('Runtime.evaluate',{expression:"Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text,readText:async ()=>'剪贴板8'}})"})
@@ -250,13 +247,13 @@ async function exercise(target, server, profile) {
         await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:741,y:68,deltaX:1200,deltaY:0})
         await wait(450)
         await shot('Toolbar8')
-        await click(986,68)
+        await click(952,68)
         await click(965,479)
         const plain = await send('Runtime.evaluate',{expression:'window.copied'})
         assert.ok(plain.result.value?.includes('剪贴板8'), '纯文本粘贴后复制正文失败 ' + plain.result.value)
         await wait(1600)
         await send('Runtime.evaluate',{expression:"navigator.clipboard.readText=async()=>{window.denied=true;throw new DOMException('denied','NotAllowedError')};window.copied=null"})
-        await click(986,68)
+        await click(952,68)
         await shot('Denied9')
         await click(965,479)
         const denied = await send('Runtime.evaluate',{expression:'window.denied && window.copied'})

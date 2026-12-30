@@ -45,19 +45,20 @@ jobs:
             :editor-core:jvmTest \
             :editor-markdown:jvmTest \
             :editor-compose:jvmTest \
+            :sample:shared:jvmTest \
             :sample:desktopApp:test \
             :sample:androidApp:assembleDebug \
             :sample:webApp:compileKotlinJs \
             :sample:webApp:compileKotlinWasmJs \
             :sample:webApp:jsBrowserDevelopmentWebpack \
             :sample:webApp:wasmJsBrowserDevelopmentWebpack
-      - name: Verify publications and standalone host
+      - name: Verify publications and test the sample against published artifacts
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           ./gradlew -Dmaven.repo.local="$PWD/build/maven-local" publishToMavenLocal
           python3 scripts/check-publications.py
-          ./gradlew -p examples/host run --args=--check
+          ./gradlew -p scripts/publication-test test --tests '*FileStoreTest'
       - name: Sign and upload for automatic Maven Central publication
         id: upload
         if: github.event_name == 'release'

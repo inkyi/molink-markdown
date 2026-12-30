@@ -105,14 +105,13 @@ Use JDK 21, Android SDK 37.1, and the included Gradle Wrapper. Set `ANDROID_HOME
 
 Select **EN** to switch the sample interface to English. Type `/task` at the start of a line, press Enter, write a task, then switch to split view and check the box in the preview. Watch the Markdown change in the source pane.
 
-> The sample stores edits and attachments in memory. To test file I/O, autosave, and conflict detection, try the [standalone desktop host](examples/host/src/main/kotlin/Main.kt).
+The sample runs in memory by default. Click **★** or type `/star` at the start of a line to try a custom command. On desktop you can also open a UTF-8 file.
 
 ```sh
-./gradlew -p examples/host run --args=--check
-./gradlew -p examples/host run
+./gradlew :sample:desktopApp:run --args="--file '$PWD/sample/desktopApp/note.md'"
 ```
 
-The first command runs a self-check. The second opens `examples/host/note.md`. The host checks `build/maven-local` before Maven Central, so a locally published build of the same version takes precedence.
+[File mode](sample/desktopApp/src/main/kotlin/com/inkyi/markdown/sample/FileStore.kt) saves after 800 ms of inactivity or when you click Save. If the file changes externally, the window stays open with your draft intact. Use the default mode to try in-memory images and attachments.
 
 ### Insert an image or attachment (unreleased)
 

@@ -24,8 +24,8 @@ version = ET.parse("editor-compose/build/publications/kotlinMultiplatform/pom-de
 require(version and not version.endswith("-SNAPSHOT"), f"Invalid release version: {version}")
 tag = os.getenv("RELEASE_TAG")
 require(not tag or tag == f"v{version}", f"Expected tag v{version}, got {tag}")
-host = Path("examples/host/build.gradle.kts").read_text()
-require(f'"{GROUP}:editor-compose:{version}"' in host, "Update the standalone host dependency")
+consumer = Path("scripts/publication-test/build.gradle.kts").read_text()
+require(f'"{GROUP}:editor-compose:{version}"' in consumer, "Update the publication test dependency")
 
 for module, dependency in MODULES.items():
     for suffix, extension in TARGETS.items():

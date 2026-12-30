@@ -10,8 +10,8 @@ dependencies {
     implementation(libs.compose.foundation)
     runtimeOnly(libs.kotlinx.coroutinesSwing)
     testImplementation(libs.kotlin.test)
-    testImplementation(libs.kotlinx.coroutines.core)
-    testImplementation(project(":editor-compose"))
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(project(":editor-compose"))
 }
 
 compose.desktop {

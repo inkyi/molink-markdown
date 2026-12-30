@@ -105,14 +105,13 @@ fun NoteEditor(id: String, initialText: String, onEdit: (String) -> Unit) {
 
 在行首输入 `/task`，按 Enter 确认，写下一条任务。切换到「双栏」，在预览中勾选任务，就能看到左侧源码同步变化。点击 **EN** 可切换英文界面。
 
-> 示例只在内存中保存编辑内容和附件。要体验文件读写、自动保存和冲突检测，请运行[独立桌面宿主](examples/host/src/main/kotlin/Main.kt)。
+默认在内存中编辑。点击工具栏的 **★** 或在行首输入 `/star` 体验自定义命令。桌面端还可以打开一个 UTF-8 文件。
 
 ```sh
-./gradlew -p examples/host run --args=--check
-./gradlew -p examples/host run
+./gradlew :sample:desktopApp:run --args="--file '$PWD/sample/desktopApp/note.md'"
 ```
 
-第一条命令执行自检，第二条打开 `examples/host/note.md`。宿主优先查找 `build/maven-local`，如果本地发布过相同版本，会优先使用本地产物。
+[文件模式](sample/desktopApp/src/main/kotlin/com/inkyi/markdown/sample/FileStore.kt)在停止编辑 800 毫秒后自动保存，也支持手动保存。检测到外部修改时保留窗口和草稿，避免覆盖文件。此模式关闭内存资源导入，体验图片和附件请使用默认模式。
 
 ### 插入图片和附件（未发布）
 
