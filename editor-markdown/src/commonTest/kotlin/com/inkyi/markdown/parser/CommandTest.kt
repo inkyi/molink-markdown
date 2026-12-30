@@ -97,4 +97,30 @@ class CommandTest {
             assertEquals(continueList(text, text.length), continueList(text, text.length, cache))
         }
     }
+
+    @Test fun nestedAndMultilineRoundTrips() {
+        fun checkRoundTrip(text: String, outer: String, command: MarkdownCommand) {
+            val base = EditContext(Any(), DocumentSnapshot("a", 0, text), EditorSelection(text.length - outer.length, outer.length))
+            val first = assertNotNull(base.format(command))
+            val next = EditContext(base.session, base.document.edit(first.resolve(base)!!), first.after)
+            for (tree in listOf(null, parseMarkdown(next.document))) {
+                val second = assertNotNull(next.format(command, tree))
+                assertEquals(text, second.resolve(next), "$text / $command")
+                assertEquals(base.selection, second.after)
+            }
+        }
+        checkRoundTrip("**abc**", "**", MarkdownCommand.ITALIC)
+        checkRoundTrip("*abc*", "*", MarkdownCommand.BOLD)
+        for (command in listOf(MarkdownCommand.BOLD, MarkdownCommand.ITALIC, MarkdownCommand.CODE, MarkdownCommand.STRIKE)) {
+            checkRoundTrip("abc\r\ndef", "", command)
+            checkRoundTrip(" abc ", "", command)
+        }
+    }
+
+    @Test fun spacesStayOutsideEmphasis() {
+        val base = context(" abc ")
+        assertEquals(" **abc** ", base.format(MarkdownCommand.BOLD)!!.resolve(base))
+        val long = context("**abc**\n\n" + "word ".repeat(100000), 7)
+        assertTrue(long.format(MarkdownCommand.BOLD)!!.resolve(long)!!.startsWith("abc\n"))
+    }
 }

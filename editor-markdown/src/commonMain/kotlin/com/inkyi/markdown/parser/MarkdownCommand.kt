@@ -24,6 +24,20 @@ private fun EditContext.wrap(requested: String, syntax: MarkdownSyntax?): EditTr
     val a = selection.start
     val b = selection.end
     val body = text.substring(a, b)
+    // 把首尾空白留在强调标记外，往返时保留原选区的方向和空白。
+    if (requested != "`" && body.isNotBlank() && (body.first().isWhitespace() || body.last().isWhitespace())) {
+        val start = a + body.takeWhile { it.isWhitespace() }.length
+        val end = b - body.takeLastWhile { it.isWhitespace() }.length
+        val inner = EditContext(session, document, EditorSelection(start, end)).wrap(requested, syntax) ?: return null
+        var delta = 0
+        val changes = mutableListOf<TextChange>()
+        inner.forEachDescending {
+            changes.add(it)
+            delta += it.replacement.length - (it.end - it.start)
+        }
+        val after = if (selection.anchor > selection.head) EditorSelection(b + delta, a) else EditorSelection(a, b + delta)
+        return EditTransaction(this, changes, after)
+    }
     // 代码内容已有反引号时，外层分隔符必须比内部最长的一串更长。
     val marker = if (requested == "`" && '`' in body) {
         "`".repeat(1 + Regex("`+").findAll(body).maxOf { it.value.length })
@@ -37,38 +51,43 @@ private fun EditContext.wrap(requested: String, syntax: MarkdownSyntax?): EditTr
     fun selected(start: Int, end: Int) =
         if (selection.anchor > selection.head) EditorSelection(end, start) else EditorSelection(start, end)
 
-    // 仅在存在候选标记时解析，避免普通加格式操作扫描全文。
     val outside = a >= n && text.startsWith(left, a - n) && text.startsWith(right, b)
-    val across = b > a && a >= requested.length && text.startsWith(requested, a - requested.length) &&
-        text.startsWith(requested, b) && requested in body
+    val escaped = text.getOrNull(a - n - 1) == '\\'
+    val starCount = if (requested.first() == '*') {
+        (1..3).takeWhile { text.getOrNull(a - it) == '*' && text.getOrNull(b + it - 1) == '*' }.size
+    } else 0
+    // 两颗星表示粗体，三颗星同时包含粗体和斜体。折叠标记不参与命令判断。
+    val paired = outside && !escaped && (selection.collapsed || requested != "*" || starCount != 2)
+    fun unwrap() = replace(a - n, b + n, body, selected(a - n, b - n))
+    if (paired && (selection.collapsed || marker !in body)) return unwrap()
+
+    val adjacent = a >= requested.length && text.startsWith(requested, a - requested.length) &&
+        text.startsWith(requested, b)
     val whole = body.startsWith(requested) && body.endsWith(requested)
-    if (outside || whole || across) {
+    if (whole || adjacent && requested in body) {
         val kind = when (requested) {
             "**" -> SyntaxKind.BOLD
             "*" -> SyntaxKind.ITALIC
             "~~" -> SyntaxKind.STRIKE
             else -> SyntaxKind.CODE
         }
-        // 空占位符尚未形成语法节点，保留再次点击取消的行为。
-        if (outside && selection.collapsed && text.getOrNull(a - n - 1) != '\\') {
-            return replace(a - n, b + n, "", selected(a - n, a - n))
+        // 有歧义时仅验证候选片段。超长选区没有有效快照时保守拒绝，不在输入线程解析全文。
+        fun single(start: Int, end: Int): Boolean {
+            val current = syntax?.takeIf { it.source == document }
+            if (current == null && end - start > 4096) return false
+            val spans = current?.spans ?: parseMarkdown(document.copy(text = text.substring(start, end))).spans
+            val range = if (current == null) SourceRange(0, end - start) else SourceRange(start, end)
+            return spans.any { it.kind == kind && it.range == range && it.fenceBody == null }
         }
-        val spans = (syntax?.takeIf { it.source == document } ?: parseMarkdown(document)).spans
-        fun node(start: Int, end: Int) = spans.firstOrNull {
-            it.kind == kind && it.range.start == start && it.range.endExclusive == end && it.markers.size == 2
+        if (adjacent && requested in body) {
+            if (paired && single(a - n, b + n)) return unwrap()
+            return null
         }
-        if (outside && node(a - n, b + n)?.markers?.first()?.endExclusive == a - n + marker.length) {
-            return replace(a - n, b + n, body, selected(a - n, b - n))
-        }
-        // 两端分别紧贴独立节点的开、闭标记时，增删外层标记都会破坏原有格式。
-        if (across && spans.any {
-                it.kind == kind && it.markers.firstOrNull()?.endExclusive == a && it.range.endExclusive <= b
-            } && spans.any {
-                it.kind == kind && it.markers.lastOrNull()?.start == b && it.range.start >= a
-            }
-        ) return null
-        if (whole) node(a, b)?.let { span ->
-            val raw = text.substring(span.markers.first().endExclusive, span.markers.last().start)
+        if (whole && body.length > 4096 && syntax?.source != document) return null
+        if (whole && single(a, b)) {
+            val width = if (code) body.takeWhile { it == '`' }.length else requested.length
+            if (width * 2 >= body.length) return null
+            val raw = body.substring(width, body.length - width)
             val content = if (code && raw.startsWith(' ') && raw.endsWith(' ') && raw.any { it != ' ' }) {
                 raw.drop(1).dropLast(1)
             } else raw
