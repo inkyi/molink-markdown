@@ -3,6 +3,11 @@ package com.inkyi.markdown.sample
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.*
 import androidx.compose.ui.focus.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.semantics.*
 import com.inkyi.markdown.compose.*
@@ -10,6 +15,65 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class ToolbarTest {
+    @Test
+    fun dismissInsertRestoresButtonOnFirstOutsideClick() = checkInsertDismiss(false)
+
+    @Test
+    fun dismissInsertRestoresButtonOnEscape() = checkInsertDismiss(true)
+
+    private fun checkInsertDismiss(escape: Boolean) {
+        val state = MarkdownEditorState("menu", "draft")
+        val options = MarkdownResourceOptions({ error("意外导入图片") }, { error("意外导入附件") })
+        val scene = ImageComposeScene(900, 320) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalMarkdownResourceOptions provides options) {
+                Column {
+                    MarkdownToolbar(state)
+                    MarkdownEditor(state)
+                }
+            }
+        }
+        fun render() = repeat(5) { scene.render().close() }
+        fun button() = scene.semanticsOwners.first().rootSemanticsNode.find {
+            it.getOrNull(SemanticsProperties.ContentDescription)?.contains("插入") == true
+        }!!
+        fun click(at: Offset) {
+            for (type in listOf(PointerEventType.Move, PointerEventType.Press, PointerEventType.Release)) {
+                scene.sendPointerEvent(type, at, type = PointerType.Mouse)
+                render()
+            }
+        }
+        fun pixels() = scene.render().use { image ->
+            val bounds = button().boundsInRoot
+            val map = image.toComposeImageBitmap().toPixelMap()
+            List(34 * 34) { map[bounds.left.toInt() + it % 34, bounds.top.toInt() + it / 34] }
+        }
+        try {
+            render()
+            val idle = pixels()
+            click(button().boundsInRoot.center)
+            assertEquals(true, button().config.getOrNull(SemanticsProperties.Selected))
+            if (escape) {
+                scene.sendPointerEvent(PointerEventType.Move, Offset(600f, 210f), type = PointerType.Mouse)
+                render()
+                scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyUp))
+                render()
+            } else {
+                click(Offset(600f, 210f))
+            }
+            repeat(13) { Thread.sleep(45); render() }
+            assertNull(button().config.getOrNull(SemanticsProperties.Selected))
+            assertFalse(button().config.getOrNull(SemanticsProperties.Focused) == true, "焦点仍停在插入按钮")
+            assertTrue(idle == pixels(), "插入按钮未恢复原样")
+            assertTrue(scene.semanticsOwners.none { owner ->
+                owner.rootSemanticsNode.find { it.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "插入" } == true } != null
+            })
+            assertEquals("draft", state.markdown)
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test
     fun localizedIconsShowHintsEvenWhenDisabled() {
         val state = MarkdownEditorState("icons", "")

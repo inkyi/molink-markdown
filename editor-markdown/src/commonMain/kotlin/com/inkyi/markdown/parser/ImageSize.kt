@@ -30,5 +30,13 @@ fun EditContext.resizeImage(syntax: MarkdownSyntax, percent: Int?, imageStart: I
         else -> title.first() + content + title.last()
     }
     val from = if (value.isEmpty() && text[start - 1] == ' ') start - 1 else start
-    return replace(from, start + (title?.length ?: 0), value, EditorSelection(image.range.start + 1))
+    // 调整预览尺寸时光标留在引用边界，避免切入源码编辑。
+    val to = start + (title?.length ?: 0)
+    val caret = when {
+        selection.collapsed && selection.head == image.range.endExclusive ->
+            image.range.endExclusive + value.length - (to - from)
+        imageStart != null || selection.start == image.range.start -> image.range.start
+        else -> image.range.start + 1
+    }
+    return replace(from, to, value, EditorSelection(caret))
 }

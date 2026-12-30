@@ -11,7 +11,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
+import androidx.compose.foundation.text.input.*
 import com.inkyi.markdown.core.EditContext
+import com.inkyi.markdown.core.SourceRange
 import kotlin.math.roundToInt
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -19,8 +21,41 @@ import androidx.compose.ui.text.*
 import androidx.compose.ui.unit.*
 import com.inkyi.markdown.parser.*
 
-internal data class ImageSlot(val offset: Int, val ref: MarkdownResource, val width: Int?, val start: Int) {
-    val space = "\n".repeat(width?.let { it / 10 + 1 } ?: 4)
+internal data class ImageSlot(
+    val offset: Int,
+    val ref: MarkdownResource,
+    val width: Int?,
+    val range: SourceRange,
+    val marker: SourceRange?,
+    val standalone: Boolean,
+) {
+    // 独占一行的图片直接复用引用行，行内图片仍排在文字下方。
+    val space = "\n".repeat((width?.let { it / 10 + 1 } ?: 4) - if (standalone) 1 else 0)
+}
+
+internal fun imageSlot(
+    text: String, range: SourceRange, ref: MarkdownResource, width: Int?,
+    caret: TextRange?, ime: TextRange?, limit: Int = text.length, display: (Int) -> Int,
+): ImageSlot? {
+    // 端点在引用外，插入完成后仍显示预览。进入引用时连同预留行一起撤掉。
+    fun intersects(value: TextRange?) =
+        value != null && value.min < range.endExclusive && value.max > range.start
+    if (intersects(caret) || intersects(ime)) return null
+    val end = range.endExclusive
+    val lineEnd = text.indexOf('\n', end).let { if (it < 0) limit else minOf(it, limit) }
+    val marker = if ((range.start until end).any { text[it] in "\r\n" }) null
+        else SourceRange(display(range.start), display(end))
+    val standalone = marker != null && (range.start == 0 || text[range.start - 1] == '\n') &&
+        (end == lineEnd || end + 1 == lineEnd && text[end] == '\r')
+    return ImageSlot(display(lineEnd), ref, width, range, marker, standalone)
+}
+
+// 仅替换显示缓冲区，保留原文坐标供选区、缩放和撤销使用。
+internal fun TextFieldBuffer.reserveImages(slots: List<ImageSlot>) {
+    for (slot in slots.asReversed()) slot.marker?.let {
+        replace(it.start, it.endExclusive, "\u200B".repeat(it.endExclusive - it.start))
+    }
+    for (slot in slots.asReversed()) insert(slot.offset, slot.space)
 }
 
 @Composable
@@ -49,8 +84,7 @@ internal fun MarkdownSyntax.imageSlots(caret: TextRange?, text: String = source.
     val folds = FoldMap(visible, caret, ime)
     return visible.mapNotNull { span ->
         val ref = span.resource?.takeIf { it.image } ?: return@mapNotNull null
-        val lineEnd = text.indexOf('\n', span.range.endExclusive).let { if (it < 0) text.length else it }
-        ImageSlot(folds.offset(lineEnd), ref, span.widthPercent, span.range.start)
+        imageSlot(text, span.range, ref, span.widthPercent, caret, ime, display = folds::offset)
     }
 }
 
@@ -63,7 +97,7 @@ internal fun InlineImages(slots: List<ImageSlot>, layout: TextLayoutResult, scro
         val at = slot.offset + added
         added += slot.space.length
         if (!text.startsWith(slot.space, at)) continue
-        val top = layout.getCursorRect(at + 1).top.toInt() - scroll
+        val top = layout.getCursorRect(if (slot.standalone) at else at + 1).top.toInt() - scroll
         val height = layout.getCursorRect(at + slot.space.length).bottom.toInt() - scroll - top
         if (top >= viewport || top + height <= 0 || height <= 0) continue
         key(slot.ref, index) {
@@ -83,8 +117,8 @@ private fun ResizePreview(slot: ImageSlot, host: MarkdownResourceHost, state: Ma
     val ui = LocalMarkdownLanguage.current
     val bitmap = resourceBitmap(slot.ref, host, colors) ?: return
     val density = LocalDensity.current
-    var preview by remember(slot.start) { mutableStateOf<Int?>(null) }
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    var preview by remember(slot.range.start) { mutableStateOf<Int?>(null) }
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
         val available = constraints.maxWidth.toFloat().coerceAtLeast(1f)
         val width = preview ?: slot.width
         val heightLimit = with(density) { 320.dp.toPx() }
@@ -94,12 +128,20 @@ private fun ResizePreview(slot: ImageSlot, host: MarkdownResourceHost, state: Ma
         val w = with(density) { (bitmap.width * scale).toDp() }
         val h = with(density) { (bitmap.height * scale).toDp() }
         Box(Modifier.size(w, h)) {
-            Image(bitmap, slot.ref.label, Modifier.fillMaxSize().clickable { host.tryOpen(slot.ref) })
+            Image(bitmap, slot.ref.label, Modifier.fillMaxSize().clickable {
+                if (state.readOnly) {
+                    host.tryOpen(slot.ref)
+                } else if (state.canEdit && state.markdown == syntax.source.text) {
+                    // 光标放在替代文本开头，不改正文或撤销历史。
+                    state.inputState.edit { selection = TextRange(slot.range.start + 2) }
+                    state.focusEditor()
+                }
+            })
         }
         if (state.canEdit && state.markdown == syntax.source.text) {
             val startWidth = slot.width ?: (bitmap.height * scale * 100 / heightLimit).roundToInt().coerceIn(10, 100)
             val touchSize = minOf(48.dp, maxWidth, maxHeight)
-            val x = minOf(w / 2, (maxWidth - touchSize) / 2)
+            val x = (w - touchSize / 2).coerceIn(0.dp, maxWidth - touchSize)
             val y = minOf(h / 2 - 9.dp, (maxHeight - touchSize) / 2)
             Box(Modifier.offset(x = x, y = y).size(touchSize)
                 .semantics {
@@ -108,11 +150,11 @@ private fun ResizePreview(slot: ImageSlot, host: MarkdownResourceHost, state: Ma
                     setProgress { value ->
                         if (!value.isFinite()) return@setProgress false
                         val percent = value.roundToInt().coerceIn(10, 100)
-                        state.context().resizeImage(syntax, percent, slot.start)?.let(state::applyTransaction) == true
+                        state.context().resizeImage(syntax, percent, slot.range.start)?.let(state::applyTransaction) == true
                     }
                 }
                 .pointerHoverIcon(PointerIcon.Hand)
-                .pointerInput(state, syntax.source, slot.start, available) {
+                .pointerInput(state, syntax.source, slot.range.start, available) {
                     var amount = 0f
                     var base: EditContext? = null
                     detectHorizontalDragGestures(
@@ -125,12 +167,12 @@ private fun ResizePreview(slot: ImageSlot, host: MarkdownResourceHost, state: Ma
                             val finalWidth = preview
                             preview = null
                             if (finalWidth != null) {
-                                base?.resizeImage(syntax, finalWidth, slot.start)?.let { state.applyTransaction(it) }
+                                base?.resizeImage(syntax, finalWidth, slot.range.start)?.let { state.applyTransaction(it) }
                             }
                         },
                     ) { change, delta ->
                         change.consume()
-                        amount = (amount + 200 * delta / available).coerceIn(10f, 100f)
+                        amount = (amount + 100 * delta / available).coerceIn(10f, 100f)
                         preview = amount.roundToInt()
                     }
                 }, contentAlignment = Alignment.Center) {
@@ -142,7 +184,7 @@ private fun ResizePreview(slot: ImageSlot, host: MarkdownResourceHost, state: Ma
                 }
             }
             preview?.let {
-                BasicText("$it%", Modifier.align(Alignment.TopCenter)
+                BasicText("$it%", Modifier.align(Alignment.TopStart)
                     .background(colors.accent, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 2.dp),
                     style = TextStyle(Color.White, 12.sp))
             }

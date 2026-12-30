@@ -149,7 +149,7 @@ internal fun TextFieldBuffer.highlight(
         FoldMap(spans, selection.takeUnless { !showCaret && it.collapsed }, composition)
     } else null
     folds?.hidden?.asReversed()?.forEach { delete(it.start, it.endExclusive) }
-    for (slot in slots.asReversed()) insert(slot.offset, slot.space)
+    reserveImages(slots)
     tables.forEach { reserveTable(it) }
     fun displayOffset(value: Int, ending: Boolean): Int {
         val pos = folds?.offset(value) ?: value
@@ -266,7 +266,7 @@ fun MarkdownEditor(
                     modifier = Modifier.fillMaxSize()
                         .focusRequester(requester)
                         .onFocusChanged { focused = it.isFocused }
-                        .onPreviewKeyEvent { state.handleShortcut(it) },
+                        .onPreviewKeyEvent { state.handleShortcut(it, slots) },
                     readOnly = locked,
                     inputTransformation = remember(state, options.smartLists) { state.listInput(options.smartLists) },
                     textStyle = LocalMarkdownTheme.current.body(colors),

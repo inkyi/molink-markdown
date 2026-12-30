@@ -6,6 +6,49 @@ import com.inkyi.markdown.parser.parseMarkdown
 import kotlin.test.*
 
 class LivePreviewTest {
+    @Test fun onlyActiveImageExpandsInBothLayouts() {
+        val prefix = "段落\n"
+        val image = "![a](<demo://one>)"
+        val raw = "$prefix$image\n$image"
+        val syntax = parseMarkdown(DocumentSnapshot("images", 0, raw))
+        val source = PageSource(PageIndex(syntax), raw)
+        val first = prefix.length
+        val end = first + image.length
+        fun check(caret: TextRange, expected: List<Int>) {
+            val slots = syntax.imageSlots(caret)
+            val page = source.page(first, raw.length, true, true, MarkdownColors(), caret)
+            assertEquals(expected, slots.map { it.range.start })
+            assertEquals(expected, page.slots.map { it.range.start })
+        }
+        check(TextRange(first), listOf(first, end + 1))
+        check(TextRange(end), listOf(first, end + 1))
+        check(TextRange(first + 2), listOf(end + 1))
+        check(TextRange(end - 1, first + 1), listOf(end + 1))
+        check(TextRange(end + 3), listOf(first))
+    }
+
+
+    @Test fun imagePlaceholdersKeepPageOffsetsAndSurroundingText() {
+        val prefix = "前一段\n"
+        val image = "![山](<demo://sunrise>)"
+        val body = "$image\n前${image}中${image}后\n[表](demo://sheet)"
+        val raw = prefix + body
+        val syntax = parseMarkdown(DocumentSnapshot("page", 0, raw))
+        val source = PageSource(PageIndex(syntax), raw)
+        fun page(live: Boolean, host: Boolean, ime: TextRange? = null) =
+            source.page(prefix.length, raw.length, live, host, MarkdownColors(), ime = ime)
+        val live = page(true, true)
+        assertEquals(listOf(true, false, false), live.slots.map { it.standalone })
+        val visible = live.output.text.replace("\u200B", "").replace("\n", "")
+        assertEquals("前中后[表](demo://sheet)", visible)
+        for (offset in 0..body.length) assertEquals(offset, live.source(live.display(offset)))
+        assertEquals(body, page(false, true).output.text)
+        assertEquals(body, page(true, false).output.text)
+        val ime = TextRange(prefix.length + 2, prefix.length + 3)
+        assertTrue(page(true, true, ime).output.text.startsWith(image))
+        assertEquals(2, syntax.imageSlots(null, raw, ime).size)
+    }
+
     @Test fun multipleImagesStayOnTheirLine() {
         val raw = "# ![a](demo://1) ![b](demo://2)\n下面"
         val doc = parseMarkdown(DocumentSnapshot("image", 0, raw))

@@ -3,7 +3,8 @@ package com.inkyi.markdown.sample
 import androidx.compose.ui.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.semantics.*
 import com.inkyi.markdown.compose.*
 import com.inkyi.markdown.parser.*
@@ -12,6 +13,145 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class PreviewTest {
+    @Test fun attachmentFeedbackFollowsSampleLanguage() {
+        val scene = ImageComposeScene(1220, 740) { App() }
+        try {
+            scene.settle()
+            for (label in listOf("EN", "Insert", "Insert attachment")) {
+                val button = scene.semanticsOwners.flatMap { it.rootSemanticsNode.nodes() }.first {
+                    SemanticsActions.OnClick in it.config &&
+                        (it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true ||
+                            it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true)
+                }
+                assertTrue(button.config[SemanticsActions.OnClick].action!!())
+                scene.settle()
+            }
+            assertTrue("Inserted · In memory only" in scene.texts(), scene.texts().toString())
+        } finally {
+            scene.close()
+        }
+    }
+
+
+    @Test fun imagesAlignWithLeftEdgeOfEachPane() {
+        val host = object : MarkdownResourceHost {
+            override suspend fun loadImage(resource: MarkdownResource) = ImageBitmap(80, 160).also {
+                Canvas(it).drawRect(0f, 0f, 80f, 160f, Paint().apply { color = Color.Red })
+            }
+            override fun open(resource: MarkdownResource) = Unit
+        }
+        for (mode in listOf(MarkdownEditorMode.LIVE_PREVIEW, MarkdownEditorMode.READING, MarkdownEditorMode.SPLIT)) {
+            val state = MarkdownEditorState("left", "![photo](demo://a)\n\n![half](demo://b \"width=50%\")")
+            val scene = ImageComposeScene(960, 820) {
+                MarkdownEditor(state, mode = mode, resourceHost = host)
+            }
+            try {
+                scene.settle()
+                val nodes = scene.semanticsOwners.first().rootSemanticsNode.nodes()
+                fun bounds(name: String) = nodes.single {
+                    it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(name) == true
+                }.boundsInRoot
+                val photo = bounds("photo")
+                val half = bounds("half")
+                if (mode == MarkdownEditorMode.LIVE_PREVIEW) {
+                    assertEquals(8f, photo.left, 1f)
+                    val handle = nodes.first { SemanticsActions.SetProgress in it.config }.boundsInRoot
+                    assertEquals(photo.right, handle.center.x, 1f)
+                }
+                assertEquals(photo.left, half.left, 1f)
+                scene.render().use { frame ->
+                    val pixels = frame.toComposeImageBitmap().toPixelMap()
+                    for (box in listOf(photo, half)) {
+                        assertEquals(Color.Red, pixels[box.left.toInt() + 2, box.center.y.toInt()], mode.name)
+                    }
+                }
+            } finally {
+                scene.close()
+            }
+        }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test fun insertImageSwitchesBetweenPreviewAndEditableSource() {
+        val scene = ImageComposeScene(960, 640) { App() }
+        fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.nodes() }
+        fun click(label: String) {
+            val node = nodes().first {
+                it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true &&
+                    SemanticsActions.OnClick in it.config
+            }
+            assertTrue(node.config[SemanticsActions.OnClick].action!!())
+            scene.settle()
+        }
+        fun displayed(): String {
+            val field = nodes().first { SemanticsActions.SetText in it.config }
+            val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            assertTrue(field.config[SemanticsActions.GetTextLayoutResult].action!!(layout))
+            return layout.single().layoutInput.text.text
+        }
+        try {
+            scene.settle()
+            val field = nodes().first { SemanticsActions.SetText in it.config }
+            assertTrue(field.config[SemanticsActions.SetText].action!!(androidx.compose.ui.text.AnnotatedString("")))
+            scene.settle()
+            click("插入")
+            click("插入图片")
+            scene.settle()
+            scene.save("insert-image-live")
+            assertTrue(nodes().any { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("山间日出") == true })
+            assertFalse("demo://sunrise" in displayed(), displayed())
+            val raw = "![山间日出](<demo://sunrise>)"
+            fun hasImage() = nodes().any {
+                it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("山间日出") == true
+            }
+            fun arrow(key: Key) {
+                scene.sendKeyEvent(KeyEvent(key, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(key, KeyEventType.KeyUp))
+                scene.settle()
+            }
+            click("山间日出")
+            assertEquals(raw, displayed())
+            assertFalse(hasImage())
+            scene.save("insert-image-edit")
+            val input = nodes().first { SemanticsActions.SetText in it.config }
+            assertTrue(input.config[SemanticsActions.InsertTextAtCursor].action!!(androidx.compose.ui.text.AnnotatedString("新")))
+            scene.settle()
+            val edited = "![新山间日出](<demo://sunrise>)"
+            assertEquals(edited, displayed())
+            assertTrue(input.config[SemanticsActions.SetSelection].action!!(edited.length, edited.length, true))
+            scene.settle()
+            assertFalse("sunrise" in displayed())
+            click("撤销")
+            scene.settle()
+            val restored = nodes().first { SemanticsActions.SetText in it.config }
+            assertTrue(restored.config[SemanticsActions.SetSelection].action!!(raw.length, raw.length, true))
+            scene.settle()
+            assertTrue(hasImage())
+            arrow(Key.DirectionLeft)
+            assertEquals(raw, displayed())
+            arrow(Key.DirectionRight)
+            assertTrue(hasImage())
+            val start = nodes().first { SemanticsActions.SetText in it.config }
+            assertTrue(start.config[SemanticsActions.SetSelection].action!!(0, 0, true))
+            scene.settle()
+            arrow(Key.DirectionRight)
+            assertEquals(raw, displayed())
+            arrow(Key.DirectionLeft)
+            assertTrue(hasImage())
+            val source = nodes().first {
+                it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "源码" } == true &&
+                    SemanticsActions.OnClick in it.config
+            }
+            assertTrue(source.config[SemanticsActions.OnClick].action!!())
+            scene.settle()
+            assertEquals("![山间日出](<demo://sunrise>)", displayed())
+            click("撤销")
+            assertEquals("", displayed())
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test fun hostToolUsesSharedHistory() {
         val state = MarkdownEditorState("custom", "原文")
         val options = MarkdownOptions(

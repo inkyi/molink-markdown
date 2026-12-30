@@ -4,6 +4,19 @@ import com.inkyi.markdown.parser.*
 import kotlin.test.*
 
 class ImageSizeTest {
+    @Test fun resizeKeepsPreviewAtReferenceBoundary() {
+        val state = MarkdownEditorState("resize", "")
+        val raw = "![a](<demo://one>)"
+        assertTrue(state.applyTransaction(state.context().replace(0, 0, raw)))
+        for (width in listOf(50, 100, null)) {
+            val ctx = state.context()
+            assertTrue(state.applyTransaction(ctx.resizeImage(parseMarkdown(ctx.document), width)!!))
+            assertEquals(state.markdown.length, state.selection.end)
+            assertEquals(1, parseMarkdown(state.context().document).imageSlots(state.selection).size)
+        }
+        assertEquals(raw, state.markdown)
+    }
+
     @Test fun duplicateAddressAndSingleUndo() {
         val source = "![a](demo://1) ![a](demo://1)"
         val state = MarkdownEditorState("images", source)

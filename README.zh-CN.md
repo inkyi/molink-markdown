@@ -114,6 +114,16 @@ fun NoteEditor(id: String, initialText: String, onEdit: (String) -> Unit) {
 
 第一条命令执行自检，第二条打开 `examples/host/note.md`。宿主优先查找 `build/maven-local`，如果本地发布过相同版本，会优先使用本地产物。
 
+### 插入图片和附件（未发布）
+
+在仓库根目录运行 `./gradlew :sample:desktopApp:run`。公开版 `0.1.0-rc.3` 尚未包含这个菜单。
+
+1. 切换到「源码」，将光标放在空行。
+2. 点击工具栏的圆圈加号，选择「插入图片」。另起一行，选择「插入附件」。
+3. 切换到「阅读」查看山间日出，点击「观察表.csv」预览表格内容。
+
+示例使用内置数据，不会上传文件。[SampleResources.kt](sample/shared/src/commonMain/kotlin/com/inkyi/markdown/sample/SampleResources.kt) 实现图片加载和附件预览，[App.kt](sample/shared/src/commonMain/kotlin/com/inkyi/markdown/sample/App.kt) 展示工具栏和编辑器如何共用宿主。接入自己的文件选择器和上传服务请看[图片与附件接入指南](docs/07-插件与扩展机制.md)。
+
 ## 详细文档
 
 - [操作指南与快捷键](docs/14-编辑器操作指南.md) · [公共 API 与会话](docs/06-公共API设计.md) · [图片与扩展接口](docs/07-插件与扩展机制.md)
@@ -128,7 +138,3 @@ fun NoteEditor(id: String, initialText: String, onEdit: (String) -> Unit) {
 ## 许可证
 
 项目采用 [Apache License 2.0](LICENSE)。Web 示例内置的 Noto Sans SC 字体遵循 [SIL Open Font License 1.1](sample/webApp/src/webMain/resources/OFL.txt)。
-
-### 工具栏插入图片与附件（未发布）
-
-通过 LocalMarkdownResourceOptions 按需提供图片或附件导入器。文件选择与存储由宿主实现，详见[接入示例](docs/06-公共API设计.md)。

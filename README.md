@@ -114,6 +114,16 @@ Select **EN** to switch the sample interface to English. Type `/task` at the sta
 
 The first command runs a self-check. The second opens `examples/host/note.md`. The host checks `build/maven-local` before Maven Central, so a locally published build of the same version takes precedence.
 
+### Insert an image or attachment (unreleased)
+
+Run `./gradlew :sample:desktopApp:run` from this checkout. The toolbar menu is not included in `0.1.0-rc.3`.
+
+1. Select **EN**, switch to **Source**, and place the cursor on a blank line.
+2. Click the circled plus → **Insert image**. On a new line, choose **Insert attachment**.
+3. Switch to **Read** to see the sunrise. Click **observations.csv** to preview the CSV.
+
+The sample uses built-in data and never uploads files. See [SampleResources.kt](sample/shared/src/commonMain/kotlin/com/inkyi/markdown/sample/SampleResources.kt) for the importers and [App.kt](sample/shared/src/commonMain/kotlin/com/inkyi/markdown/sample/App.kt) for toolbar and editor wiring. To use real files, have each importer call your picker, save the selection and return the resulting URIs in order. [Integration guide in Chinese](docs/07-插件与扩展机制.md).
+
 ## Documentation
 
 The detailed guides are in Simplified Chinese.
@@ -130,7 +140,3 @@ To [report a bug](https://github.com/inkyi/molink-markdown/issues), include the 
 ## License
 
 [Apache License 2.0](LICENSE). The web sample bundles Noto Sans SC under the [SIL Open Font License 1.1](sample/webApp/src/webMain/resources/OFL.txt).
-
-### Optional resource actions (unreleased)
-
-Provide `LocalMarkdownResourceOptions` around `MarkdownToolbar` to enable image or attachment pickers. Your importer stores files and returns a list of `MarkdownResource` values. Return an empty list to cancel. See the [host example](docs/06-公共API设计.md).

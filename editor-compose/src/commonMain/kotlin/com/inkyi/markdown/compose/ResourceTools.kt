@@ -7,7 +7,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -37,6 +41,7 @@ internal fun ResourceTools(state: MarkdownEditorState, colors: MarkdownColors, e
     if (actions.isEmpty()) return
     val labels = LocalMarkdownToolbarLabels.current
     fun label(key: MarkdownToolbarText) = labels(key).ifBlank { key.chinese }
+    val focus = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     var expanded by remember(state, editable) { mutableStateOf(false) }
     var busy by remember(state) { mutableStateOf(false) }
@@ -71,13 +76,25 @@ internal fun ResourceTools(state: MarkdownEditorState, colors: MarkdownColors, e
         }
         if (expanded) {
             val shape = RoundedCornerShape(8.dp)
+            fun dismiss() {
+                expanded = false
+                // 弹层会消费第一次外部点击，主动解除触发按钮的焦点及提示。
+                focus.clearFocus()
+            }
             Popup(
                 alignment = Alignment.TopStart,
                 offset = androidx.compose.ui.unit.IntOffset(0, height),
-                onDismissRequest = { expanded = false },
+                onDismissRequest = ::dismiss,
                 properties = PopupProperties(focusable = true),
             ) {
-                Column(Modifier.background(colors.codeBackground, shape)
+                val menuFocus = remember { FocusRequester() }
+                LaunchedEffect(Unit) { menuFocus.requestFocus() }
+                Column(Modifier.onPreviewKeyEvent {
+                    if (it.key == Key.Escape && it.type == KeyEventType.KeyDown) {
+                        dismiss()
+                        true
+                    } else false
+                }.focusRequester(menuFocus).background(colors.codeBackground, shape)
                     .border(1.dp, colors.muted.copy(alpha = 0.35f), shape).padding(4.dp)) {
                     for ((key, importer) in actions) {
                         Tool(label(key), label(key), colors, editable && !busy, icon(key)) { start(importer) }

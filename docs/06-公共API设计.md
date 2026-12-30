@@ -53,9 +53,11 @@ CompositionLocalProvider(LocalMarkdownToolbarLabels provides { key -> key.englis
 }
 ```
 
-其他语言可以按 MarkdownToolbarText 枚举键从宿主词条表查值，缺少翻译时返回 key.chinese 或 key.english。该映射覆盖主工具栏的 22 条操作说明和 5 条剪贴板状态。示例顶栏、表格编辑面板、查找框及代码块内的独立按钮仍由各自组件管理。
+其他语言可以按 MarkdownToolbarText 枚举键从宿主词条表查值，缺少翻译时返回 key.chinese 或 key.english。该映射覆盖主工具栏的操作说明、资源菜单文案和剪贴板状态。示例顶栏、表格编辑面板、查找框及代码块内的独立按钮仍由各自组件管理。
 
 ## 工具栏资源插入（未发布）
+
+[运行图片与附件案例，或接入自己的上传服务](07-插件与扩展机制.md)。
 
 用 `LocalMarkdownResourceOptions` 在工具栏外提供可选导入器。未配置时隐藏入口，单项直接触发，两项显示菜单。`MarkdownOptions.hiddenTools` 可隐藏 Insert、InsertImage 或 InsertAttachment。文案沿用 LocalMarkdownToolbarLabels。独立配置保留了 MarkdownOptions 的构造与 copy 签名。
 

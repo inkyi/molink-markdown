@@ -10,6 +10,7 @@ import com.inkyi.markdown.parser.*
 
 /** 解析可以滞后于输入。只投影未改变的区间，所有交互仍使用原始语法节点校验版本。 */
 internal class PageIndex(val syntax: MarkdownSyntax) {
+    val hasImages = syntax.spans.any { it.resource?.image == true }
     private val fences = syntax.spans.filter { it.fenceBody != null }
 
     fun parts(start: Int, end: Int): List<SyntaxSpan> {
@@ -79,8 +80,7 @@ internal class PageSource(val index: PageIndex, val text: String, caret: Int = -
         val slots = if (live && images) parts.mapNotNull { (span, range) ->
             val ref = span.resource?.takeIf { it.image } ?: return@mapNotNull null
             if (grids.keys.any { range.start in it.start until it.endExclusive }) return@mapNotNull null
-            val at = raw.indexOf('\n', range.endExclusive - begin).let { if (it < 0) raw.length else it }
-            ImageSlot(at, ref, span.widthPercent, span.range.start)
+            imageSlot(text, range, ref, span.widthPercent, selection, ime, end) { it - begin }
         } else emptyList()
         val result = PageVisual(syntax, slots)
         result.tables = grids.positionTables { result.display(it - begin) }
@@ -92,8 +92,11 @@ internal class PageSource(val index: PageIndex, val text: String, caret: Int = -
             pos = slot.offset
         }
         builder.append(raw.substring(pos))
-        if (result.tables.isNotEmpty()) {
+        if (result.tables.isNotEmpty() || slots.isNotEmpty()) {
             val output = builder.toAnnotatedString().text.toCharArray()
+            for (slot in slots) slot.marker?.let {
+                output.fill('\u200B', result.display(it.start), result.display(it.endExclusive, true))
+            }
             for (table in result.tables) {
                 for (i in table.start until table.end) if (output[i] != '\n') output[i] = '\u200B'
             }
@@ -149,7 +152,7 @@ internal class PageVisual(val syntax: MarkdownSyntax, val slots: List<ImageSlot>
     }
 
     fun applyTo(buffer: TextFieldBuffer) {
-        for (slot in slots.asReversed()) buffer.insert(slot.offset, slot.space)
+        buffer.reserveImages(slots)
         tables.forEach { buffer.reserveTable(it) }
         for (style in output.spanStyles) buffer.addStyle(style.item, style.start, style.end)
     }

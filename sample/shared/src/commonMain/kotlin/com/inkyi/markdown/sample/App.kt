@@ -13,8 +13,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.inkyi.markdown.compose.*
 import com.inkyi.markdown.parser.*
-import androidx.compose.ui.graphics.ImageBitmap
-import kotlinx.coroutines.launch
 
 private fun modes(ui: MarkdownLanguage) = mapOf(
     MarkdownEditorMode.SOURCE to ui.text("源码", "Source"),
@@ -55,34 +53,25 @@ fun App() {
     var dark by remember { mutableStateOf(false) }
     var mode by remember { mutableStateOf(MarkdownEditorMode.LIVE_PREVIEW) }
     val reading = mode == MarkdownEditorMode.READING
-    val scope = rememberCoroutineScope()
     var ui by remember { mutableStateOf(MarkdownLanguage.Chinese) }
     val modes = modes(ui)
-    var message by remember(ui) { mutableStateOf(ui.text("示例 · 仅在内存中编辑", "Demo · In memory only")) }
-    val host = remember {
-        object : MarkdownImageHost {
-            private val images = mutableMapOf<String, ImageBitmap>()
-            override suspend fun storeImages(images: List<ImageBitmap>) = images.map {
-                val id = this.images.size + 1
-                val uri = "demo://image/$id"
-                this.images[uri] = it
-                MarkdownResource(ui.text("图片 $id", "Image $id"), uri, true)
-            }
-            override fun onImageImport(result: ImportResult) {
-                message = if (result == ImportResult.INSERTED) ui.text("图片已插入 · 仅在内存中", "Image added · In memory only") else ui.text("图片未插入 · $result", "Image not inserted · $result")
-            }
-            override suspend fun loadImage(resource: MarkdownResource) = images[resource.uri]
-            override fun open(resource: MarkdownResource) {
-                message = ui.text("资源 · ", "Resource · ") + resource.label
-            }
-        }
-    }
+    var message by remember { mutableStateOf<String?>(null) }
+    var csv by remember { mutableStateOf<String?>(null) }
+    val host = remember { SampleResources({ ui }, { message = it }, { csv = it }) }
     var enabled by remember { mutableStateOf(true) }
     val theme = if (dark) MarkdownTheme.Dark else MarkdownTheme.Light
     val ink = theme.colors
     val paper = if (dark) Color(0xFF172127) else Color(0xFFFFFEFB)
     val rail = if (dark) Color(0xFF101A20) else Color(0xFFF0F4F1)
     MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+        csv?.let { content ->
+            AlertDialog(
+                onDismissRequest = { csv = null },
+                title = { Text(ui.text("观察表.csv", "observations.csv")) },
+                text = { Text(content, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace) },
+                confirmButton = { TextButton(onClick = { csv = null }) { Text(ui.text("关闭", "Close")) } },
+            )
+        }
         ProvideMarkdownLanguage(ui) {
             ProvideMarkdownTheme(theme) {
                 Column(Modifier.fillMaxSize().background(rail).safeDrawingPadding().imePadding()) {
@@ -112,26 +101,21 @@ fun App() {
                                 TextButton(enabled = state.composition == null && !state.editingTable, onClick = { enabled = !enabled }) {
                                     Text(if (enabled) ui.text("无样式", "Plain") else ui.text("高亮", "Highlight"), color = ink.accent)
                                 }
-                                TextButton(enabled = state.canEdit && !state.editingTable, onClick = {
-                                    scope.launch {
-                                        val result = state.importResources {
-                                            listOf(MarkdownResource("观察表.csv", "demo://sheet"))
-                                        }
-                                        message = if (result == ImportResult.INSERTED) ui.text("已插入示例附件", "Sample attached") else ui.text("未插入附件", "Attachment skipped")
-                                    }
-                                }) { Text(ui.text("示例附件", "Attachment"), color = ink.accent) }
                             } else {
                                 TextButton(onClick = { state.outlineVisible = !state.outlineVisible }) { Text(ui.text("大纲", "Outline"), color = ink.accent) }
                                 TextButton(onClick = { state.search.open() }) { Text(ui.text("查找", "Find"), color = ink.accent) }
                             }
                             TextButton(onClick = {
+                                message = null
                                 ui = if (ui == MarkdownLanguage.English) MarkdownLanguage.Chinese else MarkdownLanguage.English
                             }) { Text(ui.text("EN", "中文"), color = ink.accent) }
                         }
                         TextButton(onClick = { dark = !dark }) { Text(if (dark) ui.text("浅色", "Light") else ui.text("深色", "Dark"), color = ink.accent) }
                     }
                     if (!reading) Box(Modifier.fillMaxWidth().background(paper), contentAlignment = Alignment.Center) {
-                        MarkdownToolbar(state, Modifier.widthIn(max = 820.dp).fillMaxWidth().padding(horizontal = 12.dp), ink)
+                        CompositionLocalProvider(LocalMarkdownResourceOptions provides host.options) {
+                            MarkdownToolbar(state, Modifier.widthIn(max = 820.dp).fillMaxWidth().padding(horizontal = 12.dp), ink)
+                        }
                     }
                     HorizontalDivider(color = ink.muted.copy(alpha = 0.18f))
                     Box(Modifier.fillMaxWidth().weight(1f).background(paper), contentAlignment = Alignment.TopCenter) {
@@ -155,7 +139,7 @@ fun App() {
                             }
                             !reading && state.largeDocument -> ui.text("大文档 · 分段编辑", "Large document · Paged")
                             !reading && state.limitedHighlighting -> ui.text("大文档 · 光标附近高亮", "Large document · Local highlights")
-                            else -> message
+                            else -> message ?: ui.text("示例 · 仅在内存中编辑", "Demo · In memory only")
                         }
                         Text(status, Modifier.weight(1f), maxLines = 1, color = ink.muted, fontSize = 12.sp)
                         val lines = remember(state.snapshot) { state.snapshot.text.count { it == '\n' } + 1 }

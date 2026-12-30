@@ -46,7 +46,7 @@ internal fun Map<SourceRange, MarkdownTable>.positionTables(offset: (Int) -> Int
 
 internal fun List<ImageSlot>.outsideTables(tables: Map<SourceRange, MarkdownTable>) =
     if (tables.isEmpty()) this else filterNot { image ->
-        tables.keys.any { image.start in it.start until it.endExclusive }
+        tables.keys.any { image.range.start in it.start until it.endExclusive }
     }
 
 // 逐行占位，保留换行和折叠后的 UTF-16 长度，后续图片与样式无需二次偏移。
