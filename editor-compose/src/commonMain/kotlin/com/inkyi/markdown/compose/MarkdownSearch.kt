@@ -23,14 +23,6 @@ class MarkdownSearch internal constructor(private val state: MarkdownEditorState
     internal var request by mutableIntStateOf(0)
         private set
 
-    /** 全部替换允许生成的 UTF-16 长度。超过预算的文档仍可缩短。 */
-    var maxReplacementLength: Int
-        get() = limit
-        set(value) {
-            require(value >= 0)
-            limit = value
-        }
-    private var limit by mutableIntStateOf(8 * 1024 * 1024)
     private var cached: SearchIndex? = null
 
     private fun indexFor(text: String, term: String, exact: Boolean): SearchIndex? =
@@ -58,7 +50,7 @@ class MarkdownSearch internal constructor(private val state: MarkdownEditorState
         val growth = replacement.length - term.length
         if (term.isEmpty() || growth <= 0) return false
         val text = state.markdown
-        val allowed = (maxOf(text.length, limit) - text.length) / growth
+        val allowed = (maxOf(text.length, state.limits.maxReplacementLength) - text.length) / growth
         if (allowed >= text.length / term.length) return false
         val exact = matchCase
         indexFor(text, term, exact)?.let { return it.size > allowed }

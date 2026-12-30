@@ -29,13 +29,13 @@ private fun String.fenceBefore(before: Int, from: Int = 0, initial: String = "")
 }
 
 /** 每个编辑器独立持有。当前行之前的原文一致时复用结果，不依赖异步解析进度。 */
-class FenceCache {
+internal class FenceCache {
     private var previous = ""
     private var line = 0
     private var marker = ""
 
     internal fun contains(text: String, start: Int): Boolean {
-        val reuse = start >= line && text.regionMatches(0, previous, 0, line)
+        val reuse = start >= line && (text === previous || text.regionMatches(0, previous, 0, line))
         if (reuse && start == line) return marker.isNotEmpty()
         marker = if (reuse) text.fenceBefore(start, line, marker) else text.fenceBefore(start)
         previous = text
@@ -51,7 +51,9 @@ class FenceCache {
 }
 
 /** 按原文坐标返回替代一次换行的改动。普通换行交还输入组件。 */
-fun continueList(text: String, caret: Int, cache: FenceCache? = null): TextChange? {
+fun continueList(text: String, caret: Int): TextChange? = continueList(text, caret, null)
+
+internal fun continueList(text: String, caret: Int, cache: FenceCache?): TextChange? {
     if (caret !in 0..text.length) return null
     val start = text.lineStart(caret)
     val end = text.indexOf('\n', caret).let { if (it < 0) text.length else it }

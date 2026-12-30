@@ -3,7 +3,6 @@ package com.inkyi.markdown.compose
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.ui.text.TextRange
 import com.inkyi.markdown.parser.MarkdownCommand
-import com.inkyi.markdown.parser.continueList
 import com.inkyi.markdown.parser.format
 
 fun MarkdownEditorState.execute(command: MarkdownCommand): Boolean {
@@ -23,7 +22,7 @@ internal fun MarkdownEditorState.listInput(enabled: Boolean = true) = InputTrans
     if (!after.regionMatches(0, before, 0, at) ||
         !after.regionMatches(at + 1, before, at, before.length - at)
     ) return@InputTransformation
-    val edit = continueList(before, at, fenceCache) ?: return@InputTransformation
+    val edit = analysis.continueList(before, at) ?: return@InputTransformation
     replace(edit.start, edit.end + 1, edit.replacement)
     selection = TextRange(edit.start + edit.replacement.length)
 }

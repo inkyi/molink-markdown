@@ -12,7 +12,7 @@ import kotlinx.coroutines.*
 @Composable
 internal fun Suggestions(state: MarkdownEditorState, colors: MarkdownColors, provider: CompletionProvider?) {
     val base = remember(state.markdown, state.selection, state.snapshot) { state.context() }
-    val query = remember(base) { base.completionQuery(state.fenceCache) } ?: return
+    val query = remember(base) { state.analysis.completionQuery(base) } ?: return
     var dismissed by remember(base) { mutableStateOf(false) }
     if (dismissed) return
     val ui = LocalMarkdownLanguage.current
@@ -41,7 +41,7 @@ internal fun Suggestions(state: MarkdownEditorState, colors: MarkdownColors, pro
     var selected by remember(base, options) { mutableIntStateOf(0) }
     fun accept(item: CompletionItem) {
         if (!state.canEdit) return
-        base.complete(item, state.fenceCache)?.let { state.applyTransaction(it) }
+        state.analysis.complete(base, item)?.let { state.applyTransaction(it) }
         state.focusEditor()
     }
     val list = rememberLazyListState()

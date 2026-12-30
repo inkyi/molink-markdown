@@ -19,10 +19,10 @@ internal actual fun platformImages(focused: Boolean, receive: ReceiveImages): Mo
         if (uris.isEmpty() || uris.any { it.scheme != "content" ||
                 runCatching { resolver.getType(it) }.getOrNull()?.startsWith("image/") != true }
         ) return@ReceiveContentListener content
-        receive {
+        receive { limits ->
             withContext(Dispatchers.IO) {
-                require(uris.size <= 4)
-                val budget = ImagePixelBudget()
+                require(uris.size <= limits.maxImagesPerBatch)
+                val budget = ImagePixelBudget(limits)
                 uris.map { uri ->
                     val bytes = requireNotNull(resolver.openInputStream(uri)).use { stream ->
                         val out = java.io.ByteArrayOutputStream()
@@ -30,7 +30,7 @@ internal actual fun platformImages(focused: Boolean, receive: ReceiveImages): Mo
                         while (true) {
                             val n = stream.read(buf)
                             if (n < 0) break
-                            require(out.size() + n <= MAX_IMAGE_BYTES)
+                            require(n <= limits.maxImageBytes - out.size())
                             out.write(buf, 0, n)
                         }
                         out.toByteArray()

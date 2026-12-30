@@ -86,7 +86,12 @@ fun DocumentTools(
 
 ## 独立宿主接入变更（未发布）
 
-- 保存、关闭和外部刷新前检查 `state.hasPendingEdits`。它表示尚待确认的输入或表格草稿，不能用它判断已确认的正文是否写盘。观察到候选原样确认时仍需等待一帧。若 `interruptedDraft` 非空，征得用户同意后可调用 `state.acceptInterruptedDraft()`，成功后读取 `state.markdown` 持久化。使用 `DocumentSession` 时调用会话上的同名方法，保留保存期间的互斥保护。
+- 保存、关闭和外部刷新前检查 `state.hasUncommittedInput`。它表示尚待确认的输入或表格草稿，不能用它判断已确认的正文是否写盘。观察到候选原样确认时仍需等待一帧。若 `interruptedDraft` 非空，征得用户同意后可调用 `state.acceptInterruptedDraft()`，成功后读取 `state.markdown` 持久化。使用 `DocumentSession` 时调用会话上的同名方法，保留保存期间的互斥保护。
 - 表格打开时 `canEdit` 为 false，普通正文事务、撤销、重做及新资源导入均被阻止。在途导入返回时若表格已打开，正文事务返回失效结果，宿主已存储的资源由宿主管理。
-- `state.search.maxReplacementLength` 默认值为 8,388,608 个 UTF-16 单元，仅限制全部替换造成的扩张。超过该长度的已有正文仍可等长替换或缩短。`exceedsReplacementLimit` 为 true 时，全部替换返回 false，原文和撤销记录不变。
-- `CompletionQuery.commands()` 默认按 `SlashCommand.id` 匹配。自定义本地化可传入 `present` 映射函数，Compose 自带中英文展示及本地化检索。格式、补全及列表 API 增加可选参数，使用新版本需重新编译调用方。
+- `state.limits.maxReplacementLength` 默认值为 8,388,608 个 UTF-16 单元，仅限制全部替换造成的扩张。超过该长度的已有正文仍可等长替换或缩短。`exceedsReplacementLimit` 为 true 时，全部替换返回 false，原文和撤销记录不变。
+- `CompletionQuery.commands()` 默认按 `SlashCommand.id` 匹配。自定义本地化可传入 `present` 映射函数，Compose 自带中英文展示及本地化检索。自定义展示时仍按稳定 ID 和展示标签检索。默认表格模板为空单元格，Compose 按界面语言填充表头。
+
+- 接受中断候选会立即同步快照。若正文发生变化且编辑器已挂载，触发一次正文通知。未挂载时直接读取快照，重新挂载不重放通知。
+- `state.limits = EditorLimits(...)` 为单个编辑器配置全部替换长度、粘贴或拖放图片数量、单文件字节和总像素预算。会话刷新保留配置。图片操作按开始时的配置执行。
+- 一次性命令直接调用 `continueList`、`completionQuery` 和 `complete`。连续编辑可按文档持有 `MarkdownAnalysisSession`，在同一线程调用其对应方法，结束后释放或调用 `clear()`。无需自行创建围栏缓存。
+- 对超出 4096 个 UTF-16 单元且语法归属不明确的格式选区，请提供当前版本的解析快照。缺少快照时拒绝有歧义的操作，避免在输入线程解析超长片段。

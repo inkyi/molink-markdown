@@ -7,7 +7,10 @@ enum class MarkdownCommand {
     H1, H2, H3, H4, H5, H6, QUOTE, BULLET, NUMBER, TASK, INDENT, OUTDENT,
 }
 
-fun EditContext.format(command: MarkdownCommand, syntax: MarkdownSyntax? = null): EditTransaction? = when (command) {
+fun EditContext.format(command: MarkdownCommand): EditTransaction? = format(command, null)
+
+/** 仅复用同一文档版本的解析结果。 */
+fun EditContext.format(command: MarkdownCommand, syntax: MarkdownSyntax?): EditTransaction? = when (command) {
     MarkdownCommand.BOLD -> wrap("**", syntax)
     MarkdownCommand.ITALIC -> wrap("*", syntax)
     MarkdownCommand.STRIKE -> wrap("~~", syntax)

@@ -11,7 +11,19 @@ fun interface CompletionProvider {
 
 private val token = Regex("""(?:^|\s)(/|@|\[\[)([\w\u0080-\uFFFF-]{0,48})$""")
 
-fun EditContext.completionQuery(cache: FenceCache? = null): CompletionQuery? {
+/** 每个活跃文档独立持有，在同一线程使用。一次性调用可直接使用同名顶层函数。 */
+class MarkdownAnalysisSession {
+    private val fences = FenceCache()
+
+    fun continueList(text: String, caret: Int) = continueList(text, caret, fences)
+    fun completionQuery(context: EditContext) = context.completionQuery(fences)
+    fun complete(context: EditContext, item: CompletionItem) = context.complete(item, fences)
+    fun clear() = fences.clear()
+}
+
+fun EditContext.completionQuery(): CompletionQuery? = completionQuery(null)
+
+private fun EditContext.completionQuery(cache: FenceCache?): CompletionQuery? {
     if (!selection.collapsed) return null
     val end = selection.end
     val match = token.find(text.substring((end - 52).coerceAtLeast(0), end)) ?: return null
@@ -26,7 +38,9 @@ fun EditContext.completionQuery(cache: FenceCache? = null): CompletionQuery? {
     return CompletionQuery(trigger, query, start)
 }
 
-fun EditContext.complete(item: CompletionItem, cache: FenceCache? = null): EditTransaction? {
+fun EditContext.complete(item: CompletionItem): EditTransaction? = complete(item, null)
+
+private fun EditContext.complete(item: CompletionItem, cache: FenceCache?): EditTransaction? {
     val token = completionQuery(cache) ?: return null
     if (item.caret !in 0..item.markdown.length) return null
     return replace(token.start, selection.end, item.markdown, EditorSelection(token.start + item.caret))
@@ -40,8 +54,13 @@ enum class SlashCommand(val id: String, val markdown: String, val caret: Int = m
     TABLE("table", MarkdownTable().render(), 2), LINK("link", "[]()", 1), RULE("rule", "---\n"),
 }
 
+fun CompletionQuery.commands(): List<CompletionItem> = commands { CompletionItem(it.id, it.markdown, it.caret) }
+
 fun CompletionQuery.commands(
-    present: (SlashCommand) -> CompletionItem = { CompletionItem(it.id, it.markdown, it.caret) },
+    present: (SlashCommand) -> CompletionItem,
 ): List<CompletionItem> = if (trigger == "/") {
-    SlashCommand.entries.map(present).filter { it.label.contains(query, ignoreCase = true) }
+    SlashCommand.entries.mapNotNull { command ->
+        val item = present(command)
+        item.takeIf { command.id.contains(query, ignoreCase = true) || it.label.contains(query, ignoreCase = true) }
+    }
 } else emptyList()

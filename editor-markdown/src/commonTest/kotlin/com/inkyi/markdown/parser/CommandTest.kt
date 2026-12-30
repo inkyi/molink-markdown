@@ -92,9 +92,9 @@ class CommandTest {
         }
     }
     @Test fun cachedFenceTracksPrefixChanges() {
-        val cache = FenceCache()
+        val session = MarkdownAnalysisSession()
         for (text in listOf("~~~\n- a", "~~~\n- ab", "~~~\n- ab\n- c", "~~~\n- ab\n- c\n~~~\n- d", "abc\n- ab", "~~~\n~~~\n- a", "- abc")) {
-            assertEquals(continueList(text, text.length), continueList(text, text.length, cache))
+            assertEquals(continueList(text, text.length), session.continueList(text, text.length))
         }
     }
 

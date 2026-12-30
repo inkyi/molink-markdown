@@ -27,7 +27,7 @@ class DocumentSession private constructor(val id: String, private val store: Mar
         private set
     val closed get() = editor.retired
     val dirty get() = editor.markdown != saved.markdown || pending
-    private val pending get() = editor.hasPendingEdits
+    private val pending get() = editor.hasUncommittedInput
 
     private suspend inline fun exclusive(action: () -> Boolean): Boolean {
         if (closed || busy || pending) return false
@@ -45,7 +45,7 @@ class DocumentSession private constructor(val id: String, private val store: Mar
         if (dirty) return@exclusive false
         editor.retired = true
         saved = next
-        editor = MarkdownEditorState(id, next.markdown)
+        editor = MarkdownEditorState(id, next.markdown).also { it.limits = editor.limits }
         true
     }
 

@@ -16,7 +16,8 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
     internal var tableCells: TableCells? = null
     internal var tableBase by mutableStateOf<EditContext?>(null)
     internal var latestSyntax: MarkdownSyntax? = null
-    internal val fenceCache = FenceCache()
+    internal val analysis = MarkdownAnalysisSession()
+    var limits by mutableStateOf(EditorLimits())
     val search = MarkdownSearch(this)
     internal val inputState = TextFieldState(initialMarkdown, TextRange.Zero)
     var snapshot by mutableStateOf(DocumentSnapshot(documentId, 0, initialMarkdown))
@@ -35,7 +36,7 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
     private val pendingInput get() = composition != null || interruptedDraft != null || composingDraft == markdown
 
     /** 宿主在保存、关闭或切换文档前检查，包含等待确认的输入法候选和表格草稿。 */
-    val hasPendingEdits: Boolean get() = pendingInput || editingTable
+    val hasUncommittedInput: Boolean get() = pendingInput || editingTable
 
     private val writable get() = !retired && !readOnly && composition == null
     internal val canNavigate get() = !retired && composition == null && !editingTable
@@ -112,7 +113,7 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
         onAcceptedChange = null
         mountGeneration++
         latestSyntax = null
-        fenceCache.clear()
+        analysis.clear()
         if (composition != null || markdown == composingDraft) {
             interruptedDraft = markdown
         } else if (markdown != interruptedDraft) {

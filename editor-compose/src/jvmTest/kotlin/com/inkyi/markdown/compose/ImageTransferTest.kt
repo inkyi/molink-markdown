@@ -29,9 +29,10 @@ class ImageTransferTest {
             override fun isDataFlavorSupported(flavor: DataFlavor) = flavor == DataFlavor.imageFlavor
             override fun getTransferData(flavor: DataFlavor) = BufferedImage(40, 16, BufferedImage.TYPE_INT_RGB)
         }
-        val bitmap = assertNotNull(data.images()).invoke().single()
+        val bitmap = assertNotNull(data.images()).invoke(EditorLimits()).single()
         assertEquals(40, bitmap.width)
         assertEquals(16, bitmap.height)
-        assertFails { checkImageSize(65536, 65536) }
+        assertFails { ImagePixelBudget().reserve(65536, 65536) }
+        assertFails { assertNotNull(data.images()).invoke(EditorLimits(maxTotalPixels = 639)) }
     }
 }

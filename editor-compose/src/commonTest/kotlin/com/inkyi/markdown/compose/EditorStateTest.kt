@@ -32,4 +32,10 @@ class EditorStateTest {
         assertTrue("Header 1" in table.markdown)
         assertEquals(2, table.caret)
     }
+
+    @Test fun rejectInvalidBudgets() {
+        assertFailsWith<IllegalArgumentException> { EditorLimits(maxTotalPixels = 0) }
+        assertFailsWith<IllegalArgumentException> { EditorLimits(maxImagesPerBatch = -1) }
+        assertFailsWith<IllegalArgumentException> { EditorLimits(maxImageBytes = 0) }
+    }
 }

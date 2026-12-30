@@ -3,7 +3,7 @@ package com.inkyi.markdown.parser
 import com.inkyi.markdown.core.*
 
 data class MarkdownTable(
-    val rows: List<List<String>> = listOf(listOf("标题一", "标题二"), listOf("", "")),
+    val rows: List<List<String>> = listOf(listOf("", ""), listOf("", "")),
     val separators: List<String> = listOf("---", "---"),
 ) {
     fun render(newline: String = "\n"): String {

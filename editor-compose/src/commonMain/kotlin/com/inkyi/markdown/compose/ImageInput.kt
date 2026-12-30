@@ -12,25 +12,19 @@ interface MarkdownImageHost : MarkdownResourceHost {
     fun onImageImport(result: ImportResult)
 }
 
-private const val MAX_IMAGE_PIXELS = 16_000_000L
-internal const val MAX_IMAGE_BYTES = 16 * 1024 * 1024
-internal fun checkImageSize(width: Int, height: Int) {
-    require(width > 0 && height > 0 && width.toLong() * height <= MAX_IMAGE_PIXELS)
-}
-
-/** 逐张解码前扣减预算，避免批量导入同时持有多份大位图。 */
-internal class ImagePixelBudget {
-    private var remaining = MAX_IMAGE_PIXELS
+/** 按批次扣减像素预算，拒绝无效尺寸。 */
+internal class ImagePixelBudget(limits: EditorLimits = EditorLimits()) {
+    private var remaining = limits.maxTotalPixels
 
     fun reserve(width: Int, height: Int) {
-        checkImageSize(width, height)
+        require(width > 0 && height > 0)
         val pixels = width.toLong() * height
         require(pixels <= remaining)
         remaining -= pixels
     }
 }
 
-internal typealias ReceiveImages = (suspend () -> List<ImageBitmap>) -> Unit
+internal typealias ReceiveImages = (suspend (EditorLimits) -> List<ImageBitmap>) -> Unit
 
 @Composable
 internal fun imageInput(state: MarkdownEditorState, host: MarkdownResourceHost?, focused: Boolean): Modifier {
@@ -40,8 +34,9 @@ internal fun imageInput(state: MarkdownEditorState, host: MarkdownResourceHost?,
     return platformImages(focused && state.canEdit) { load ->
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             val result = state.importResources {
-                val images = load()
-                require(images.size in 1..4)
+                val limits = state.limits
+                val images = load(limits)
+                require(images.size in 1..limits.maxImagesPerBatch)
                 val refs = host.storeImages(images)
                 require(refs.size == images.size && refs.all { it.image })
                 refs

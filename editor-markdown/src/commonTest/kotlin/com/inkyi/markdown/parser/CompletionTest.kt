@@ -16,4 +16,11 @@ class CompletionTest {
         assertEquals("李", base("你好 @李").completionQuery()?.query)
         assertEquals("[[", base("[[手").completionQuery()?.trigger)
     }
+
+    @Test fun customLabelsRetainStableIdsAndNeutralTable() {
+        val query = CompletionQuery("/", "tas", 0)
+        assertEquals("- [ ] ", query.commands { CompletionItem("任务", it.markdown) }.single().markdown)
+        val template = query.copy(query = "table").commands().single()
+        assertTrue(parseTable(template.markdown)!!.rows.flatten().all { it.isEmpty() })
+    }
 }

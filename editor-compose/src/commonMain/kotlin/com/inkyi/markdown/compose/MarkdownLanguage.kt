@@ -26,7 +26,7 @@ enum class MarkdownLanguage {
         return CompletionItem("${command.id} $title".trimEnd(), body, command.caret)
     }
 
-    internal fun newTable() = if (this == Chinese) MarkdownTable()
+    internal fun newTable() = if (this == Chinese) MarkdownTable(listOf(listOf("标题一", "标题二"), listOf("", "")))
         else MarkdownTable(listOf(listOf("Header 1", "Header 2"), listOf("", "")))
 }
 

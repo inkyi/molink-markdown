@@ -47,34 +47,36 @@ class SearchTest {
         assertTrue(search.next(true))
         assertEquals(1, search.index)
         search.replacement = "abcd"
-        search.maxReplacementLength = 13
+        state.limits = EditorLimits(maxReplacementLength = 13)
         assertTrue(search.exceedsReplacementLimit)
         assertFalse(search.replaceAll())
         assertEquals("abc abc abc", state.markdown)
-        search.maxReplacementLength = 14
+        state.limits = EditorLimits(maxReplacementLength = 14)
         assertTrue(search.replaceAll())
         assertEquals("abcd abcd abcd", state.markdown)
         assertTrue(state.undo())
     }
 
     @Test fun navigationKeepsIndexAndRejectsNegativeLimits() {
-        val search = MarkdownEditorState("a", "abc ".repeat(10000)).search
+        val state = MarkdownEditorState("a", "abc ".repeat(10000))
+        val search = state.search
         search.query = "abc"
         val initial = search.matches
         repeat(100) {
             assertTrue(search.next())
             assertSame(initial, search.matches)
         }
-        assertFailsWith<IllegalArgumentException> { search.maxReplacementLength = -1 }
+        assertFailsWith<IllegalArgumentException> { state.limits = EditorLimits(maxReplacementLength = -1) }
         search.matchCase = true
         assertNotSame(initial, search.matches)
     }
 
     @Test fun lastWindowAndBudgetWithoutAnIndex() {
-        val search = MarkdownEditorState("a", "abc ".repeat(10000)).search
+        val state = MarkdownEditorState("a", "abc ".repeat(10000))
+        val search = state.search
         search.query = "abc"
         search.replacement = "abcd"
-        search.maxReplacementLength = 49999
+        state.limits = EditorLimits(maxReplacementLength = 49999)
         assertTrue(search.exceedsReplacementLimit)
         assertFalse(search.replaceAll())
         assertEquals(listOf(39992, 39996), search.matchesIn(39991, 39999).map { it.start })

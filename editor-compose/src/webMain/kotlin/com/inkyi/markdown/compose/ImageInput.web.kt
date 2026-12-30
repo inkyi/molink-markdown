@@ -55,9 +55,9 @@ internal actual fun platformImages(focused: Boolean, receive: ReceiveImages): Mo
             if (images.isEmpty() || images.any { !it.type.startsWith("image/") }) return@handler
             event.preventDefault()
             event.stopImmediatePropagation()
-            latest {
-                require(images.size <= 4 && images.all { it.size.toDouble() <= MAX_IMAGE_BYTES })
-                val budget = ImagePixelBudget()
+            latest { limits ->
+                require(images.size <= limits.maxImagesPerBatch && images.all { it.size.toDouble() <= limits.maxImageBytes })
+                val budget = ImagePixelBudget(limits)
                 images.map { it.decode(budget) }
             }
         }
