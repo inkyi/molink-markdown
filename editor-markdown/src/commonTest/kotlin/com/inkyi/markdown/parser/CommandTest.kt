@@ -123,4 +123,18 @@ class CommandTest {
         val long = context("**abc**\n\n" + "word ".repeat(100000), 7)
         assertTrue(long.format(MarkdownCommand.BOLD)!!.resolve(long)!!.startsWith("abc\n"))
     }
+
+    @Test fun combinationsKeepSelectionAndContent() {
+        val commands = listOf(MarkdownCommand.BOLD, MarkdownCommand.ITALIC, MarkdownCommand.STRIKE, MarkdownCommand.CODE)
+        fun EditContext.toggle(command: MarkdownCommand): EditContext {
+            val edit = assertNotNull(format(command))
+            return EditContext(session, document.edit(assertNotNull(edit.resolve(this))), edit.after)
+        }
+        for (first in commands) for (second in commands) {
+            val base = context("汉字🌿").toggle(first)
+            val result = base.toggle(second).toggle(second)
+            assertEquals(base.text, result.text, "$first / $second")
+            assertEquals(base.selection, result.selection)
+        }
+    }
 }

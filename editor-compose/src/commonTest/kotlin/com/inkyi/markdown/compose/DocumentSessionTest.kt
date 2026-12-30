@@ -71,4 +71,15 @@ class DocumentSessionTest {
         assertEquals("拼😀" + source, store.data.markdown)
         assertFalse(doc.editor.type())
     }
+
+    @Test fun refreshRetainsLimitsAndRetiresSearch() = runTest {
+        val session = DocumentSession.load("a", Store())
+        val previous = session.editor
+        val limits = EditorLimits(maxReplacementLength = 16, maxImagesPerBatch = 1)
+        previous.limits = limits
+        assertTrue(session.refresh())
+        assertEquals(limits, session.editor.limits)
+        previous.search.open()
+        assertFalse(previous.search.visible)
+    }
 }
