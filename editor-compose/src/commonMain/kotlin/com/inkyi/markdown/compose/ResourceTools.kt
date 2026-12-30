@@ -41,7 +41,6 @@ internal fun ResourceTools(state: MarkdownEditorState, colors: MarkdownColors, e
     if (actions.isEmpty()) return
     val labels = LocalMarkdownToolbarLabels.current
     fun label(key: MarkdownToolbarText) = labels(key).ifBlank { key.chinese }
-    val focus = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     var expanded by remember(state, editable) { mutableStateOf(false) }
     var busy by remember(state) { mutableStateOf(false) }
@@ -75,32 +74,40 @@ internal fun ResourceTools(state: MarkdownEditorState, colors: MarkdownColors, e
             if (single == null) expanded = true else start(single.second)
         }
         if (expanded) {
-            val shape = RoundedCornerShape(8.dp)
-            fun dismiss() {
-                expanded = false
-                // 弹层会消费第一次外部点击，主动解除触发按钮的焦点及提示。
-                focus.clearFocus()
-            }
-            Popup(
-                alignment = Alignment.TopStart,
-                offset = androidx.compose.ui.unit.IntOffset(0, height),
-                onDismissRequest = ::dismiss,
-                properties = PopupProperties(focusable = true),
-            ) {
-                val menuFocus = remember { FocusRequester() }
-                LaunchedEffect(Unit) { menuFocus.requestFocus() }
-                Column(Modifier.onPreviewKeyEvent {
-                    if (it.key == Key.Escape && it.type == KeyEventType.KeyDown) {
-                        dismiss()
-                        true
-                    } else false
-                }.focusRequester(menuFocus).background(colors.codeBackground, shape)
-                    .border(1.dp, colors.muted.copy(alpha = 0.35f), shape).padding(4.dp)) {
-                    for ((key, importer) in actions) {
-                        Tool(label(key), label(key), colors, editable && !busy, icon(key)) { start(importer) }
-                    }
+            ToolbarPopup(height, colors, { expanded = false }) {
+                for ((key, importer) in actions) {
+                    Tool(label(key), label(key), colors, editable && !busy, icon(key)) { start(importer) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun ToolbarPopup(height: Int, colors: MarkdownColors, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    val focus = LocalFocusManager.current
+    val shape = RoundedCornerShape(8.dp)
+    fun dismiss() {
+        onDismiss()
+        // 弹层会消费第一次外部点击，主动解除触发按钮的焦点及提示。
+        focus.clearFocus()
+    }
+    Popup(
+        alignment = Alignment.TopStart,
+        offset = androidx.compose.ui.unit.IntOffset(0, height),
+        onDismissRequest = ::dismiss,
+        properties = PopupProperties(focusable = true),
+    ) {
+        val menuFocus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { menuFocus.requestFocus() }
+        Column(Modifier.onPreviewKeyEvent {
+            if (it.key == Key.Escape && it.type == KeyEventType.KeyDown) {
+                dismiss()
+                true
+            } else false
+        }.focusRequester(menuFocus).background(colors.codeBackground, shape)
+            .border(1.dp, colors.muted.copy(alpha = 0.35f), shape).padding(4.dp)) {
+            content()
         }
     }
 }

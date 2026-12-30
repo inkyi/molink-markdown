@@ -1,7 +1,11 @@
 package com.inkyi.markdown.sample
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import com.inkyi.markdown.core.EditorSelection
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toComposeImageBitmap
@@ -15,6 +19,175 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class ToolbarTest {
+    @Test
+    fun sampleTemplateAndUppercaseSelection() {
+        val session = runBlocking {
+            DocumentSession.load("sample.md", object : MarkdownStore {
+                override suspend fun load(id: String) = StoredMarkdown("abc", "1")
+                override suspend fun save(id: String, markdown: String, expectedVersion: String) = error("无需保存")
+            })
+        }
+        val editor = session.editor
+        val scene = ImageComposeScene(1200, 500) { FileApp(session, null) {} }
+        fun render() = repeat(6) { scene.render().close() }
+        fun node(label: String) = scene.semanticsOwners.reversed().firstNotNullOfOrNull { owner ->
+            owner.rootSemanticsNode.find {
+                it.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true
+            }
+        }
+        fun click(label: String) {
+            val item = assertNotNull(node(label), label)
+            assertTrue(item.config[SemanticsActions.OnClick].action!!.invoke())
+            render()
+        }
+        try {
+            render()
+            assertNull(node("选区转大写"))
+            click("待办 ▾")
+            click("小标题")
+            assertEquals("abc", editor.markdown)
+            click("插入模板 · 小标题")
+            assertEquals("### abc", editor.markdown)
+            assertTrue(editor.undo())
+            assertEquals("abc", editor.markdown)
+            assertTrue(editor.applyTransaction(editor.context().replace(0, 0, "xyz", EditorSelection(3, 0))))
+            render()
+            click("选区转大写")
+            assertEquals("XYZabc", editor.markdown)
+            assertNull(node("选区转大写"))
+            assertTrue(editor.undo())
+            assertEquals("xyzabc", editor.markdown)
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun extensionMenuAndCustomControlUseEditorTransactions() {
+        val state = MarkdownEditorState("extensions", "abc")
+        var locked by mutableStateOf(false)
+        var show by mutableStateOf(true)
+        val group = MarkdownToolbarGroup("start", MarkdownToolbarPosition.Start) {
+            Menu("模板", listOf(
+                MarkdownMenuItem("不可用", enabled = false) { error("禁止执行") },
+                MarkdownMenuItem("引用模板", selected = true) { replace(0, 0, "> ") },
+            ))
+            if (show) androidx.compose.foundation.text.BasicText("自定义")
+        }
+        val scene = ImageComposeScene(1200, 320) {
+            CompositionLocalProvider(LocalMarkdownToolbarGroups provides listOf(group)) {
+                MarkdownToolbar(state, readOnly = locked)
+            }
+        }
+        fun render() = repeat(6) { scene.render().close() }
+        fun node(label: String) = scene.semanticsOwners.firstNotNullOfOrNull { owner ->
+            owner.rootSemanticsNode.find {
+                it.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true ||
+                    it.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true
+            }
+        }
+        fun click(label: String) {
+            assertTrue(node(label)!!.config[SemanticsActions.OnClick].action!!.invoke())
+            render()
+        }
+        try {
+            render()
+            assertTrue(node("模板")!!.boundsInRoot.left < node("撤销")!!.boundsInRoot.left)
+            assertNotNull(node("自定义"))
+            click("模板")
+            assertTrue(SemanticsProperties.Disabled in node("不可用")!!.config)
+            assertTrue(node("引用模板")!!.config[SemanticsProperties.Selected])
+            click("引用模板")
+            assertEquals("> abc", state.markdown)
+            assertNull(node("不可用"))
+            assertTrue(state.undo())
+            assertEquals("abc", state.markdown)
+            click("模板")
+            scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyDown))
+            render()
+            assertNull(node("不可用"))
+            assertNull(node("模板")!!.config.getOrNull(SemanticsProperties.Selected))
+            locked = true
+            show = false
+            render()
+            assertTrue(SemanticsProperties.Disabled in node("模板")!!.config)
+            assertNull(node("自定义"))
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun extensionRejectsStaleResultsAndCancelsOnDocumentChange() {
+        var editor by mutableStateOf(MarkdownEditorState("first", "abc"))
+        var locked by mutableStateOf(false)
+        var gate = CompletableDeferred<Unit>()
+        var rejected = 0
+        var errors = 0
+        var calls = 0
+        var finished = 0
+        val group = MarkdownToolbarGroup("async", onRejected = { rejected++ }, onError = { errors++ }) {
+            Button("异步", selected = true, icon = { androidx.compose.foundation.text.BasicText("!") }) {
+                calls++
+                try {
+                    gate.await()
+                    replace(selection.start, selection.end, "X")
+                } finally {
+                    finished++
+                }
+            }
+        }
+        val scene = ImageComposeScene(1200, 200) {
+            CompositionLocalProvider(LocalMarkdownToolbarGroups provides listOf(group)) {
+                MarkdownToolbar(editor, readOnly = locked)
+            }
+        }
+        fun render() = repeat(6) { scene.render().close() }
+        fun button() = scene.semanticsOwners.first().rootSemanticsNode.find {
+            it.getOrNull(SemanticsProperties.ContentDescription)?.contains("异步") == true
+        }!!.config
+        fun start() {
+            gate = CompletableDeferred()
+            assertTrue(button()[SemanticsActions.OnClick].action!!.invoke())
+            render()
+            assertTrue(SemanticsProperties.Disabled in button())
+        }
+        try {
+            render()
+            assertTrue(button()[SemanticsProperties.Selected])
+            start()
+            assertTrue(button()[SemanticsActions.OnClick].action!!.invoke())
+            assertEquals(1, calls)
+            assertTrue(editor.applyTransaction(editor.context().replace(0, 0, "Y")))
+            gate.complete(Unit)
+            render()
+            assertEquals("Yabc", editor.markdown)
+            assertEquals(1, rejected)
+            start()
+            locked = true
+            render()
+            gate.complete(Unit)
+            render()
+            assertEquals(2, rejected)
+            locked = false
+            render()
+            start()
+            gate.completeExceptionally(IllegalStateException("测试失败"))
+            render()
+            assertEquals(1, errors)
+            start()
+            val old = editor
+            editor = MarkdownEditorState("second", "def")
+            render()
+            assertEquals(4, finished)
+            assertEquals("Yabc", old.markdown)
+            assertEquals("def", editor.markdown)
+            assertTrue(SemanticsProperties.Disabled !in button())
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test
     fun dismissInsertRestoresButtonOnFirstOutsideClick() = checkInsertDismiss(false)
 

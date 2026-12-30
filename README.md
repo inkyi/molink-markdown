@@ -113,6 +113,12 @@ The sample runs in memory by default. Click **★** or type `/star` at the start
 
 [File mode](sample/desktopApp/src/main/kotlin/com/inkyi/markdown/sample/FileStore.kt) saves after 800 ms of inactivity or when you click Save. If the file changes externally, the window stays open with your draft intact. Use the default mode to try in-memory images and attachments.
 
+### Custom toolbar (unreleased)
+
+Switch to English, open **Task ▾** next to the outline button, choose **Quote**, then click the list icon with a plus sign to insert `> ` at the start of the selection. Select lowercase text to reveal **Aa**, click it to convert the selection to uppercase, then try Undo. Scroll the toolbar horizontally on narrow screens.
+
+[SampleToolbar.kt](sample/shared/src/commonMain/kotlin/com/inkyi/markdown/sample/SampleToolbar.kt) shows a custom icon, a menu with a selected item and a conditional Compose control. See the [toolbar guide](docs/07-插件与扩展机制.md#自定义工具栏) for group positions and asynchronous actions.
+
 ### Insert an image or attachment (unreleased)
 
 Run `./gradlew :sample:desktopApp:run` from this checkout. The toolbar menu is not included in `0.1.0-rc.3`.

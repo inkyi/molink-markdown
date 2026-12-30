@@ -38,6 +38,8 @@ MarkdownViewer 独立接受正文、布局、颜色与可选资源宿主。Markd
 
 state.search.open(replace = true) 打开替换面板。query、replacement、matchCase 控制字面量非重叠匹配，next(backward)、replaceCurrent()、replaceAll()、close() 提供导航与替换。未选中匹配时显示 0/总数。仅前 1000 项绘制背景，全部结果仍可定位和替换。全部替换按原文一次生成新文本，不会递归替换新增内容。搜索范围包含 Markdown 标记和链接地址，查找期间显示源码。阅读视图通过 Sample 的查找按钮进入只读源码搜索。
 
+工具栏通过 `LocalMarkdownToolbarGroups` 接收宿主分组，支持自绘按钮、菜单、Compose 控件和挂起回调。见[自定义工具栏](07-插件与扩展机制.md#自定义工具栏)。
+
 ## 主工具栏文案
 
 MarkdownToolbar 保持原有调用方式。图标与动作独立于语言，说明和无障碍名称共用同一份翻译。默认显示中文。宿主可在 Compose 树中提供英文映射。

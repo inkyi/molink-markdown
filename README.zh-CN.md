@@ -113,6 +113,12 @@ fun NoteEditor(id: String, initialText: String, onEdit: (String) -> Unit) {
 
 [文件模式](sample/desktopApp/src/main/kotlin/com/inkyi/markdown/sample/FileStore.kt)在停止编辑 800 毫秒后自动保存，也支持手动保存。检测到外部修改时保留窗口和草稿，避免覆盖文件。此模式关闭内存资源导入，体验图片和附件请使用默认模式。
 
+### 自定义工具栏（未发布）
+
+运行桌面或 Web 示例，在大纲按钮右侧打开 **待办 ▾**，选择 **引用**，再点击左侧带加号的列表图标，在选区起点插入 `> `。选择英文小写文字后点击 **Aa** 可转换为大写，支持撤销。窄屏可横向滚动工具栏。
+
+[SampleToolbar.kt](sample/shared/src/commonMain/kotlin/com/inkyi/markdown/sample/SampleToolbar.kt) 演示自绘图标、带选中状态的菜单和按选区显示的 Compose 控件。[工具栏扩展指南](docs/07-插件与扩展机制.md#自定义工具栏) 介绍分组位置、异步操作和冲突处理。
+
 ### 插入图片和附件（未发布）
 
 在仓库根目录运行 `./gradlew :sample:desktopApp:run`。公开版 `0.1.0-rc.3` 尚未包含这个菜单。

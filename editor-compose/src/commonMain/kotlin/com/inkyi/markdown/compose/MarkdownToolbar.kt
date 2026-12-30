@@ -39,7 +39,7 @@ private val groups = listOf(
 )
 
 @Composable
-private fun Divider(colors: MarkdownColors) {
+internal fun Divider(colors: MarkdownColors) {
     Spacer(Modifier.padding(horizontal = 4.dp).size(1.dp, 16.dp).background(
         colors.muted.copy(alpha = 0.3f)))
 }
@@ -58,6 +58,7 @@ fun MarkdownToolbar(
         modifier.horizontalScroll(rememberScrollState()).padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        ExtensionGroups(MarkdownToolbarPosition.Start, state, colors, readOnly)
         IconTool(Undo, colors, editable && state.canUndo) { state.undo(); state.focusEditor() }
         IconTool(Redo, colors, editable && state.canRedo) { state.redo(); state.focusEditor() }
         IconTool(Find, colors, state.composition == null && state.tableBase == null, active = state.search.visible) {
@@ -68,6 +69,7 @@ fun MarkdownToolbar(
         IconTool(Outline, colors, state.composition == null && state.tableBase == null, active = state.outlineVisible) {
             state.outlineVisible = !state.outlineVisible
         }
+        ExtensionGroups(MarkdownToolbarPosition.AfterNavigation, state, colors, readOnly)
         for (group in groups) {
             if (group.all { it.label in options.hiddenTools }) continue
             Divider(colors)
@@ -78,6 +80,7 @@ fun MarkdownToolbar(
                 }
             }
         }
+        ExtensionGroups(MarkdownToolbarPosition.AfterFormatting, state, colors, readOnly)
         if (ClipCommand.entries.any { it.icon.label !in options.hiddenTools }) {
             Divider(colors)
             ClipboardTools(state, colors, editable)
@@ -90,6 +93,7 @@ fun MarkdownToolbar(
                 }
             }
         }
+        ExtensionGroups(MarkdownToolbarPosition.End, state, colors, readOnly)
     }
 }
 
@@ -104,7 +108,7 @@ internal fun IconTool(
 ) {
     if (icon.label in LocalMarkdownOptions.current.hiddenTools) return
     val label = LocalMarkdownToolbarLabels.current(icon.label).ifBlank { icon.label.chinese }
-    Tool(null, label, colors, enabled, icon, active, feedback, onClick)
+    Tool(null, label, colors, enabled, icon, active, feedback, onClick = onClick)
 }
 
 @Composable
@@ -116,8 +120,10 @@ internal fun Tool(
     icon: ToolbarIcon? = null,
     active: Boolean = false,
     feedback: String? = null,
+    glyph: (@Composable (Color) -> Unit)? = null,
     onClick: () -> Unit,
 ) {
+    val hasIcon = icon != null || glyph != null
     val width = LocalWindowInfo.current.containerSize.width
     val size = if (width in 1..with(LocalDensity.current) { 600.dp.roundToPx() }) 48.dp else 34.dp
     val interaction = remember { MutableInteractionSource() }
@@ -135,9 +141,9 @@ internal fun Tool(
             .then(if (focused && enabled) Modifier.border(1.dp, colors.accent, RoundedCornerShape(6.dp)) else Modifier)
             .background(colors.accent.copy(alpha = fill))
             .semantics { contentDescription = label; if (active) selected = true }
-            .then(if (!enabled && icon != null) Modifier.hoverable(interaction) else Modifier)
+            .then(if (!enabled && hasIcon) Modifier.hoverable(interaction) else Modifier)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .then(if (icon != null && text == null) Modifier.size(size)
+            .then(if (hasIcon && text == null) Modifier.size(size)
                 else Modifier.sizeIn(minWidth = size, minHeight = size).padding(horizontal = 7.dp)),
         contentAlignment = Alignment.Center,
     ) {
@@ -148,7 +154,7 @@ internal fun Tool(
                 .semantics { liveRegion = LiveRegionMode.Polite }
                 .padding(horizontal = 10.dp, vertical = 6.dp),
                 style = TextStyle(if (colors.text.luminance() > 0.45f) Color.Black else Color.White, 12.sp))
-        } else if (!pressed && (icon != null && text == null && (hover || focused) || enabled && hover && label != text)) {
+        } else if (!pressed && (hasIcon && text == null && (hover || focused) || enabled && hover && label != text)) {
             var visible by remember(label) { mutableStateOf(false) }
             LaunchedEffect(label) { delay(500); visible = true }
             if (visible) Popup(alignment = Alignment.BottomCenter,
@@ -164,6 +170,7 @@ internal fun Tool(
             else -> colors.muted.copy(alpha = 0.45f)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            glyph?.invoke(tint)
             if (icon != null) ToolbarGlyph(icon, tint)
             if (text != null) BasicText(
                 text,

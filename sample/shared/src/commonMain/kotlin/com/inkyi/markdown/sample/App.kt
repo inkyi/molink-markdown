@@ -103,6 +103,7 @@ private fun SampleEditor(
     val ink = theme.colors
     val paper = if (dark) Color(0xFF172127) else Color(0xFFFFFEFB)
     val rail = if (dark) Color(0xFF101A20) else Color(0xFFF0F4F1)
+    val toolbar = remember(ui) { sampleToolbar(ui) { message = it } }
     val options = remember(ui) { sampleOptions(ui) }
     MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
         csv?.let { content ->
@@ -113,7 +114,10 @@ private fun SampleEditor(
                 confirmButton = { TextButton(onClick = { csv = null }) { Text(ui.text("关闭", "Close")) } },
             )
         }
-        CompositionLocalProvider(LocalMarkdownOptions provides options) {
+        CompositionLocalProvider(
+            LocalMarkdownOptions provides options,
+            LocalMarkdownToolbarGroups provides toolbar,
+        ) {
             ProvideMarkdownLanguage(ui) {
                 ProvideMarkdownTheme(theme) {
                     Column(Modifier.fillMaxSize().background(rail).safeDrawingPadding().imePadding()) {
@@ -182,7 +186,7 @@ private fun SampleEditor(
                                 }
                                 !reading && state.largeDocument -> ui.text("大文档 · 分段编辑", "Large document · Paged")
                                 !reading && state.limitedHighlighting -> ui.text("大文档 · 光标附近高亮", "Large document · Local highlights")
-                                else -> fileName ?: message ?: ui.text("示例 · 仅在内存中编辑", "Demo · In memory only")
+                                else -> message ?: fileName ?: ui.text("示例 · 仅在内存中编辑", "Demo · In memory only")
                             }
                             Text(status, Modifier.weight(1f), maxLines = 1, color = ink.muted, fontSize = 12.sp)
                             val lines = remember(state.snapshot) { state.snapshot.text.count { it == '\n' } + 1 }
