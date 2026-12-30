@@ -130,3 +130,7 @@ To [report a bug](https://github.com/inkyi/molink-markdown/issues), include the 
 ## License
 
 [Apache License 2.0](LICENSE). The web sample bundles Noto Sans SC under the [SIL Open Font License 1.1](sample/webApp/src/webMain/resources/OFL.txt).
+
+### Optional resource actions (unreleased)
+
+Provide `LocalMarkdownResourceOptions` around `MarkdownToolbar` to enable image or attachment pickers. Your importer stores files and returns a list of `MarkdownResource` values. Return an empty list to cancel. See the [host example](docs/06-公共API设计.md).

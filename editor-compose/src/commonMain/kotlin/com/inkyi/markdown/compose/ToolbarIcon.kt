@@ -23,6 +23,9 @@ internal enum class ToolbarIcon(
     Redo(MarkdownToolbarText.Redo, "M15 5L21 10L15 15M20 10H10C5 10 3 13 3 19"),
     Find(MarkdownToolbarText.Find, "M17 10C17 19.33 3 19.33 3 10C3 0.67 17 0.67 17 10ZM15 15L21 21"),
     Table(MarkdownToolbarText.Table, "M5 4H19Q21 4 21 6V18Q21 20 19 20H5Q3 20 3 18V6Q3 4 5 4ZM3 9H21M3 14.5H21M10 9V20"),
+    Insert(MarkdownToolbarText.Insert, "M21.5 12A9.5 9.5 0 1 1 2.5 12A9.5 9.5 0 1 1 21.5 12ZM7.5 12H16.5M12 7.5V16.5"),
+    InsertImage(MarkdownToolbarText.InsertImage, "M5 3H19Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19V5Q3 3 5 3ZM3 17L8 12L11 15L16 10L21 15M9.5 8A1.5 1.5 0 1 1 6.5 8A1.5 1.5 0 1 1 9.5 8Z"),
+    InsertAttachment(MarkdownToolbarText.InsertAttachment, "M18 7V15.5C18 23.5 6 23.5 6 15.5V6.5C6 0.5 15 0.5 15 6.5V15.5C15 19.5 9 19.5 9 15.5V7"),
     Outline(MarkdownToolbarText.Outline, "M4 5H20M5 10V19H9M5 12H9M13 12H20M13 19H20"),
 
     Heading1(MarkdownToolbarText.Heading1, "M3 5V19M12 5V19M3 12H12M16 13L19 11V19", MarkdownCommand.H1),

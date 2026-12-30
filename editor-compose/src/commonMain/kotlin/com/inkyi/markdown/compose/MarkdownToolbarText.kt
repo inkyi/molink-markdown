@@ -31,6 +31,9 @@ enum class MarkdownToolbarText(val chinese: String, val english: String) {
     Stale("选区已变化", "Selection changed"),
     Blocked("不可用", "Unavailable"),
     Failed("剪贴板不可用", "Clipboard unavailable"),
+    Insert("插入", "Insert"),
+    InsertImage("插入图片", "Insert image"),
+    InsertAttachment("插入附件", "Insert attachment"),
 }
 
 /** 宿主可按当前语言提供内置文案或应用自己的资源映射。 */

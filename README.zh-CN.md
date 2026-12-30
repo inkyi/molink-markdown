@@ -128,3 +128,7 @@ fun NoteEditor(id: String, initialText: String, onEdit: (String) -> Unit) {
 ## 许可证
 
 项目采用 [Apache License 2.0](LICENSE)。Web 示例内置的 Noto Sans SC 字体遵循 [SIL Open Font License 1.1](sample/webApp/src/webMain/resources/OFL.txt)。
+
+### 工具栏插入图片与附件（未发布）
+
+通过 LocalMarkdownResourceOptions 按需提供图片或附件导入器。文件选择与存储由宿主实现，详见[接入示例](docs/06-公共API设计.md)。

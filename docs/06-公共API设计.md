@@ -54,3 +54,28 @@ CompositionLocalProvider(LocalMarkdownToolbarLabels provides { key -> key.englis
 ```
 
 其他语言可以按 MarkdownToolbarText 枚举键从宿主词条表查值，缺少翻译时返回 key.chinese 或 key.english。该映射覆盖主工具栏的 22 条操作说明和 5 条剪贴板状态。示例顶栏、表格编辑面板、查找框及代码块内的独立按钮仍由各自组件管理。
+
+## 工具栏资源插入（未发布）
+
+用 `LocalMarkdownResourceOptions` 在工具栏外提供可选导入器。未配置时隐藏入口，单项直接触发，两项显示菜单。`MarkdownOptions.hiddenTools` 可隐藏 Insert、InsertImage 或 InsertAttachment。文案沿用 LocalMarkdownToolbarLabels。独立配置保留了 MarkdownOptions 的构造与 copy 签名。
+
+```kotlin
+@Composable
+fun DocumentTools(
+    state: MarkdownEditorState,
+    pickImages: suspend () -> List<MarkdownResource>,
+    pickFiles: suspend () -> List<MarkdownResource>,
+    report: (ImportResult) -> Unit,
+) {
+    val resources = MarkdownResourceOptions(
+        imageImporter = MarkdownResourceImporter { pickImages() },
+        attachmentImporter = MarkdownResourceImporter { pickFiles() },
+        onImportResult = report,
+    )
+    CompositionLocalProvider(LocalMarkdownResourceOptions provides resources) {
+        MarkdownToolbar(state)
+    }
+}
+```
+
+宿主负责文件选择、权限、大小限制和持久化。图片返回 MarkdownResource("图", "images/a.png", true)，附件返回 MarkdownResource("报告", "files/report.pdf")。资源按返回顺序插入，整批可一次撤销。取消时返回空列表，异常映射为 FAILED，协程取消继续传播。选区或文档变化可能返回 STALE，组件不删除已经保存的文件。宿主通过 MarkdownResourceHost 加载和打开引用。对话框状态应跟随工具栏的生命周期。

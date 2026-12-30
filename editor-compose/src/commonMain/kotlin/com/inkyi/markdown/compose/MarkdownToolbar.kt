@@ -64,6 +64,7 @@ fun MarkdownToolbar(
             if (state.search.visible) state.search.close() else state.search.open()
         }
         IconTool(Table, colors, editable, active = state.editingTable) { state.tableBase = state.context() }
+        key(state) { ResourceTools(state, colors, editable) }
         IconTool(Outline, colors, state.composition == null && state.tableBase == null, active = state.outlineVisible) {
             state.outlineVisible = !state.outlineVisible
         }
@@ -136,7 +137,7 @@ internal fun Tool(
             .semantics { contentDescription = label; if (active) selected = true }
             .then(if (!enabled && icon != null) Modifier.hoverable(interaction) else Modifier)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .then(if (icon != null) Modifier.size(size)
+            .then(if (icon != null && text == null) Modifier.size(size)
                 else Modifier.sizeIn(minWidth = size, minHeight = size).padding(horizontal = 7.dp)),
         contentAlignment = Alignment.Center,
     ) {
@@ -147,7 +148,7 @@ internal fun Tool(
                 .semantics { liveRegion = LiveRegionMode.Polite }
                 .padding(horizontal = 10.dp, vertical = 6.dp),
                 style = TextStyle(if (colors.text.luminance() > 0.45f) Color.Black else Color.White, 12.sp))
-        } else if (!pressed && (icon != null && (hover || focused) || enabled && hover && label != text)) {
+        } else if (!pressed && (icon != null && text == null && (hover || focused) || enabled && hover && label != text)) {
             var visible by remember(label) { mutableStateOf(false) }
             LaunchedEffect(label) { delay(500); visible = true }
             if (visible) Popup(alignment = Alignment.BottomCenter,
@@ -162,10 +163,12 @@ internal fun Tool(
             enabled -> colors.text
             else -> colors.muted.copy(alpha = 0.45f)
         }
-        if (icon != null) ToolbarGlyph(icon, tint)
-        else BasicText(
-            requireNotNull(text),
-            style = TextStyle(tint, if (text.length == 1) 17.sp else 13.sp, fontWeight = FontWeight.Medium),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (icon != null) ToolbarGlyph(icon, tint)
+            if (text != null) BasicText(
+                text,
+                style = TextStyle(tint, if (text.length == 1) 17.sp else 13.sp, fontWeight = FontWeight.Medium),
+            )
+        }
     }
 }
