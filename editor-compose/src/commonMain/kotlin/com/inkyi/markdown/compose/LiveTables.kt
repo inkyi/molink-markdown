@@ -1,6 +1,8 @@
 package com.inkyi.markdown.compose
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.TextFieldBuffer
@@ -59,8 +61,15 @@ internal fun TextFieldBuffer.reserveTable(table: LiveTable) {
 }
 
 @Composable
-internal fun LiveTables(tables: List<LiveTable>, layout: TextLayoutResult, scroll: Int, viewport: Int,
-    state: MarkdownEditorState, syntax: MarkdownSyntax, colors: MarkdownColors, locked: Boolean) {
+internal fun LiveTables(tables: List<LiveTable>, layout: TextLayoutResult,
+    state: MarkdownEditorState, syntax: MarkdownSyntax, colors: MarkdownColors, locked: Boolean,
+    editorScroll: ScrollState? = null) {
+    val scroll = editorScroll?.value ?: 0
+    val viewport = editorScroll?.viewportSize ?: layout.size.height
+    // 普通模式下网格与输入框互为兄弟节点，命中表格时共享正文的纵向滚动状态。
+    // 分页模式已有父级 LazyColumn 处理纵向滚动。
+    val vertical = if (editorScroll == null) Modifier
+        else Modifier.scrollable(editorScroll, Orientation.Vertical, reverseDirection = true)
     val text = layout.layoutInput.text.text
     val density = LocalDensity.current
     val editable = !locked && state.markdown == syntax.source.text
@@ -77,6 +86,7 @@ internal fun LiveTables(tables: List<LiveTable>, layout: TextLayoutResult, scrol
                 Modifier.offset { IntOffset(0, top) }
                     .wrapContentHeight(Alignment.Top, unbounded = true)
                     .height(height)
+                    .then(vertical)
                     .horizontalScroll(rememberScrollState()),
             ) {
                 for ((j, mark) in table.separators.withIndex()) {

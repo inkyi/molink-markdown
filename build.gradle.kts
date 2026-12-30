@@ -12,9 +12,16 @@ plugins {
     alias(libs.plugins.composeMultiplatform) apply false
 }
 
+// 联调快照使用独立坐标，避免覆盖已发布的版本。
+val localMarkdownVersion = providers.gradleProperty("localMarkdownVersion").orNull
+if (localMarkdownVersion != null) {
+    require(localMarkdownVersion.endsWith("-SNAPSHOT")) { "Local version must end in -SNAPSHOT" }
+    require(providers.gradleProperty("centralRelease").orNull != "true") { "Local builds cannot publish to Central" }
+}
+
 allprojects {
     group = "com.inkyi.markdown"
-    version = "0.1.0-rc.3"
+    version = localMarkdownVersion ?: "0.1.0-rc.3"
 }
 
 val libraryDescriptions = mapOf(

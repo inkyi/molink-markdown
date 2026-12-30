@@ -162,7 +162,7 @@ internal fun BoxScope.PageControls(page: PageVisual?, layout: TextLayoutResult?,
     val syntax = page.syntax
     CodePanels(layout, 0, layout.size.height, syntax, state, colors, foreground, locked, live, page.fences)
     if (!foreground) return
-    if (page.tables.isNotEmpty()) LiveTables(page.tables, layout, 0, layout.size.height, state, syntax, colors, locked)
+    if (page.tables.isNotEmpty()) LiveTables(page.tables, layout, state, syntax, colors, locked)
     TaskControls(layout, syntax, page.tasks, state.takeUnless { locked }, colors)
     if (host != null && page.slots.isNotEmpty()) {
         InlineImages(page.slots, layout, 0, layout.size.height, host, state, syntax, colors)

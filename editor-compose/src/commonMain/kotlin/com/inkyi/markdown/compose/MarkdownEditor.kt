@@ -294,7 +294,7 @@ fun MarkdownEditor(
                     CodePanels(it, scroll.value, scroll.viewportSize, current, state, colors, true, locked, mode == MarkdownEditorMode.LIVE_PREVIEW)
                 }
                 if (!paged && current != null && mode == MarkdownEditorMode.LIVE_PREVIEW && !searching) layout?.let {
-                    if (tables.isNotEmpty()) LiveTables(tables, it, scroll.value, scroll.viewportSize, state, current, colors, locked)
+                    if (tables.isNotEmpty()) LiveTables(tables, it, state, current, colors, locked, scroll)
                     TaskControls(it, current, current.spans, state.takeUnless { locked }, colors, scroll.value, scroll.viewportSize)
                 }
                 if (current != null && resourceHost != null && slots.isNotEmpty()) layout?.let {

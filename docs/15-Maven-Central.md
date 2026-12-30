@@ -18,6 +18,10 @@
 | `SIGNING_PASSWORD` | 签名密钥口令 |
 | `GPG_KEY_CONTENTS` | ASCII Armor 格式的完整私钥，保留首尾行和换行，不做二次编码 |
 
+## 本机快照联调
+
+在仓库根目录执行 `./gradlew -PlocalMarkdownVersion=0.1.0-local-SNAPSHOT publishToMavenLocal`，将三个模块的全平台产物写入本机 Maven 仓库。消费端使用同一快照版本并启用 `mavenLocal()`。修改后可用同一命令覆盖快照，无需修改公开版本或创建 Release。快照版本必须以 `-SNAPSHOT` 结尾，禁止与 `-PcentralRelease=true` 同时使用。
+
 ## 验证，不上传
 
 同步更新[根构建脚本](../build.gradle.kts)、[独立宿主](../examples/host/build.gradle.kts)和双语首页的版本。使用 JDK 21 和 Android SDK 37.1，在仓库根目录执行以下命令。无需任何发布密钥。
