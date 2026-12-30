@@ -22,7 +22,7 @@ The editor renders directly in Compose without a WebView, JCEF, or an iframe. Yo
 
 ## Installation
 
-Release candidate [0.1.0-rc.3](https://github.com/inkyi/molink-markdown/releases/tag/v0.1.0-rc.3) is pending publication on [Maven Central](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.3). In a Compose Multiplatform project, enable `google()` and `mavenCentral()` in `settings.gradle.kts`, then add the dependency to your shared module’s `build.gradle.kts`.
+Release candidate [0.1.0-rc.3](https://github.com/inkyi/molink-markdown/releases/tag/v0.1.0-rc.3) is available on [Maven Central](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.3). In a Compose Multiplatform project, enable `google()` and `mavenCentral()` in `settings.gradle.kts`, then add the dependency to your shared module’s `build.gradle.kts`.
 
 ```kotlin
 kotlin {

@@ -22,7 +22,7 @@
 
 ## 安装依赖
 
-候选版本 [0.1.0-rc.3](https://github.com/inkyi/molink-markdown/releases/tag/v0.1.0-rc.3) 正在发布到 [Maven Central](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.3)。在 Compose Multiplatform 项目的 `settings.gradle.kts` 中启用 `google()` 和 `mavenCentral()`，然后在共享模块的 `build.gradle.kts` 中添加依赖。
+候选版本 [0.1.0-rc.3](https://github.com/inkyi/molink-markdown/releases/tag/v0.1.0-rc.3) 已发布到 [Maven Central](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.3)。在 Compose Multiplatform 项目的 `settings.gradle.kts` 中启用 `google()` 和 `mavenCentral()`，然后在共享模块的 `build.gradle.kts` 中添加依赖。
 
 ```kotlin
 kotlin {
