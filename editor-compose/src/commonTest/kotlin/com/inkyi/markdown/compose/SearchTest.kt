@@ -82,4 +82,18 @@ class SearchTest {
         search.query = ""
         assertTrue(search.matchesIn(0, 0).isEmpty())
     }
+
+    @Test fun draftProtectsSelectionButReadingAllowsSearch() {
+        val state = MarkdownEditorState("a", "前文 后文")
+        val base = state.context()
+        state.tableBase = base
+        state.search.query = "后文"
+        state.search.open()
+        assertFalse(state.search.visible)
+        assertFalse(state.search.next())
+        assertEquals(base.selection, state.context().selection)
+        state.tableBase = null
+        state.readOnly = true
+        assertTrue(state.search.next())
+    }
 }

@@ -96,6 +96,7 @@ fun MarkdownEditor(
             }
         }
         DisposableEffect(state) {
+            state.onAcceptedChange = { notify(it) }
             onDispose {
                 state.focusEditor = {}
                 state.detach(notify)

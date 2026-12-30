@@ -67,4 +67,16 @@ class ImportTest {
         assertFailsWith<IllegalArgumentException> { batch.reserve(1, 1) }
         assertFailsWith<IllegalArgumentException> { ImagePixelBudget().reserve(65536, 65536) }
     }
+
+    @Test fun completedToolbarImportIsNotCancellation() = runTest {
+        val state = MarkdownEditorState("A", "")
+        var available = true
+        val result = state.importWhenAvailable(MarkdownResourceImporter {
+            available = false
+            listOf(MarkdownResource("文档", "demo://1"))
+        }) { available }
+        assertEquals(ImportResult.STALE, result)
+        assertEquals("", state.markdown)
+        assertEquals(ImportResult.BLOCKED, state.importWhenAvailable(MarkdownResourceImporter { error("不应启动") }) { false })
+    }
 }

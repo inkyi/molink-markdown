@@ -13,7 +13,7 @@ import com.inkyi.markdown.parser.*
 internal class HeadingJump(val block: Int)
 
 internal fun MarkdownEditorState.jumpTo(syntax: MarkdownSyntax, heading: MarkdownHeading): Boolean {
-    if (composition != null || syntax.source != snapshot || syntax.source.text != markdown) return false
+    if (!canNavigate || syntax.source != snapshot || syntax.source.text != markdown) return false
     val at = heading.offset
     val index = syntax.blocks.indexOfFirst { at >= it.start && at < it.endExclusive }
     if (index < 0) return false

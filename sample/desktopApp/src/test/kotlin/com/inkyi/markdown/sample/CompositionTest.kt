@@ -224,6 +224,10 @@ class CompositionTest {
             assertFalse(state.hasPendingEdits)
             assertFalse(state.acceptInterruptedDraft())
             assertTrue(state.markdown.startsWith("lin"))
+            assertEquals(state.markdown, state.snapshot.text)
+            settle()
+            assertEquals(3, changes.size)
+            assertEquals(state.markdown, changes.last())
         } finally {
             scene.close()
         }

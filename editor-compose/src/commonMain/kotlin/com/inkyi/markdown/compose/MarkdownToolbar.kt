@@ -61,12 +61,12 @@ fun MarkdownToolbar(
         ExtensionGroups(MarkdownToolbarPosition.Start, state, colors, readOnly)
         IconTool(Undo, colors, editable && state.canUndo) { state.undo(); state.focusEditor() }
         IconTool(Redo, colors, editable && state.canRedo) { state.redo(); state.focusEditor() }
-        IconTool(Find, colors, state.composition == null && state.tableBase == null, active = state.search.visible) {
+        IconTool(Find, colors, state.canNavigate, active = state.search.visible) {
             if (state.search.visible) state.search.close() else state.search.open()
         }
         IconTool(Table, colors, editable, active = state.editingTable) { state.tableBase = state.context() }
         key(state) { ResourceTools(state, colors, editable) }
-        IconTool(Outline, colors, state.composition == null && state.tableBase == null, active = state.outlineVisible) {
+        IconTool(Outline, colors, state.canNavigate, active = state.outlineVisible) {
             state.outlineVisible = !state.outlineVisible
         }
         ExtensionGroups(MarkdownToolbarPosition.AfterNavigation, state, colors, readOnly)

@@ -51,10 +51,7 @@ internal fun ResourceTools(state: MarkdownEditorState, colors: MarkdownColors, e
         busy = true
         scope.launch {
             try {
-                val result = state.importResources {
-                    val resources = importer.importResources()
-                    if (available) resources else emptyList()
-                }
+                val result = state.importWhenAvailable(importer) { available }
                 deliverToHost { options.onImportResult(result) }
                 if (available) state.focusEditor()
             } finally {

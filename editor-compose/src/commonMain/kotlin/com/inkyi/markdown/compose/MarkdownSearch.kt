@@ -79,7 +79,7 @@ class MarkdownSearch internal constructor(private val state: MarkdownEditorState
     }
 
     fun open(replace: Boolean = false) {
-        if (state.composition != null) return
+        if (!state.canNavigate) return
         val selection = state.selection
         if (!visible && selection.length in 1..256) {
             val text = state.markdown.substring(selection.min, selection.max)
@@ -98,7 +98,7 @@ class MarkdownSearch internal constructor(private val state: MarkdownEditorState
     }
 
     fun next(backward: Boolean = false): Boolean {
-        if (matches.isEmpty() || state.composition != null) return false
+        if (!state.canNavigate || matches.isEmpty()) return false
         val selected = state.selection
         val hits = matches
         val index = if (backward) {

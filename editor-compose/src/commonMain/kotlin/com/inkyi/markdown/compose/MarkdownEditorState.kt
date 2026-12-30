@@ -38,6 +38,7 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
     val hasPendingEdits: Boolean get() = pendingInput || editingTable
 
     private val writable get() = !retired && !readOnly && composition == null
+    internal val canNavigate get() = !retired && composition == null && !editingTable
     val canEdit: Boolean get() = writable && !editingTable
     val canUndo: Boolean get() = canEdit && inputState.undoState.canUndo
     val canRedo: Boolean get() = canEdit && inputState.undoState.canRedo
@@ -78,6 +79,8 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
         return true
     }
 
+    internal var onAcceptedChange: ((DocumentSnapshot) -> Unit)? = null
+
     // 输入框卸载时平台可能先清除组合范围。保留最近观察到的候选正文用于识别这种情况。
     private var composingDraft by mutableStateOf<String?>(null)
     var interruptedDraft by mutableStateOf<String?>(null)
@@ -86,7 +89,7 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
     /** 仅在用户明确接受被中断的组词后调用。宿主随后可读取 markdown 保存。 */
     fun acceptInterruptedDraft(): Boolean {
         if (retired || composition != null || interruptedDraft != markdown) return false
-        interruptedDraft = null
+        publish { onAcceptedChange?.invoke(it) }
         return true
     }
 
@@ -106,6 +109,7 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
 
     internal var mountGeneration = 0L
     internal fun detach(notify: (DocumentSnapshot) -> Unit) {
+        onAcceptedChange = null
         mountGeneration++
         latestSyntax = null
         fenceCache.clear()

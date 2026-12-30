@@ -13,8 +13,14 @@ interface MarkdownResourceHost {
 
 enum class ImportResult { INSERTED, CANCELLED, INVALID, STALE, BLOCKED, FAILED }
 
-suspend fun MarkdownEditorState.importResources(importer: MarkdownResourceImporter): ImportResult {
-    if (!canEdit) return ImportResult.BLOCKED
+suspend fun MarkdownEditorState.importResources(importer: MarkdownResourceImporter): ImportResult =
+    importWhenAvailable(importer) { true }
+
+internal suspend fun MarkdownEditorState.importWhenAvailable(
+    importer: MarkdownResourceImporter,
+    available: () -> Boolean,
+): ImportResult {
+    if (!available() || !canEdit) return ImportResult.BLOCKED
     val original = context()
     val generation = mountGeneration
     val items = try {
@@ -26,8 +32,9 @@ suspend fun MarkdownEditorState.importResources(importer: MarkdownResourceImport
     }
     currentCoroutineContext().ensureActive()
     if (items.isEmpty()) return ImportResult.CANCELLED
+    if (!available() || generation != mountGeneration || !canEdit) return ImportResult.STALE
     val edit = original.insertResources(items) ?: return ImportResult.INVALID
-    if (generation != mountGeneration || !applyTransaction(edit)) return ImportResult.STALE
+    if (!applyTransaction(edit)) return ImportResult.STALE
     return ImportResult.INSERTED
 }
 
