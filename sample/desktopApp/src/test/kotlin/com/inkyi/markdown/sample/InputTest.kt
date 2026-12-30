@@ -2,6 +2,7 @@ package com.inkyi.markdown.sample
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
 import com.inkyi.markdown.compose.*
@@ -96,6 +97,40 @@ class InputTest {
             assertTrue(cell.boundsInRoot.bottom <= text.getCursorRect(text.layoutInput.text.length).top)
             assertTrue(cell.config[SemanticsActions.OnClick].action!!())
             scene.render().close()
+            assertTrue(state.editingTable)
+            assertEquals(source, state.markdown)
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun liveTableKeepsRowHeightWhenTallerThanViewport() {
+        fun SemanticsNode.cell(label: String): SemanticsNode? {
+            if (config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true) return this
+            return children.firstNotNullOfOrNull { it.cell(label) }
+        }
+        val source = "| 列名 | 数据类型 | 备注 |\n| --- | --- | --- |\n" +
+            (1..29).joinToString("\n") { "| field_$it | varchar(64) | 经销商编码 |" } + "\n\n后文"
+        val state = MarkdownEditorState("long-table", source)
+        val scene = ImageComposeScene(520, 300) {
+            MarkdownEditor(state, mode = MarkdownEditorMode.LIVE_PREVIEW)
+        }
+        try {
+            repeat(12) { scene.render().close(); Thread.sleep(25) }
+            val root = scene.semanticsOwners.first().rootSemanticsNode
+            val first = assertNotNull(root.cell("field_1")).boundsInRoot
+            val second = assertNotNull(root.cell("field_2")).boundsInRoot
+            assertTrue(second.top - first.top >= 28f, "行高被压缩为 ${second.top - first.top}px")
+            assertTrue(root.editor()!!.config[SemanticsActions.ScrollBy].action!!(0f, 2000f))
+            // 传入递增帧时间，让离屏滚动动画走到表尾。
+            val start = System.nanoTime()
+            repeat(60) { scene.render(start + it * 20_000_000L).close() }
+            val last = assertNotNull(root.cell("field_29")).boundsInRoot
+            assertTrue(last.height >= 28f && last.bottom < 300f, "末行不可见或被压缩 $last")
+            scene.sendPointerEvent(PointerEventType.Press, last.center)
+            scene.sendPointerEvent(PointerEventType.Release, last.center)
+            scene.render(start + 1_200_000_000L).close()
             assertTrue(state.editingTable)
             assertEquals(source, state.markdown)
         } finally {

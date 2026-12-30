@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
@@ -71,7 +72,13 @@ internal fun LiveTables(tables: List<LiveTable>, layout: TextLayoutResult, scrol
         key(range.start) {
             val height = with(density) { (bottom - top).toDp() }
             val label = LocalMarkdownLanguage.current.text("编辑表格", "Edit table")
-            Row(Modifier.offset { IntOffset(0, top) }.height(height).horizontalScroll(rememberScrollState())) {
+            // 表格按正文占位高度排版，外层编辑区负责滚动和裁剪，避免长表被压进一屏。
+            Row(
+                Modifier.offset { IntOffset(0, top) }
+                    .wrapContentHeight(Alignment.Top, unbounded = true)
+                    .height(height)
+                    .horizontalScroll(rememberScrollState()),
+            ) {
                 for ((j, mark) in table.separators.withIndex()) {
                     Column(Modifier.width(IntrinsicSize.Max).fillMaxHeight()) {
                         for ((i, row) in table.rows.withIndex()) {
@@ -84,7 +91,7 @@ internal fun LiveTables(tables: List<LiveTable>, layout: TextLayoutResult, scrol
                             }
                             Box(Modifier.weight(1f).widthIn(min = 112.dp).fillMaxWidth().then(edit)
                                 .cellFrame(i, colors).padding(horizontal = 10.dp),
-                                contentAlignment = androidx.compose.ui.Alignment.CenterStart) {
+                                contentAlignment = Alignment.CenterStart) {
                                 BasicText(row[j].replace("\\|", "|"), Modifier.fillMaxWidth(), softWrap = false,
                                     style = cellStyle(i, colors).copy(textAlign = cellAlignment(mark)))
                             }
