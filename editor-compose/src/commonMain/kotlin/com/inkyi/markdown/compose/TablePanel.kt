@@ -17,13 +17,24 @@ import com.inkyi.markdown.core.EditContext
 import com.inkyi.markdown.parser.*
 import kotlinx.coroutines.*
 
+// 仅可见行需要原生输入状态，滚出视口后仍保留已编辑的文本及选区。
+internal class TableCell(private val original: String = "") {
+    private var input: TextFieldState? = null
+    val initialized get() = input != null
+    val text get() = input?.text?.toString() ?: original
+    val composing get() = input?.composition != null
+    fun field(): TextFieldState = input ?: TextFieldState(original).also { input = it }
+}
+
 internal class TableCells(val draft: TableDraft) {
-    var rows by mutableStateOf(draft.table.rows.map { row -> row.map { TextFieldState(it) } })
+    var rows by mutableStateOf(draft.table.rows.map { row -> row.map(::TableCell) })
     var marks by mutableStateOf(draft.table.separators)
     var row by mutableIntStateOf(0)
         private set
     var column by mutableIntStateOf(0)
         private set
+
+    var focused by mutableStateOf<TableCell?>(null)
 
     fun select(i: Int, j: Int) {
         row = i
@@ -32,7 +43,7 @@ internal class TableCells(val draft: TableDraft) {
 
     fun insertRow(at: Int, duplicate: Boolean = false) {
         if (at !in 1..rows.size) return
-        val cells = rows[row].map { TextFieldState(if (duplicate) it.text.toString() else "") }
+        val cells = rows[row].map { TableCell(if (duplicate) it.text else "") }
         rows = rows.toMutableList().apply { add(at, cells) }
         row = at
     }
@@ -44,7 +55,7 @@ internal class TableCells(val draft: TableDraft) {
     }
 
     fun insertColumn(at: Int) {
-        rows = rows.map { it.toMutableList().apply { add(at, TextFieldState()) } }
+        rows = rows.map { it.toMutableList().apply { add(at, TableCell()) } }
         marks = marks.toMutableList().apply { add(at, "---") }
         column = at
     }
@@ -105,9 +116,10 @@ internal fun TablePanel(state: MarkdownEditorState, base: EditContext, colors: M
     val active = model.draft
     val rows = model.rows
     val marks = model.marks
-    val stale = base.document != state.context().document || base.selection != state.context().selection
+    val current = state.context()
+    val stale = base.document != current.document || base.selection != current.selection
     if (stale) BasicText(ui.text("正文已变化，请取消后重新打开表格", "Document changed. Cancel and reopen the table."), style = TextStyle(colors.code))
-    val ready = !stale && rows.none { row -> row.any { it.composition != null } }
+    val ready = !stale && model.focused?.composing != true
     val r = model.row
     val c = model.column
     Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -117,7 +129,9 @@ internal fun TablePanel(state: MarkdownEditorState, base: EditContext, colors: M
         Tool(ui.text("−列", "− Column"), ui.text("删除当前列", "Delete current column"), colors, ready && marks.size > 1) { model.deleteColumn() }
         Tool(ui.text("取消", "Cancel"), ui.text("取消表格", "Cancel table edit"), colors, true) { close(null, null) }
         Tool(ui.text("应用", "Apply"), ui.text("应用表格", "Apply table"), colors, ready) {
-            close(active, MarkdownTable(rows.map { row -> row.map { it.text.toString() } }, marks))
+            if (rows.none { row -> row.any { it.composing } }) {
+                close(active, MarkdownTable(rows.map { row -> row.map { it.text } }, marks))
+            }
         }
     }
     Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -141,8 +155,11 @@ internal fun TablePanel(state: MarkdownEditorState, base: EditContext, colors: M
                 for ((j, field) in rows[i].withIndex()) key(field) {
                     val selected = i == r && j == c
                     val cell = if (selected) Modifier.border(1.dp, colors.accent) else Modifier
-                    BasicTextField(field, cell.cell(i, colors).onFocusChanged {
-                        if (it.isFocused) model.select(i, j)
+                    BasicTextField(field.field(), cell.cell(i, colors).onFocusChanged {
+                        if (it.isFocused) {
+                            model.focused = field
+                            model.select(i, j)
+                        } else if (model.focused === field) model.focused = null
                     }, lineLimits = TextFieldLineLimits.SingleLine,
                         textStyle = cellStyle(i, colors), cursorBrush = SolidColor(colors.accent))
                 }

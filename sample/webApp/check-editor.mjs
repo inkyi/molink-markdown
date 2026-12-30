@@ -178,22 +178,31 @@ async function exercise(target, server, profile) {
         await send('Page.reload')
         await wait(3200)
         await click(323,141)
-        const paste = await send('Runtime.evaluate', {expression:`(() => {
-            const canvas = document.createElement('canvas')
-            canvas.width = 120
-            canvas.height = 90
-            const ctx = canvas.getContext('2d')
-            ctx.fillStyle = '#159959'
-            ctx.fillRect(0,0,120,90)
-            const bytes = Uint8Array.from(atob(canvas.toDataURL().split(',')[1]), c => c.charCodeAt(0))
-            const data = new DataTransfer()
-            data.items.add(new File([bytes], 'leaf.png', {type:'image/png'}))
-            const event = new ClipboardEvent('paste', {clipboardData:data,cancelable:true,bubbles:true})
-            document.body.dispatchEvent(event)
-            return event.defaultPrevented
-        })()`})
-        assert.ok(paste.result.value)
-        await wait(800)
+        async function pasteGreenImage(width, height) {
+            const paste = await send('Runtime.evaluate', {expression:`(() => {
+                const canvas = document.createElement('canvas')
+                canvas.width = ${width}
+                canvas.height = ${height}
+                const ctx = canvas.getContext('2d')
+                ctx.fillStyle = '#159959'
+                ctx.fillRect(0,0,canvas.width,canvas.height)
+                const bytes = Uint8Array.from(atob(canvas.toDataURL().split(',')[1]), c => c.charCodeAt(0))
+                const data = new DataTransfer()
+                data.items.add(new File([bytes], 'leaf.png', {type:'image/png'}))
+                const event = new ClipboardEvent('paste', {clipboardData:data,cancelable:true,bubbles:true})
+                document.body.dispatchEvent(event)
+                return event.defaultPrevented
+            })()`})
+            assert.ok(paste.result.value)
+            await wait(800)
+        }
+        // 使用有效 PNG，尺寸比默认像素预算多一列，拒绝后仍可正常导入。
+        await pasteGreenImage(4001, 4000)
+        assert.equal((await imageBounds(await shot('OverBudget'))).right, -1, '超限图片不得显示')
+        await send('Page.reload')
+        await wait(3200)
+        await click(323,141)
+        await pasteGreenImage(120, 90)
         await click(271,125)
         await wait(400)
         const resized = await shot('Resize6')

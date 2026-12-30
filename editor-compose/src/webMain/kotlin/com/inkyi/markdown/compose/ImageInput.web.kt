@@ -5,7 +5,10 @@ package com.inkyi.markdown.compose
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.*
-import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
+import org.jetbrains.skia.Codec
+import org.jetbrains.skia.Data
+import org.khronos.webgl.*
 import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.browser.document
@@ -14,20 +17,39 @@ import org.w3c.dom.*
 import org.w3c.dom.events.Event
 import org.w3c.files.*
 import kotlin.coroutines.*
-import kotlin.io.encoding.Base64
 
 private fun clipboard(event: Event): DataTransfer? = js("event.clipboardData")
 
-private suspend fun File.decode(budget: ImagePixelBudget) = suspendCancellableCoroutine<String> { cont ->
+private suspend fun File.decode(budget: ImagePixelBudget) = suspendCancellableCoroutine<ArrayBuffer> { cont ->
     val reader = FileReader()
-    reader.onload = { cont.resume(reader.result.toString().substringAfter(',')) }
+    reader.onload = { cont.resume(reader.result as ArrayBuffer) }
     reader.onerror = { cont.resumeWithException(IllegalArgumentException("图片读取失败")) }
     cont.invokeOnCancellation { reader.abort() }
-    reader.readAsDataURL(this)
-}.let {
-    val bitmap = org.jetbrains.skia.Image.makeFromEncoded(Base64.decode(it))
-    budget.reserve(bitmap.width, bitmap.height)
-    bitmap.toComposeImageBitmap()
+    reader.readAsArrayBuffer(this)
+}.let { buffer ->
+    val bytes = Int8Array(buffer)
+    val data = Data.makeFromBytes(ByteArray(bytes.length) { bytes[it] })
+    try {
+        val codec = Codec.makeFromData(data)
+        try {
+            // 读取头部后先校验尺寸，再分配完整像素。
+            val size = codec.size
+            budget.reserve(size.x, size.y)
+            val pixels = org.jetbrains.skia.Bitmap()
+            try {
+                check(pixels.allocPixels(codec.imageInfo))
+                codec.readPixels(pixels)
+                pixels.asComposeImageBitmap()
+            } catch (failure: Throwable) {
+                pixels.close()
+                throw failure
+            }
+        } finally {
+            codec.close()
+        }
+    } finally {
+        data.close()
+    }
 }
 
 @Composable

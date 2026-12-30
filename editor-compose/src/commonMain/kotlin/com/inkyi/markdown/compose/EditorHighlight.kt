@@ -24,7 +24,7 @@ internal fun TextFieldBuffer.highlight(
     mode: MarkdownEditorMode = MarkdownEditorMode.SOURCE,
     composition: TextRange? = null,
     showCaret: Boolean = true,
-    slots: List<ImageSlot> = emptyList(),
+    offsets: ImageOffsets = ImageOffsets.Empty,
     tables: List<LiveTable> = emptyList(),
 ) {
     val spans = syntax.editorSpans(asCharSequence(), selection.end)
@@ -32,9 +32,8 @@ internal fun TextFieldBuffer.highlight(
         FoldMap(spans, selection.takeUnless { !showCaret && it.collapsed }, composition)
     } else null
     folds?.hidden?.asReversed()?.forEach { delete(it.start, it.endExclusive) }
-    reserveImages(slots)
+    reserveImages(offsets.slots)
     tables.forEach { reserveTable(it) }
-    val offsets = ImageOffsets(slots)
     fun displayOffset(value: Int, ending: Boolean) = offsets.display(folds?.offset(value) ?: value, ending)
     // 在其他段组词时保留未改变的任务框，不让列表在源码和控件间跳动。
     val tasks = folds != null &&

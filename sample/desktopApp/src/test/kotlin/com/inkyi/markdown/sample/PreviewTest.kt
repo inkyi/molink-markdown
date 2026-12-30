@@ -299,6 +299,46 @@ class PreviewTest {
     private fun ImageComposeScene.texts() = semanticsOwners.first().rootSemanticsNode.nodes()
         .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
 
+    @Test fun typingBelowVisibleImageReusesBitmap() {
+        val state = MarkdownEditorState("image", "![图](demo://photo)\n\n正文")
+        var loads = 0
+        var versionReads = 0
+        val version = androidx.compose.runtime.mutableLongStateOf(1L)
+        val host = object : VersionedResourceHost {
+            override fun version(resource: MarkdownResource): Long {
+                versionReads++
+                return version.longValue
+            }
+            override suspend fun loadImage(resource: MarkdownResource): ImageBitmap {
+                loads++
+                return ImageBitmap(40, 20)
+            }
+            override fun open(resource: MarkdownResource) = Unit
+        }
+        val scene = ImageComposeScene(960, 600) {
+            MarkdownEditor(state, mode = MarkdownEditorMode.LIVE_PREVIEW, resourceHost = host)
+        }
+        try {
+            scene.settle()
+            assertEquals(1, loads)
+            val before = versionReads
+            repeat(20) {
+                val end = state.markdown.length
+                assertTrue(state.applyTransaction(state.context().replace(end, end, "字")))
+                scene.render().close()
+            }
+            scene.settle()
+            assertEquals(1, loads)
+            assertEquals(state.markdown, state.snapshot.text)
+            assertEquals(before, versionReads)
+            version.longValue++
+            scene.settle()
+            assertEquals(2, loads)
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test
     fun readingAndSplitKeepSource() {
         val text = "# 计划\n\n**正文**\n\n```java\nint number = 1;\n```\n\n![照片](demo://image)"

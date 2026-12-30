@@ -34,7 +34,12 @@ internal data class ImageSlot(
 }
 
 /** 同一行可有多张图。区间结束位置不包含恰好从该位置开始的预留行。 */
-internal class ImageOffsets(private val slots: List<ImageSlot>) {
+internal class ImageOffsets private constructor(val slots: List<ImageSlot>) {
+    companion object {
+        val Empty = ImageOffsets(emptyList())
+        fun of(slots: List<ImageSlot>) = if (slots.isEmpty()) Empty else ImageOffsets(slots)
+    }
+
     private val prefix = IntArray(slots.size + 1).apply {
         slots.forEachIndexed { i, slot -> this[i + 1] = this[i] + slot.space.length }
     }

@@ -207,7 +207,10 @@ interface VersionedResourceHost : MarkdownResourceHost {
 @Composable
 internal fun resourceBitmap(ref: MarkdownResource, host: MarkdownResourceHost, colors: MarkdownColors): ImageBitmap? {
     val ui = LocalMarkdownLanguage.current
-    val version = (host as? VersionedResourceHost)?.version(ref)
+    // 仅订阅宿主可观察的资源版本，正文输入和光标移动无需再次查询。
+    val version by remember(host, ref) {
+        derivedStateOf { (host as? VersionedResourceHost)?.version(ref) }
+    }
     return key(ref, host, version) {
         var attempt by remember { mutableIntStateOf(0) }
         var loading by remember { mutableStateOf(true) }
