@@ -16,7 +16,7 @@ kotlin {
     }
 }
 dependencies {
-    implementation("com.inkyi.markdown:editor-compose:0.1.0-rc.4")
+    implementation("com.inkyi.markdown:editor-compose:0.1.0-rc.5")
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.compose.material3)
     implementation(libs.compose.foundation)

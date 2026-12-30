@@ -1,6 +1,6 @@
 # Molink Markdown
 
-[![Maven Central](https://img.shields.io/maven-central/v/com.inkyi.markdown/editor-compose)](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.4)
+[![Maven Central](https://img.shields.io/maven-central/v/com.inkyi.markdown/editor-compose)](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.5)
 [![License](https://img.shields.io/github/license/inkyi/molink-markdown)](LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF)](gradle/libs.versions.toml)
 [![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-1.13.0-4285F4)](gradle/libs.versions.toml)
@@ -22,13 +22,13 @@ The editor renders directly in Compose without a WebView, JCEF, or an iframe. Yo
 
 ## Installation
 
-Release candidate [0.1.0-rc.4](https://github.com/inkyi/molink-markdown/releases/tag/v0.1.0-rc.4) · [Maven Central](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.4). In a Compose Multiplatform project, enable `google()` and `mavenCentral()` in `settings.gradle.kts`, then add the dependency to your shared module’s `build.gradle.kts`.
+Release candidate [0.1.0-rc.5](https://github.com/inkyi/molink-markdown/releases/tag/v0.1.0-rc.5) · [Maven Central](https://central.sonatype.com/artifact/com.inkyi.markdown/editor-compose/0.1.0-rc.5). In a Compose Multiplatform project, enable `google()` and `mavenCentral()` in `settings.gradle.kts`, then add the dependency to your shared module’s `build.gradle.kts`.
 
 ```kotlin
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("com.inkyi.markdown:editor-compose:0.1.0-rc.4")
+            implementation("com.inkyi.markdown:editor-compose:0.1.0-rc.5")
         }
     }
 }
