@@ -5,20 +5,40 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF)](gradle/libs.versions.toml)
 [![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-1.13.0-4285F4)](gradle/libs.versions.toml)
 
-**English** · [简体中文](README.zh-CN.md) · [Installation](#installation) · [Quick start](#quick-start) · [Releases](https://github.com/inkyi/molink-markdown/releases)
+**English** · [简体中文](README.zh-CN.md) · [Features](#features) · [Installation](#installation) · [Quick start](#quick-start) · [Samples](#samples) · [Releases](https://github.com/inkyi/molink-markdown/releases)
 
-**Molink Markdown** is a Compose Multiplatform editor for Android, desktop, and the web. Write Markdown with inline formatting, switch to source view, or compare both side by side. Switching views preserves the original text.
+**Molink Markdown** is a Compose Multiplatform editor for Android, desktop, and the web. See formatting as you type, or open split view to check off a task in the preview and watch the Markdown update beside it.
 
-The editor renders directly in Compose without a WebView, JCEF, or an iframe. Your app controls how to save documents and load images.
+All four views share the original Markdown. The editor renders directly in Compose without a WebView, JCEF, or an iframe. Your app decides how to save documents, load images, and open attachments.
 
-![Desktop sample showing Markdown source and a rendered preview with tasks and Kotlin code](docs/images/split.png)
+![Split view with editable Markdown on the left and a task list and highlighted Kotlin code on the right](docs/images/split-en.png)
+
+| Live preview · Editing a cell | Dark theme · Folding a section |
+| --- | --- |
+| ![A sunrise image and an observation table with the time cell active and grid controls below](docs/images/table-en.png) | ![Dark theme with a section collapsed in the outline and Smart paste enabled](docs/images/outline-en.png) |
+
+> These screenshots show the [desktop sample](#samples) on `main`. **In-place cell editing, section folding, and smart paste** are unreleased. The installation instructions use `0.1.0-rc.5` from Maven Central.
 
 ## Features
 
-- **Four views** — Edit raw Markdown, preview formatting inline, read a document, or resize a split view. Below 600 dp, the two panes stack vertically.
-- **Writing tools** — Use slash commands, keyboard shortcuts, undo and redo, heading navigation, and find and replace. Edit GFM tables and undo a whole table change in one step.
-- **Code and images** — Highlight Kotlin, Java, SQL, and JSON, copy code blocks, and resize images loaded by your app.
-- **Long documents** — The editor lays out visible sections of large documents. See the [benchmarks and limitations](benchmarks/README.md) for measurements.
+| Area | Available in 0.1.0-rc.5 |
+| --- | --- |
+| Editing and reading | Source, live preview, read-only, and split views. Drag the divider to resize the panes. They stack below 600 dp. |
+| Writing and navigation | Slash commands, shortcuts, list continuation and indentation, undo and redo, heading navigation, find and replace |
+| Markdown rendering | Headings, quotes, inline formatting, links, nested lists, interactive tasks, and horizontal rules |
+| Tables and code | Edit GFM tables in a grid and undo the whole change in one step. Copy code blocks with basic highlighting for Kotlin, Java, SQL, and JSON. |
+| Images and attachments | Import resources through your app, preview and resize images, and open attachments |
+| Extensions | Custom toolbar buttons and menus, commands and completions, light and dark themes, English and Chinese controls |
+| Long documents | Lay out visible sections on demand. See [benchmarks and limits](benchmarks/README.md) for highlighting and interaction constraints. |
+
+## Supported platforms
+
+| Platform | Gradle target | Sample |
+| --- | --- | --- |
+| Android · API 24+ | `android` | [Android](sample/androidApp/) |
+| Desktop · JVM | `jvm` | [Desktop](sample/desktopApp/) |
+| Web · WebAssembly | `wasmJs` | [Wasm](sample/webApp/) |
+| Web · JavaScript | `js` | [JS](sample/webApp/) |
 
 ## Installation
 
@@ -71,18 +91,42 @@ fun NoteEditor(id: String, initialText: String, onEdit: (String, String) -> Unit
 
 Use a stable ID for each document. Changing `initialMarkdown` for the same ID leaves the current edit intact. Route edits by the document ID supplied by the callback. Notifications can be coalesced and do not confirm a durable save. For read-only display, use `MarkdownViewer`.
 
-For upgrades, see the [host contract](docs/06-公共API设计.md) and [release checklist](docs/17-正式版验收.md) (Chinese). Changes on main after rc.5 are unreleased. The [desktop file sample](sample/desktopApp/src/main/kotlin/com/inkyi/markdown/sample/Main.kt) handles conflicts and waits for the session to close.
+For upgrades, see the [host contract](docs/06-公共API设计.md) and [release checklist](docs/17-正式版验收.md) (Chinese). The [desktop file sample](sample/desktopApp/src/main/kotlin/com/inkyi/markdown/sample/Main.kt) handles conflicts and waits for the session to close.
 
-**Unreleased on main** · Edit table cells in place, collapse sections from the outline and optionally convert simple HTML or TSV using toolbar paste. See the [usage guide](docs/14-编辑器操作指南.md) and [host options](docs/07-插件与扩展机制.md) (Chinese).
+## Samples
 
-## Supported platforms
+Use JDK 21, Android SDK 37.1, and the included Gradle Wrapper. Set `ANDROID_HOME` or add `sdk.dir` to an untracked `local.properties` file. Run one command from the repository root. The first build downloads dependencies.
 
-| Platform | Gradle target | Sample |
-| --- | --- | --- |
-| Android · API 24+ | `android` | [Android](sample/androidApp/) |
-| Desktop · JVM | `jvm` | [Desktop](sample/desktopApp/) |
-| Web · WebAssembly | `wasmJs` | [Wasm](sample/webApp/) |
-| Web · JavaScript | `js` | [JS](sample/webApp/) |
+| Target | Command |
+| --- | --- |
+| Desktop | `./gradlew :sample:desktopApp:run` |
+| Android debug APK | `./gradlew :sample:androidApp:assembleDebug` |
+| Web · Wasm | `./gradlew :sample:webApp:wasmJsBrowserDevelopmentRun` |
+| Web · JS | `./gradlew :sample:webApp:jsBrowserDevelopmentRun` |
+
+### Try the field notes
+
+The [sample document](sample/shared/src/commonMain/kotlin/com/inkyi/markdown/sample/SampleMarkdown.kt) opens in memory. Select **EN** to switch the controls to English. The field notes stay in Chinese, so you can search for the exact text below.
+
+| Try it | What to do |
+| --- | --- |
+| Tasks and code | In **Split**, check the second task in the preview. Watch `[ ]` change to `[x]` on the left. Scroll down to compare Kotlin, Java, SQL, and JSON highlighting. |
+| Images and attachments | In **Live**, drag the bottom-right corner of the sunrise image. Check the width in **Source**. Switch to **Read** and open **观察表.csv** to see the weather records. |
+| Table cells · main only | In **Live**, click `07:15`, change the time, and press `Tab` to move to the next cell. Select **Apply**, then undo once to restore the table. |
+| Folding and search · main only | Open the outline and click the triangle beside **林下 · 一枚叶芽**. Find **扇形** and jump to the match to expand the section automatically. |
+| Smart paste · main only | Enable **Smart paste**, copy two rows and two columns from a spreadsheet, and use the **toolbar paste button** to insert a GFM table. Try a web paragraph with bold text, too. The system paste shortcut stays unchanged. |
+
+On a blank line, type `/task` to start a task or `/star` to insert ★. Type `@` or `[[` to try the sample’s name and note completions. See the [editing guide](docs/14-编辑器操作指南.md) (Chinese).
+
+### Open a local file
+
+On desktop, replace the path below with the path to a UTF-8 file.
+
+```sh
+./gradlew :sample:desktopApp:run --args="--file '$PWD/sample/desktopApp/note.md'"
+```
+
+[File mode](sample/desktopApp/src/main/kotlin/com/inkyi/markdown/sample/FileStore.kt) saves after 800 ms of inactivity or when you click Save. If the file changes externally, the window stays open with your draft intact. Use the default mode to try in-memory images and attachments.
 
 ## Keyboard shortcuts
 
@@ -96,26 +140,7 @@ Focus the editor first. Use ⌘ on macOS and Ctrl elsewhere. Your browser or ope
 | Tab · Shift + Tab | Indent, outdent |
 | Enter | Continue a list or exit an empty item |
 
-## Samples
-
-Use JDK 21, Android SDK 37.1, and the included Gradle Wrapper. Set `ANDROID_HOME` or add `sdk.dir` to an untracked `local.properties` file. Run one command from the repository root. The first build downloads dependencies.
-
-| Target | Command |
-| --- | --- |
-| Desktop | `./gradlew :sample:desktopApp:run` |
-| Android debug APK | `./gradlew :sample:androidApp:assembleDebug` |
-| Web · Wasm | `./gradlew :sample:webApp:wasmJsBrowserDevelopmentRun` |
-| Web · JS | `./gradlew :sample:webApp:jsBrowserDevelopmentRun` |
-
-Select **EN** to switch the sample interface to English. Type `/task` at the start of a line, press Enter, write a task, then switch to split view and check the box in the preview. Watch the Markdown change in the source pane.
-
-The sample runs in memory by default. Click **★** or type `/star` at the start of a line to try a custom command. On desktop you can also open a UTF-8 file.
-
-```sh
-./gradlew :sample:desktopApp:run --args="--file '$PWD/sample/desktopApp/note.md'"
-```
-
-[File mode](sample/desktopApp/src/main/kotlin/com/inkyi/markdown/sample/FileStore.kt) saves after 800 ms of inactivity or when you click Save. If the file changes externally, the window stays open with your draft intact. Use the default mode to try in-memory images and attachments.
+## Extensions
 
 ### Custom toolbar
 
