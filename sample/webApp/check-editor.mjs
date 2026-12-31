@@ -79,6 +79,13 @@ async function exercise(target, server, profile) {
             }
         }
         await send('Runtime.enable')
+        if (process.env.MME_PIPELINE === '1') {
+            const { benchmark } = await import('../../benchmarks/browser.mjs')
+            await benchmark({target, send, click, url:'http://127.0.0.1:' + server.address().port})
+            assert.deepEqual(errors, [])
+            ws.close()
+            return
+        }
         await send('Page.navigate', {url:'http://127.0.0.1:' + server.address().port})
         await wait(3500)
         // 仅在独立测试页面替换剪贴板，避免修改用户剪贴板。

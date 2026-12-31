@@ -25,3 +25,12 @@ kotlin {
     }
 }
 compose.resources { packageOfResClass = "com.inkyi.markdown.sample.resources" }
+
+// 基准入口只进入显式指定的测试构建，普通示例不暴露测试控制或采样逻辑。
+if (providers.gradleProperty("editorBench").orNull == "true") {
+    kotlin.sourceSets.matching { it.name == "webMain" }.configureEach {
+        kotlin.exclude("**/Main.kt")
+        kotlin.srcDirs(rootProject.file("benchmarks/web"), rootProject.file("benchmarks/common"))
+        dependencies { implementation(project(":editor-compose")) }
+    }
+}
