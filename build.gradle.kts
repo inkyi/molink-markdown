@@ -37,7 +37,7 @@ subprojects {
         // 将接入说明和 API 指南放入各平台的文档包。
         tasks.withType<JavadocJar>().configureEach {
             from(rootProject.projectDir) {
-                include("README.md", "README.zh-CN.md", "LICENSE", "docs/06-*.md", "docs/07-*.md")
+                include("README.md", "README.zh-CN.md", "LICENSE", "docs/06-*.md", "docs/07-*.md", "docs/17-*.md")
             }
         }
         extensions.configure<MavenPublishBaseExtension> {

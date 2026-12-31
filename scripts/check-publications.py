@@ -1,6 +1,7 @@
 """核对本地 Maven 发布目录、跨模块依赖和 GitHub Release 标签。"""
 
 import os
+import re
 from pathlib import Path
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
@@ -27,6 +28,17 @@ require(not tag or tag == f"v{version}", f"Expected tag v{version}, got {tag}")
 consumer = Path("scripts/publication-test/build.gradle.kts").read_text()
 require(f'"{GROUP}:editor-compose:{version}"' in consumer, "Update the publication test dependency")
 
+# 同时检查徽章和安装段的所有版本链接，不能只命中其中一个。
+for name in ("README.md", "README.zh-CN.md"):
+    text = Path(name).read_text()
+    for prefix, expected in (
+        (f"{GROUP}:editor-compose:", version),
+        ("https://github.com/inkyi/molink-markdown/releases/tag/v", version),
+        (f"https://central.sonatype.com/artifact/{GROUP}/editor-compose/", version),
+    ):
+        versions = re.findall(re.escape(prefix) + r'([^")\s]*)', text)
+        require(versions and set(versions) == {expected}, f"{name}: expected {prefix}{expected}, got {versions}")
+
 for module, dependency in MODULES.items():
     for suffix, extension in TARGETS.items():
         artifact = module + suffix
@@ -36,7 +48,10 @@ for module, dependency in MODULES.items():
             path = directory / (base + ending)
             require(path.is_file() and path.stat().st_size, f"Missing or empty: {path}")
         with ZipFile(directory / (base + "-javadoc.jar")) as docs:
-            require("README.md" in docs.namelist(), f"{artifact}: missing documentation")
+            for item in ("README.md", "README.zh-CN.md", "LICENSE", "docs/06-公共API设计.md",
+                         "docs/07-插件与扩展机制.md", "docs/17-正式版验收.md"):
+                require(item in docs.namelist() and docs.read(item) == Path(item).read_bytes(),
+                        f"{artifact}: missing or stale documentation {item}")
         pom = ET.parse(directory / (base + ".pom"))
         for field, expected in (("groupId", GROUP), ("artifactId", artifact), ("version", version)):
             require(pom.findtext(field, namespaces=NS) == expected, f"{artifact}: invalid {field}")
