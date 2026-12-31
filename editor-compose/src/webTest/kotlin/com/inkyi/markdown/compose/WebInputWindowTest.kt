@@ -7,6 +7,13 @@ import kotlin.test.*
 class WebInputWindowTest {
     private val raw = "甲😀\r\n".repeat(20000)
 
+    @Test fun compositionRegionUsesFullDocumentOffsets() {
+        val window = WebInputWindow()
+        val local = window.project(TextFieldValue(raw, TextRange(40000))).selection.start
+        val command = SetComposingRegionCommand(local, local + 5)
+        assertEquals(SetComposingRegionCommand(40000, 40005), window.restore(listOf(command)).single())
+    }
+
     @Test fun absoluteSelectionAndWholeDocumentRoundTrip() {
         val window = WebInputWindow()
         for (cursor in listOf(0, 9999, 40000, 40001, 90000, raw.length)) {

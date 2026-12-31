@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.EditCommand
+import androidx.compose.ui.text.input.SetComposingRegionCommand
 import androidx.compose.ui.text.input.SetSelectionCommand
 import androidx.compose.ui.text.input.TextFieldValue
 
@@ -32,7 +33,11 @@ internal class WebInputWindow {
 
     // beforeinput 的目标范围和 selectionchange 使用 DOM 局部坐标，其他命令保持原样。
     fun restore(commands: List<EditCommand>): List<EditCommand> = if (origin == 0) commands else commands.map {
-        if (it is SetSelectionCommand) SetSelectionCommand(it.start + origin, it.end + origin) else it
+        when (it) {
+            is SetSelectionCommand -> SetSelectionCommand(it.start + origin, it.end + origin)
+            is SetComposingRegionCommand -> SetComposingRegionCommand(it.start + origin, it.end + origin)
+            else -> it
+        }
     }
 
     private fun String.splitPair(at: Int) = at in 1 until length &&
