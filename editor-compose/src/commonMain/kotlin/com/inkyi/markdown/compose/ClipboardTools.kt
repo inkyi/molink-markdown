@@ -45,6 +45,7 @@ internal suspend fun MarkdownEditorState.transfer(
         return ClipStatus.FAILED
     }
     currentCoroutineContext().ensureActive()
+    if (command == ClipCommand.CUT && !valid()) return ClipStatus.STALE
     if (generation != mountGeneration || !canEdit || search.visible) return ClipStatus.STALE
     val edit = base.replace(range.start, range.end, replacement)
     if (replacement.length == range.end - range.start &&
@@ -86,7 +87,7 @@ internal fun ClipboardTools(state: MarkdownEditorState, colors: MarkdownColors, 
                 try {
                     val status = if (command == ClipCommand.PASTE && smart != null) {
                         state.smartTransfer(smart, { clipboard.readSmart() }) { latest === smart && allowed }
-                    } else state.transfer(command, { clipboard.readPlain() }, { clipboard.copyPlain(it) })
+                    } else state.transfer(command, { clipboard.readPlain() }, { clipboard.copyPlain(it) }) { allowed }
                     feedback = command to status
                     if (status == ClipStatus.DONE && command != ClipCommand.COPY) state.focusEditor()
                 } finally {

@@ -44,4 +44,13 @@ class ClipboardTest {
         assertEquals(ClipStatus.BLOCKED, state.transfer(ClipCommand.PASTE, { error("禁止读取") }, {}))
         assertEquals("abc", state.markdown)
     }
+
+    @Test fun toolbarBecomesReadOnlyWhileWritingCut() = runTest {
+        val state = MarkdownEditorState("clip", "正文")
+        state.inputState.edit { selection = TextRange(0, 2) }
+        var allowed = true
+        assertEquals(ClipStatus.STALE, state.transfer(ClipCommand.CUT, { null }, { allowed = false }, { allowed }))
+        assertEquals("正文", state.markdown)
+        assertFalse(state.canUndo)
+    }
 }

@@ -83,7 +83,7 @@ fun MarkdownToolbar(
         ExtensionGroups(MarkdownToolbarPosition.AfterFormatting, state, colors, readOnly)
         if (ClipCommand.entries.any { it.icon.label !in options.hiddenTools }) {
             Divider(colors)
-            ClipboardTools(state, colors, editable)
+            key(state) { ClipboardTools(state, colors, editable) }
         }
         for (tool in options.extraTools) {
             Tool(tool.symbol, tool.description, colors, editable) {
