@@ -1,0 +1,264 @@
+public final class com/inkyi/markdown/parser/CompletionItem {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;I)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;I)Lcom/inkyi/markdown/parser/CompletionItem;
+	public static synthetic fun copy$default (Lcom/inkyi/markdown/parser/CompletionItem;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lcom/inkyi/markdown/parser/CompletionItem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCaret ()I
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getMarkdown ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/inkyi/markdown/parser/CompletionKt {
+	public static final fun commands (Lcom/inkyi/markdown/parser/CompletionQuery;)Ljava/util/List;
+	public static final fun commands (Lcom/inkyi/markdown/parser/CompletionQuery;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+	public static final fun complete (Lcom/inkyi/markdown/core/EditContext;Lcom/inkyi/markdown/parser/CompletionItem;)Lcom/inkyi/markdown/core/EditTransaction;
+	public static final fun completionQuery (Lcom/inkyi/markdown/core/EditContext;)Lcom/inkyi/markdown/parser/CompletionQuery;
+}
+
+public abstract interface class com/inkyi/markdown/parser/CompletionProvider {
+	public abstract fun suggest (Lcom/inkyi/markdown/parser/CompletionQuery;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/inkyi/markdown/parser/CompletionQuery {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;I)Lcom/inkyi/markdown/parser/CompletionQuery;
+	public static synthetic fun copy$default (Lcom/inkyi/markdown/parser/CompletionQuery;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lcom/inkyi/markdown/parser/CompletionQuery;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getQuery ()Ljava/lang/String;
+	public final fun getStart ()I
+	public final fun getTrigger ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/inkyi/markdown/parser/FenceActionsKt {
+	public static final fun changeLanguage (Lcom/inkyi/markdown/core/EditContext;Lcom/inkyi/markdown/parser/MarkdownSyntax;Lcom/inkyi/markdown/parser/SyntaxSpan;Ljava/lang/String;)Lcom/inkyi/markdown/core/EditTransaction;
+	public static final fun codeText (Lcom/inkyi/markdown/parser/MarkdownSyntax;Lcom/inkyi/markdown/parser/SyntaxSpan;)Ljava/lang/String;
+	public static final fun getFenceLanguages ()Ljava/util/List;
+}
+
+public final class com/inkyi/markdown/parser/ImageSizeKt {
+	public static final fun getWidthPercent (Lcom/inkyi/markdown/parser/SyntaxSpan;)Ljava/lang/Integer;
+	public static final fun imageAt (Lcom/inkyi/markdown/parser/MarkdownSyntax;II)Lcom/inkyi/markdown/parser/SyntaxSpan;
+	public static final fun resizeImage (Lcom/inkyi/markdown/core/EditContext;Lcom/inkyi/markdown/parser/MarkdownSyntax;Ljava/lang/Integer;Ljava/lang/Integer;)Lcom/inkyi/markdown/core/EditTransaction;
+	public static synthetic fun resizeImage$default (Lcom/inkyi/markdown/core/EditContext;Lcom/inkyi/markdown/parser/MarkdownSyntax;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/inkyi/markdown/core/EditTransaction;
+}
+
+public final class com/inkyi/markdown/parser/IncrementalKt {
+	public static final fun updateBlock (Lcom/inkyi/markdown/parser/MarkdownSyntax;Lcom/inkyi/markdown/core/DocumentSnapshot;ZLkotlin/jvm/functions/Function0;)Lcom/inkyi/markdown/parser/MarkdownSyntax;
+	public static synthetic fun updateBlock$default (Lcom/inkyi/markdown/parser/MarkdownSyntax;Lcom/inkyi/markdown/core/DocumentSnapshot;ZLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/inkyi/markdown/parser/MarkdownSyntax;
+}
+
+public final class com/inkyi/markdown/parser/ListContinuationKt {
+	public static final fun continueList (Ljava/lang/String;I)Lcom/inkyi/markdown/core/TextChange;
+}
+
+public final class com/inkyi/markdown/parser/MarkdownAnalysisSession {
+	public fun <init> ()V
+	public final fun clear ()V
+	public final fun complete (Lcom/inkyi/markdown/core/EditContext;Lcom/inkyi/markdown/parser/CompletionItem;)Lcom/inkyi/markdown/core/EditTransaction;
+	public final fun completionQuery (Lcom/inkyi/markdown/core/EditContext;)Lcom/inkyi/markdown/parser/CompletionQuery;
+	public final fun continueList (Ljava/lang/String;I)Lcom/inkyi/markdown/core/TextChange;
+}
+
+public final class com/inkyi/markdown/parser/MarkdownCommand : java/lang/Enum {
+	public static final field BOLD Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field BULLET Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field CODE Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field H1 Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field H2 Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field H3 Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field H4 Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field H5 Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field H6 Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field INDENT Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field ITALIC Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field LINK Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field NUMBER Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field OUTDENT Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field QUOTE Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field STRIKE Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static final field TASK Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/inkyi/markdown/parser/MarkdownCommand;
+	public static fun values ()[Lcom/inkyi/markdown/parser/MarkdownCommand;
+}
+
+public final class com/inkyi/markdown/parser/MarkdownCommandKt {
+	public static final fun format (Lcom/inkyi/markdown/core/EditContext;Lcom/inkyi/markdown/parser/MarkdownCommand;)Lcom/inkyi/markdown/core/EditTransaction;
+	public static final fun format (Lcom/inkyi/markdown/core/EditContext;Lcom/inkyi/markdown/parser/MarkdownCommand;Lcom/inkyi/markdown/parser/MarkdownSyntax;)Lcom/inkyi/markdown/core/EditTransaction;
+}
+
+public final class com/inkyi/markdown/parser/MarkdownHeading {
+	public fun <init> (ILjava/lang/String;I)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun copy (ILjava/lang/String;I)Lcom/inkyi/markdown/parser/MarkdownHeading;
+	public static synthetic fun copy$default (Lcom/inkyi/markdown/parser/MarkdownHeading;ILjava/lang/String;IILjava/lang/Object;)Lcom/inkyi/markdown/parser/MarkdownHeading;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLevel ()I
+	public final fun getOffset ()I
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/inkyi/markdown/parser/MarkdownResource {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Z)Lcom/inkyi/markdown/parser/MarkdownResource;
+	public static synthetic fun copy$default (Lcom/inkyi/markdown/parser/MarkdownResource;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Lcom/inkyi/markdown/parser/MarkdownResource;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getImage ()Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getUri ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/inkyi/markdown/parser/MarkdownResourceImporter {
+	public abstract fun importResources (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/inkyi/markdown/parser/MarkdownSyntax {
+	public fun <init> (Lcom/inkyi/markdown/core/DocumentSnapshot;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Lcom/inkyi/markdown/core/DocumentSnapshot;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/inkyi/markdown/core/DocumentSnapshot;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Lcom/inkyi/markdown/core/DocumentSnapshot;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Lcom/inkyi/markdown/parser/MarkdownSyntax;
+	public static synthetic fun copy$default (Lcom/inkyi/markdown/parser/MarkdownSyntax;Lcom/inkyi/markdown/core/DocumentSnapshot;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Lcom/inkyi/markdown/parser/MarkdownSyntax;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlocks ()Ljava/util/List;
+	public final fun getHeadings ()Ljava/util/List;
+	public final fun getSource ()Lcom/inkyi/markdown/core/DocumentSnapshot;
+	public final fun getSpans ()Ljava/util/List;
+	public final fun getTables ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/inkyi/markdown/parser/MarkdownSyntaxKt {
+	public static final fun parseMarkdown (Lcom/inkyi/markdown/core/DocumentSnapshot;Lkotlin/jvm/functions/Function0;)Lcom/inkyi/markdown/parser/MarkdownSyntax;
+	public static synthetic fun parseMarkdown$default (Lcom/inkyi/markdown/core/DocumentSnapshot;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/inkyi/markdown/parser/MarkdownSyntax;
+}
+
+public final class com/inkyi/markdown/parser/MarkdownTable {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Lcom/inkyi/markdown/parser/MarkdownTable;
+	public static synthetic fun copy$default (Lcom/inkyi/markdown/parser/MarkdownTable;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/inkyi/markdown/parser/MarkdownTable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRows ()Ljava/util/List;
+	public final fun getSeparators ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun render (Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun render$default (Lcom/inkyi/markdown/parser/MarkdownTable;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/inkyi/markdown/parser/MarkdownTableKt {
+	public static final fun parseTable (Ljava/lang/String;)Lcom/inkyi/markdown/parser/MarkdownTable;
+}
+
+public final class com/inkyi/markdown/parser/ResourcesKt {
+	public static final fun insertResources (Lcom/inkyi/markdown/core/EditContext;Ljava/util/List;)Lcom/inkyi/markdown/core/EditTransaction;
+}
+
+public final class com/inkyi/markdown/parser/SlashCommand : java/lang/Enum {
+	public static final field CODE Lcom/inkyi/markdown/parser/SlashCommand;
+	public static final field H1 Lcom/inkyi/markdown/parser/SlashCommand;
+	public static final field H2 Lcom/inkyi/markdown/parser/SlashCommand;
+	public static final field H3 Lcom/inkyi/markdown/parser/SlashCommand;
+	public static final field LINK Lcom/inkyi/markdown/parser/SlashCommand;
+	public static final field LIST Lcom/inkyi/markdown/parser/SlashCommand;
+	public static final field NUMBER Lcom/inkyi/markdown/parser/SlashCommand;
+	public static final field QUOTE Lcom/inkyi/markdown/parser/SlashCommand;
+	public static final field RULE Lcom/inkyi/markdown/parser/SlashCommand;
+	public static final field TABLE Lcom/inkyi/markdown/parser/SlashCommand;
+	public static final field TASK Lcom/inkyi/markdown/parser/SlashCommand;
+	public final fun getCaret ()I
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getMarkdown ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/inkyi/markdown/parser/SlashCommand;
+	public static fun values ()[Lcom/inkyi/markdown/parser/SlashCommand;
+}
+
+public final class com/inkyi/markdown/parser/SyntaxKind : java/lang/Enum {
+	public static final field BOLD Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static final field CODE Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static final field COMMENT Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static final field HEADING Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static final field ITALIC Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static final field KEYWORD Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static final field LINK Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static final field LIST_MARK Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static final field NUMBER Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static final field QUOTE Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static final field RULE Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static final field STRIKE Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static final field STRING Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static final field TASK Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static final field TITLE Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/inkyi/markdown/parser/SyntaxKind;
+	public static fun values ()[Lcom/inkyi/markdown/parser/SyntaxKind;
+}
+
+public final class com/inkyi/markdown/parser/SyntaxSpan {
+	public fun <init> (Lcom/inkyi/markdown/parser/SyntaxKind;Lcom/inkyi/markdown/core/SourceRange;Ljava/util/List;Lcom/inkyi/markdown/parser/MarkdownResource;Lcom/inkyi/markdown/core/SourceRange;Ljava/lang/String;Ljava/lang/String;I)V
+	public synthetic fun <init> (Lcom/inkyi/markdown/parser/SyntaxKind;Lcom/inkyi/markdown/core/SourceRange;Ljava/util/List;Lcom/inkyi/markdown/parser/MarkdownResource;Lcom/inkyi/markdown/core/SourceRange;Ljava/lang/String;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/inkyi/markdown/parser/SyntaxKind;
+	public final fun component2 ()Lcom/inkyi/markdown/core/SourceRange;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Lcom/inkyi/markdown/parser/MarkdownResource;
+	public final fun component5 ()Lcom/inkyi/markdown/core/SourceRange;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()I
+	public final fun copy (Lcom/inkyi/markdown/parser/SyntaxKind;Lcom/inkyi/markdown/core/SourceRange;Ljava/util/List;Lcom/inkyi/markdown/parser/MarkdownResource;Lcom/inkyi/markdown/core/SourceRange;Ljava/lang/String;Ljava/lang/String;I)Lcom/inkyi/markdown/parser/SyntaxSpan;
+	public static synthetic fun copy$default (Lcom/inkyi/markdown/parser/SyntaxSpan;Lcom/inkyi/markdown/parser/SyntaxKind;Lcom/inkyi/markdown/core/SourceRange;Ljava/util/List;Lcom/inkyi/markdown/parser/MarkdownResource;Lcom/inkyi/markdown/core/SourceRange;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lcom/inkyi/markdown/parser/SyntaxSpan;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFenceBody ()Lcom/inkyi/markdown/core/SourceRange;
+	public final fun getHeadingLevel ()I
+	public final fun getImageTitle ()Ljava/lang/String;
+	public final fun getKind ()Lcom/inkyi/markdown/parser/SyntaxKind;
+	public final fun getLanguage ()Ljava/lang/String;
+	public final fun getMarkers ()Ljava/util/List;
+	public final fun getRange ()Lcom/inkyi/markdown/core/SourceRange;
+	public final fun getResource ()Lcom/inkyi/markdown/parser/MarkdownResource;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/inkyi/markdown/parser/TableDraft {
+	public fun <init> (Lcom/inkyi/markdown/core/EditContext;Lcom/inkyi/markdown/core/SourceRange;Lcom/inkyi/markdown/parser/MarkdownTable;)V
+	public final fun apply (Lcom/inkyi/markdown/parser/MarkdownTable;)Lcom/inkyi/markdown/core/EditTransaction;
+	public final fun getBase ()Lcom/inkyi/markdown/core/EditContext;
+	public final fun getRange ()Lcom/inkyi/markdown/core/SourceRange;
+	public final fun getTable ()Lcom/inkyi/markdown/parser/MarkdownTable;
+}
+
+public final class com/inkyi/markdown/parser/TasksKt {
+	public static final fun toggleTask (Lcom/inkyi/markdown/core/EditContext;Lcom/inkyi/markdown/parser/MarkdownSyntax;Lcom/inkyi/markdown/parser/SyntaxSpan;)Lcom/inkyi/markdown/core/EditTransaction;
+}
+

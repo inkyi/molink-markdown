@@ -1,0 +1,2 @@
+# 保留 Kotlin ABI 工具在最后一个类后生成的空行。
+editor-*/api/*/*.api text eol=lf whitespace=-blank-at-eof

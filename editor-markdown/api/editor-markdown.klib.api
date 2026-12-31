@@ -1,0 +1,287 @@
+// Klib ABI Dump
+// Targets: [js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.inkyi.markdown:editor-markdown>
+final enum class com.inkyi.markdown.parser/MarkdownCommand : kotlin/Enum<com.inkyi.markdown.parser/MarkdownCommand> { // com.inkyi.markdown.parser/MarkdownCommand|null[0]
+    enum entry BOLD // com.inkyi.markdown.parser/MarkdownCommand.BOLD|null[0]
+    enum entry BULLET // com.inkyi.markdown.parser/MarkdownCommand.BULLET|null[0]
+    enum entry CODE // com.inkyi.markdown.parser/MarkdownCommand.CODE|null[0]
+    enum entry H1 // com.inkyi.markdown.parser/MarkdownCommand.H1|null[0]
+    enum entry H2 // com.inkyi.markdown.parser/MarkdownCommand.H2|null[0]
+    enum entry H3 // com.inkyi.markdown.parser/MarkdownCommand.H3|null[0]
+    enum entry H4 // com.inkyi.markdown.parser/MarkdownCommand.H4|null[0]
+    enum entry H5 // com.inkyi.markdown.parser/MarkdownCommand.H5|null[0]
+    enum entry H6 // com.inkyi.markdown.parser/MarkdownCommand.H6|null[0]
+    enum entry INDENT // com.inkyi.markdown.parser/MarkdownCommand.INDENT|null[0]
+    enum entry ITALIC // com.inkyi.markdown.parser/MarkdownCommand.ITALIC|null[0]
+    enum entry LINK // com.inkyi.markdown.parser/MarkdownCommand.LINK|null[0]
+    enum entry NUMBER // com.inkyi.markdown.parser/MarkdownCommand.NUMBER|null[0]
+    enum entry OUTDENT // com.inkyi.markdown.parser/MarkdownCommand.OUTDENT|null[0]
+    enum entry QUOTE // com.inkyi.markdown.parser/MarkdownCommand.QUOTE|null[0]
+    enum entry STRIKE // com.inkyi.markdown.parser/MarkdownCommand.STRIKE|null[0]
+    enum entry TASK // com.inkyi.markdown.parser/MarkdownCommand.TASK|null[0]
+
+    final val entries // com.inkyi.markdown.parser/MarkdownCommand.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.inkyi.markdown.parser/MarkdownCommand> // com.inkyi.markdown.parser/MarkdownCommand.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.inkyi.markdown.parser/MarkdownCommand // com.inkyi.markdown.parser/MarkdownCommand.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.inkyi.markdown.parser/MarkdownCommand> // com.inkyi.markdown.parser/MarkdownCommand.values|values#static(){}[0]
+}
+
+final enum class com.inkyi.markdown.parser/SlashCommand : kotlin/Enum<com.inkyi.markdown.parser/SlashCommand> { // com.inkyi.markdown.parser/SlashCommand|null[0]
+    enum entry CODE // com.inkyi.markdown.parser/SlashCommand.CODE|null[0]
+    enum entry H1 // com.inkyi.markdown.parser/SlashCommand.H1|null[0]
+    enum entry H2 // com.inkyi.markdown.parser/SlashCommand.H2|null[0]
+    enum entry H3 // com.inkyi.markdown.parser/SlashCommand.H3|null[0]
+    enum entry LINK // com.inkyi.markdown.parser/SlashCommand.LINK|null[0]
+    enum entry LIST // com.inkyi.markdown.parser/SlashCommand.LIST|null[0]
+    enum entry NUMBER // com.inkyi.markdown.parser/SlashCommand.NUMBER|null[0]
+    enum entry QUOTE // com.inkyi.markdown.parser/SlashCommand.QUOTE|null[0]
+    enum entry RULE // com.inkyi.markdown.parser/SlashCommand.RULE|null[0]
+    enum entry TABLE // com.inkyi.markdown.parser/SlashCommand.TABLE|null[0]
+    enum entry TASK // com.inkyi.markdown.parser/SlashCommand.TASK|null[0]
+
+    final val caret // com.inkyi.markdown.parser/SlashCommand.caret|{}caret[0]
+        final fun <get-caret>(): kotlin/Int // com.inkyi.markdown.parser/SlashCommand.caret.<get-caret>|<get-caret>(){}[0]
+    final val entries // com.inkyi.markdown.parser/SlashCommand.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.inkyi.markdown.parser/SlashCommand> // com.inkyi.markdown.parser/SlashCommand.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val id // com.inkyi.markdown.parser/SlashCommand.id|{}id[0]
+        final fun <get-id>(): kotlin/String // com.inkyi.markdown.parser/SlashCommand.id.<get-id>|<get-id>(){}[0]
+    final val markdown // com.inkyi.markdown.parser/SlashCommand.markdown|{}markdown[0]
+        final fun <get-markdown>(): kotlin/String // com.inkyi.markdown.parser/SlashCommand.markdown.<get-markdown>|<get-markdown>(){}[0]
+
+    final fun valueOf(kotlin/String): com.inkyi.markdown.parser/SlashCommand // com.inkyi.markdown.parser/SlashCommand.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.inkyi.markdown.parser/SlashCommand> // com.inkyi.markdown.parser/SlashCommand.values|values#static(){}[0]
+}
+
+final enum class com.inkyi.markdown.parser/SyntaxKind : kotlin/Enum<com.inkyi.markdown.parser/SyntaxKind> { // com.inkyi.markdown.parser/SyntaxKind|null[0]
+    enum entry BOLD // com.inkyi.markdown.parser/SyntaxKind.BOLD|null[0]
+    enum entry CODE // com.inkyi.markdown.parser/SyntaxKind.CODE|null[0]
+    enum entry COMMENT // com.inkyi.markdown.parser/SyntaxKind.COMMENT|null[0]
+    enum entry HEADING // com.inkyi.markdown.parser/SyntaxKind.HEADING|null[0]
+    enum entry ITALIC // com.inkyi.markdown.parser/SyntaxKind.ITALIC|null[0]
+    enum entry KEYWORD // com.inkyi.markdown.parser/SyntaxKind.KEYWORD|null[0]
+    enum entry LINK // com.inkyi.markdown.parser/SyntaxKind.LINK|null[0]
+    enum entry LIST_MARK // com.inkyi.markdown.parser/SyntaxKind.LIST_MARK|null[0]
+    enum entry NUMBER // com.inkyi.markdown.parser/SyntaxKind.NUMBER|null[0]
+    enum entry QUOTE // com.inkyi.markdown.parser/SyntaxKind.QUOTE|null[0]
+    enum entry RULE // com.inkyi.markdown.parser/SyntaxKind.RULE|null[0]
+    enum entry STRIKE // com.inkyi.markdown.parser/SyntaxKind.STRIKE|null[0]
+    enum entry STRING // com.inkyi.markdown.parser/SyntaxKind.STRING|null[0]
+    enum entry TASK // com.inkyi.markdown.parser/SyntaxKind.TASK|null[0]
+    enum entry TITLE // com.inkyi.markdown.parser/SyntaxKind.TITLE|null[0]
+
+    final val entries // com.inkyi.markdown.parser/SyntaxKind.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.inkyi.markdown.parser/SyntaxKind> // com.inkyi.markdown.parser/SyntaxKind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.inkyi.markdown.parser/SyntaxKind // com.inkyi.markdown.parser/SyntaxKind.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.inkyi.markdown.parser/SyntaxKind> // com.inkyi.markdown.parser/SyntaxKind.values|values#static(){}[0]
+}
+
+abstract fun interface com.inkyi.markdown.parser/CompletionProvider { // com.inkyi.markdown.parser/CompletionProvider|null[0]
+    abstract suspend fun suggest(com.inkyi.markdown.parser/CompletionQuery): kotlin.collections/List<com.inkyi.markdown.parser/CompletionItem> // com.inkyi.markdown.parser/CompletionProvider.suggest|suggest(com.inkyi.markdown.parser.CompletionQuery){}[0]
+}
+
+abstract fun interface com.inkyi.markdown.parser/MarkdownResourceImporter { // com.inkyi.markdown.parser/MarkdownResourceImporter|null[0]
+    abstract suspend fun importResources(): kotlin.collections/List<com.inkyi.markdown.parser/MarkdownResource> // com.inkyi.markdown.parser/MarkdownResourceImporter.importResources|importResources(){}[0]
+}
+
+final class com.inkyi.markdown.parser/CompletionItem { // com.inkyi.markdown.parser/CompletionItem|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Int = ...) // com.inkyi.markdown.parser/CompletionItem.<init>|<init>(kotlin.String;kotlin.String;kotlin.Int){}[0]
+
+    final val caret // com.inkyi.markdown.parser/CompletionItem.caret|{}caret[0]
+        final fun <get-caret>(): kotlin/Int // com.inkyi.markdown.parser/CompletionItem.caret.<get-caret>|<get-caret>(){}[0]
+    final val label // com.inkyi.markdown.parser/CompletionItem.label|{}label[0]
+        final fun <get-label>(): kotlin/String // com.inkyi.markdown.parser/CompletionItem.label.<get-label>|<get-label>(){}[0]
+    final val markdown // com.inkyi.markdown.parser/CompletionItem.markdown|{}markdown[0]
+        final fun <get-markdown>(): kotlin/String // com.inkyi.markdown.parser/CompletionItem.markdown.<get-markdown>|<get-markdown>(){}[0]
+
+    final fun component1(): kotlin/String // com.inkyi.markdown.parser/CompletionItem.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.inkyi.markdown.parser/CompletionItem.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // com.inkyi.markdown.parser/CompletionItem.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/Int = ...): com.inkyi.markdown.parser/CompletionItem // com.inkyi.markdown.parser/CompletionItem.copy|copy(kotlin.String;kotlin.String;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.inkyi.markdown.parser/CompletionItem.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.inkyi.markdown.parser/CompletionItem.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.inkyi.markdown.parser/CompletionItem.toString|toString(){}[0]
+}
+
+final class com.inkyi.markdown.parser/CompletionQuery { // com.inkyi.markdown.parser/CompletionQuery|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Int) // com.inkyi.markdown.parser/CompletionQuery.<init>|<init>(kotlin.String;kotlin.String;kotlin.Int){}[0]
+
+    final val query // com.inkyi.markdown.parser/CompletionQuery.query|{}query[0]
+        final fun <get-query>(): kotlin/String // com.inkyi.markdown.parser/CompletionQuery.query.<get-query>|<get-query>(){}[0]
+    final val start // com.inkyi.markdown.parser/CompletionQuery.start|{}start[0]
+        final fun <get-start>(): kotlin/Int // com.inkyi.markdown.parser/CompletionQuery.start.<get-start>|<get-start>(){}[0]
+    final val trigger // com.inkyi.markdown.parser/CompletionQuery.trigger|{}trigger[0]
+        final fun <get-trigger>(): kotlin/String // com.inkyi.markdown.parser/CompletionQuery.trigger.<get-trigger>|<get-trigger>(){}[0]
+
+    final fun component1(): kotlin/String // com.inkyi.markdown.parser/CompletionQuery.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.inkyi.markdown.parser/CompletionQuery.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // com.inkyi.markdown.parser/CompletionQuery.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/Int = ...): com.inkyi.markdown.parser/CompletionQuery // com.inkyi.markdown.parser/CompletionQuery.copy|copy(kotlin.String;kotlin.String;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.inkyi.markdown.parser/CompletionQuery.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.inkyi.markdown.parser/CompletionQuery.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.inkyi.markdown.parser/CompletionQuery.toString|toString(){}[0]
+}
+
+final class com.inkyi.markdown.parser/MarkdownAnalysisSession { // com.inkyi.markdown.parser/MarkdownAnalysisSession|null[0]
+    constructor <init>() // com.inkyi.markdown.parser/MarkdownAnalysisSession.<init>|<init>(){}[0]
+
+    final fun clear() // com.inkyi.markdown.parser/MarkdownAnalysisSession.clear|clear(){}[0]
+    final fun complete(com.inkyi.markdown.core/EditContext, com.inkyi.markdown.parser/CompletionItem): com.inkyi.markdown.core/EditTransaction? // com.inkyi.markdown.parser/MarkdownAnalysisSession.complete|complete(com.inkyi.markdown.core.EditContext;com.inkyi.markdown.parser.CompletionItem){}[0]
+    final fun completionQuery(com.inkyi.markdown.core/EditContext): com.inkyi.markdown.parser/CompletionQuery? // com.inkyi.markdown.parser/MarkdownAnalysisSession.completionQuery|completionQuery(com.inkyi.markdown.core.EditContext){}[0]
+    final fun continueList(kotlin/String, kotlin/Int): com.inkyi.markdown.core/TextChange? // com.inkyi.markdown.parser/MarkdownAnalysisSession.continueList|continueList(kotlin.String;kotlin.Int){}[0]
+}
+
+final class com.inkyi.markdown.parser/MarkdownHeading { // com.inkyi.markdown.parser/MarkdownHeading|null[0]
+    constructor <init>(kotlin/Int, kotlin/String, kotlin/Int) // com.inkyi.markdown.parser/MarkdownHeading.<init>|<init>(kotlin.Int;kotlin.String;kotlin.Int){}[0]
+
+    final val level // com.inkyi.markdown.parser/MarkdownHeading.level|{}level[0]
+        final fun <get-level>(): kotlin/Int // com.inkyi.markdown.parser/MarkdownHeading.level.<get-level>|<get-level>(){}[0]
+    final val offset // com.inkyi.markdown.parser/MarkdownHeading.offset|{}offset[0]
+        final fun <get-offset>(): kotlin/Int // com.inkyi.markdown.parser/MarkdownHeading.offset.<get-offset>|<get-offset>(){}[0]
+    final val title // com.inkyi.markdown.parser/MarkdownHeading.title|{}title[0]
+        final fun <get-title>(): kotlin/String // com.inkyi.markdown.parser/MarkdownHeading.title.<get-title>|<get-title>(){}[0]
+
+    final fun component1(): kotlin/Int // com.inkyi.markdown.parser/MarkdownHeading.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.inkyi.markdown.parser/MarkdownHeading.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // com.inkyi.markdown.parser/MarkdownHeading.component3|component3(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/String = ..., kotlin/Int = ...): com.inkyi.markdown.parser/MarkdownHeading // com.inkyi.markdown.parser/MarkdownHeading.copy|copy(kotlin.Int;kotlin.String;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.inkyi.markdown.parser/MarkdownHeading.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.inkyi.markdown.parser/MarkdownHeading.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.inkyi.markdown.parser/MarkdownHeading.toString|toString(){}[0]
+}
+
+final class com.inkyi.markdown.parser/MarkdownResource { // com.inkyi.markdown.parser/MarkdownResource|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Boolean = ...) // com.inkyi.markdown.parser/MarkdownResource.<init>|<init>(kotlin.String;kotlin.String;kotlin.Boolean){}[0]
+
+    final val image // com.inkyi.markdown.parser/MarkdownResource.image|{}image[0]
+        final fun <get-image>(): kotlin/Boolean // com.inkyi.markdown.parser/MarkdownResource.image.<get-image>|<get-image>(){}[0]
+    final val label // com.inkyi.markdown.parser/MarkdownResource.label|{}label[0]
+        final fun <get-label>(): kotlin/String // com.inkyi.markdown.parser/MarkdownResource.label.<get-label>|<get-label>(){}[0]
+    final val uri // com.inkyi.markdown.parser/MarkdownResource.uri|{}uri[0]
+        final fun <get-uri>(): kotlin/String // com.inkyi.markdown.parser/MarkdownResource.uri.<get-uri>|<get-uri>(){}[0]
+
+    final fun component1(): kotlin/String // com.inkyi.markdown.parser/MarkdownResource.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.inkyi.markdown.parser/MarkdownResource.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // com.inkyi.markdown.parser/MarkdownResource.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ...): com.inkyi.markdown.parser/MarkdownResource // com.inkyi.markdown.parser/MarkdownResource.copy|copy(kotlin.String;kotlin.String;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.inkyi.markdown.parser/MarkdownResource.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.inkyi.markdown.parser/MarkdownResource.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.inkyi.markdown.parser/MarkdownResource.toString|toString(){}[0]
+}
+
+final class com.inkyi.markdown.parser/MarkdownSyntax { // com.inkyi.markdown.parser/MarkdownSyntax|null[0]
+    constructor <init>(com.inkyi.markdown.core/DocumentSnapshot, kotlin.collections/List<com.inkyi.markdown.parser/SyntaxSpan>, kotlin.collections/List<com.inkyi.markdown.core/SourceRange> = ..., kotlin.collections/List<com.inkyi.markdown.parser/MarkdownHeading> = ..., kotlin.collections/Map<com.inkyi.markdown.core/SourceRange, com.inkyi.markdown.parser/MarkdownTable> = ...) // com.inkyi.markdown.parser/MarkdownSyntax.<init>|<init>(com.inkyi.markdown.core.DocumentSnapshot;kotlin.collections.List<com.inkyi.markdown.parser.SyntaxSpan>;kotlin.collections.List<com.inkyi.markdown.core.SourceRange>;kotlin.collections.List<com.inkyi.markdown.parser.MarkdownHeading>;kotlin.collections.Map<com.inkyi.markdown.core.SourceRange,com.inkyi.markdown.parser.MarkdownTable>){}[0]
+
+    final val blocks // com.inkyi.markdown.parser/MarkdownSyntax.blocks|{}blocks[0]
+        final fun <get-blocks>(): kotlin.collections/List<com.inkyi.markdown.core/SourceRange> // com.inkyi.markdown.parser/MarkdownSyntax.blocks.<get-blocks>|<get-blocks>(){}[0]
+    final val headings // com.inkyi.markdown.parser/MarkdownSyntax.headings|{}headings[0]
+        final fun <get-headings>(): kotlin.collections/List<com.inkyi.markdown.parser/MarkdownHeading> // com.inkyi.markdown.parser/MarkdownSyntax.headings.<get-headings>|<get-headings>(){}[0]
+    final val source // com.inkyi.markdown.parser/MarkdownSyntax.source|{}source[0]
+        final fun <get-source>(): com.inkyi.markdown.core/DocumentSnapshot // com.inkyi.markdown.parser/MarkdownSyntax.source.<get-source>|<get-source>(){}[0]
+    final val spans // com.inkyi.markdown.parser/MarkdownSyntax.spans|{}spans[0]
+        final fun <get-spans>(): kotlin.collections/List<com.inkyi.markdown.parser/SyntaxSpan> // com.inkyi.markdown.parser/MarkdownSyntax.spans.<get-spans>|<get-spans>(){}[0]
+    final val tables // com.inkyi.markdown.parser/MarkdownSyntax.tables|{}tables[0]
+        final fun <get-tables>(): kotlin.collections/Map<com.inkyi.markdown.core/SourceRange, com.inkyi.markdown.parser/MarkdownTable> // com.inkyi.markdown.parser/MarkdownSyntax.tables.<get-tables>|<get-tables>(){}[0]
+
+    final fun component1(): com.inkyi.markdown.core/DocumentSnapshot // com.inkyi.markdown.parser/MarkdownSyntax.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<com.inkyi.markdown.parser/SyntaxSpan> // com.inkyi.markdown.parser/MarkdownSyntax.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<com.inkyi.markdown.core/SourceRange> // com.inkyi.markdown.parser/MarkdownSyntax.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<com.inkyi.markdown.parser/MarkdownHeading> // com.inkyi.markdown.parser/MarkdownSyntax.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/Map<com.inkyi.markdown.core/SourceRange, com.inkyi.markdown.parser/MarkdownTable> // com.inkyi.markdown.parser/MarkdownSyntax.component5|component5(){}[0]
+    final fun copy(com.inkyi.markdown.core/DocumentSnapshot = ..., kotlin.collections/List<com.inkyi.markdown.parser/SyntaxSpan> = ..., kotlin.collections/List<com.inkyi.markdown.core/SourceRange> = ..., kotlin.collections/List<com.inkyi.markdown.parser/MarkdownHeading> = ..., kotlin.collections/Map<com.inkyi.markdown.core/SourceRange, com.inkyi.markdown.parser/MarkdownTable> = ...): com.inkyi.markdown.parser/MarkdownSyntax // com.inkyi.markdown.parser/MarkdownSyntax.copy|copy(com.inkyi.markdown.core.DocumentSnapshot;kotlin.collections.List<com.inkyi.markdown.parser.SyntaxSpan>;kotlin.collections.List<com.inkyi.markdown.core.SourceRange>;kotlin.collections.List<com.inkyi.markdown.parser.MarkdownHeading>;kotlin.collections.Map<com.inkyi.markdown.core.SourceRange,com.inkyi.markdown.parser.MarkdownTable>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.inkyi.markdown.parser/MarkdownSyntax.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.inkyi.markdown.parser/MarkdownSyntax.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.inkyi.markdown.parser/MarkdownSyntax.toString|toString(){}[0]
+}
+
+final class com.inkyi.markdown.parser/MarkdownTable { // com.inkyi.markdown.parser/MarkdownTable|null[0]
+    constructor <init>(kotlin.collections/List<kotlin.collections/List<kotlin/String>> = ..., kotlin.collections/List<kotlin/String> = ...) // com.inkyi.markdown.parser/MarkdownTable.<init>|<init>(kotlin.collections.List<kotlin.collections.List<kotlin.String>>;kotlin.collections.List<kotlin.String>){}[0]
+
+    final val rows // com.inkyi.markdown.parser/MarkdownTable.rows|{}rows[0]
+        final fun <get-rows>(): kotlin.collections/List<kotlin.collections/List<kotlin/String>> // com.inkyi.markdown.parser/MarkdownTable.rows.<get-rows>|<get-rows>(){}[0]
+    final val separators // com.inkyi.markdown.parser/MarkdownTable.separators|{}separators[0]
+        final fun <get-separators>(): kotlin.collections/List<kotlin/String> // com.inkyi.markdown.parser/MarkdownTable.separators.<get-separators>|<get-separators>(){}[0]
+
+    final fun component1(): kotlin.collections/List<kotlin.collections/List<kotlin/String>> // com.inkyi.markdown.parser/MarkdownTable.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<kotlin/String> // com.inkyi.markdown.parser/MarkdownTable.component2|component2(){}[0]
+    final fun copy(kotlin.collections/List<kotlin.collections/List<kotlin/String>> = ..., kotlin.collections/List<kotlin/String> = ...): com.inkyi.markdown.parser/MarkdownTable // com.inkyi.markdown.parser/MarkdownTable.copy|copy(kotlin.collections.List<kotlin.collections.List<kotlin.String>>;kotlin.collections.List<kotlin.String>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.inkyi.markdown.parser/MarkdownTable.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.inkyi.markdown.parser/MarkdownTable.hashCode|hashCode(){}[0]
+    final fun render(kotlin/String = ...): kotlin/String // com.inkyi.markdown.parser/MarkdownTable.render|render(kotlin.String){}[0]
+    final fun toString(): kotlin/String // com.inkyi.markdown.parser/MarkdownTable.toString|toString(){}[0]
+}
+
+final class com.inkyi.markdown.parser/SyntaxSpan { // com.inkyi.markdown.parser/SyntaxSpan|null[0]
+    constructor <init>(com.inkyi.markdown.parser/SyntaxKind, com.inkyi.markdown.core/SourceRange, kotlin.collections/List<com.inkyi.markdown.core/SourceRange> = ..., com.inkyi.markdown.parser/MarkdownResource? = ..., com.inkyi.markdown.core/SourceRange? = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/Int = ...) // com.inkyi.markdown.parser/SyntaxSpan.<init>|<init>(com.inkyi.markdown.parser.SyntaxKind;com.inkyi.markdown.core.SourceRange;kotlin.collections.List<com.inkyi.markdown.core.SourceRange>;com.inkyi.markdown.parser.MarkdownResource?;com.inkyi.markdown.core.SourceRange?;kotlin.String;kotlin.String?;kotlin.Int){}[0]
+
+    final val fenceBody // com.inkyi.markdown.parser/SyntaxSpan.fenceBody|{}fenceBody[0]
+        final fun <get-fenceBody>(): com.inkyi.markdown.core/SourceRange? // com.inkyi.markdown.parser/SyntaxSpan.fenceBody.<get-fenceBody>|<get-fenceBody>(){}[0]
+    final val headingLevel // com.inkyi.markdown.parser/SyntaxSpan.headingLevel|{}headingLevel[0]
+        final fun <get-headingLevel>(): kotlin/Int // com.inkyi.markdown.parser/SyntaxSpan.headingLevel.<get-headingLevel>|<get-headingLevel>(){}[0]
+    final val imageTitle // com.inkyi.markdown.parser/SyntaxSpan.imageTitle|{}imageTitle[0]
+        final fun <get-imageTitle>(): kotlin/String? // com.inkyi.markdown.parser/SyntaxSpan.imageTitle.<get-imageTitle>|<get-imageTitle>(){}[0]
+    final val kind // com.inkyi.markdown.parser/SyntaxSpan.kind|{}kind[0]
+        final fun <get-kind>(): com.inkyi.markdown.parser/SyntaxKind // com.inkyi.markdown.parser/SyntaxSpan.kind.<get-kind>|<get-kind>(){}[0]
+    final val language // com.inkyi.markdown.parser/SyntaxSpan.language|{}language[0]
+        final fun <get-language>(): kotlin/String // com.inkyi.markdown.parser/SyntaxSpan.language.<get-language>|<get-language>(){}[0]
+    final val markers // com.inkyi.markdown.parser/SyntaxSpan.markers|{}markers[0]
+        final fun <get-markers>(): kotlin.collections/List<com.inkyi.markdown.core/SourceRange> // com.inkyi.markdown.parser/SyntaxSpan.markers.<get-markers>|<get-markers>(){}[0]
+    final val range // com.inkyi.markdown.parser/SyntaxSpan.range|{}range[0]
+        final fun <get-range>(): com.inkyi.markdown.core/SourceRange // com.inkyi.markdown.parser/SyntaxSpan.range.<get-range>|<get-range>(){}[0]
+    final val resource // com.inkyi.markdown.parser/SyntaxSpan.resource|{}resource[0]
+        final fun <get-resource>(): com.inkyi.markdown.parser/MarkdownResource? // com.inkyi.markdown.parser/SyntaxSpan.resource.<get-resource>|<get-resource>(){}[0]
+
+    final fun component1(): com.inkyi.markdown.parser/SyntaxKind // com.inkyi.markdown.parser/SyntaxSpan.component1|component1(){}[0]
+    final fun component2(): com.inkyi.markdown.core/SourceRange // com.inkyi.markdown.parser/SyntaxSpan.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<com.inkyi.markdown.core/SourceRange> // com.inkyi.markdown.parser/SyntaxSpan.component3|component3(){}[0]
+    final fun component4(): com.inkyi.markdown.parser/MarkdownResource? // com.inkyi.markdown.parser/SyntaxSpan.component4|component4(){}[0]
+    final fun component5(): com.inkyi.markdown.core/SourceRange? // com.inkyi.markdown.parser/SyntaxSpan.component5|component5(){}[0]
+    final fun component6(): kotlin/String // com.inkyi.markdown.parser/SyntaxSpan.component6|component6(){}[0]
+    final fun component7(): kotlin/String? // com.inkyi.markdown.parser/SyntaxSpan.component7|component7(){}[0]
+    final fun component8(): kotlin/Int // com.inkyi.markdown.parser/SyntaxSpan.component8|component8(){}[0]
+    final fun copy(com.inkyi.markdown.parser/SyntaxKind = ..., com.inkyi.markdown.core/SourceRange = ..., kotlin.collections/List<com.inkyi.markdown.core/SourceRange> = ..., com.inkyi.markdown.parser/MarkdownResource? = ..., com.inkyi.markdown.core/SourceRange? = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/Int = ...): com.inkyi.markdown.parser/SyntaxSpan // com.inkyi.markdown.parser/SyntaxSpan.copy|copy(com.inkyi.markdown.parser.SyntaxKind;com.inkyi.markdown.core.SourceRange;kotlin.collections.List<com.inkyi.markdown.core.SourceRange>;com.inkyi.markdown.parser.MarkdownResource?;com.inkyi.markdown.core.SourceRange?;kotlin.String;kotlin.String?;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.inkyi.markdown.parser/SyntaxSpan.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.inkyi.markdown.parser/SyntaxSpan.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.inkyi.markdown.parser/SyntaxSpan.toString|toString(){}[0]
+}
+
+final class com.inkyi.markdown.parser/TableDraft { // com.inkyi.markdown.parser/TableDraft|null[0]
+    constructor <init>(com.inkyi.markdown.core/EditContext, com.inkyi.markdown.core/SourceRange?, com.inkyi.markdown.parser/MarkdownTable) // com.inkyi.markdown.parser/TableDraft.<init>|<init>(com.inkyi.markdown.core.EditContext;com.inkyi.markdown.core.SourceRange?;com.inkyi.markdown.parser.MarkdownTable){}[0]
+
+    final val base // com.inkyi.markdown.parser/TableDraft.base|{}base[0]
+        final fun <get-base>(): com.inkyi.markdown.core/EditContext // com.inkyi.markdown.parser/TableDraft.base.<get-base>|<get-base>(){}[0]
+    final val range // com.inkyi.markdown.parser/TableDraft.range|{}range[0]
+        final fun <get-range>(): com.inkyi.markdown.core/SourceRange? // com.inkyi.markdown.parser/TableDraft.range.<get-range>|<get-range>(){}[0]
+    final val table // com.inkyi.markdown.parser/TableDraft.table|{}table[0]
+        final fun <get-table>(): com.inkyi.markdown.parser/MarkdownTable // com.inkyi.markdown.parser/TableDraft.table.<get-table>|<get-table>(){}[0]
+
+    final fun apply(com.inkyi.markdown.parser/MarkdownTable): com.inkyi.markdown.core/EditTransaction // com.inkyi.markdown.parser/TableDraft.apply|apply(com.inkyi.markdown.parser.MarkdownTable){}[0]
+}
+
+final val com.inkyi.markdown.parser/fenceLanguages // com.inkyi.markdown.parser/fenceLanguages|{}fenceLanguages[0]
+    final fun <get-fenceLanguages>(): kotlin.collections/List<kotlin/String> // com.inkyi.markdown.parser/fenceLanguages.<get-fenceLanguages>|<get-fenceLanguages>(){}[0]
+final val com.inkyi.markdown.parser/widthPercent // com.inkyi.markdown.parser/widthPercent|@com.inkyi.markdown.parser.SyntaxSpan{}widthPercent[0]
+    final fun (com.inkyi.markdown.parser/SyntaxSpan).<get-widthPercent>(): kotlin/Int? // com.inkyi.markdown.parser/widthPercent.<get-widthPercent>|<get-widthPercent>@com.inkyi.markdown.parser.SyntaxSpan(){}[0]
+
+final fun (com.inkyi.markdown.core/EditContext).com.inkyi.markdown.parser/changeLanguage(com.inkyi.markdown.parser/MarkdownSyntax, com.inkyi.markdown.parser/SyntaxSpan, kotlin/String): com.inkyi.markdown.core/EditTransaction? // com.inkyi.markdown.parser/changeLanguage|changeLanguage@com.inkyi.markdown.core.EditContext(com.inkyi.markdown.parser.MarkdownSyntax;com.inkyi.markdown.parser.SyntaxSpan;kotlin.String){}[0]
+final fun (com.inkyi.markdown.core/EditContext).com.inkyi.markdown.parser/complete(com.inkyi.markdown.parser/CompletionItem): com.inkyi.markdown.core/EditTransaction? // com.inkyi.markdown.parser/complete|complete@com.inkyi.markdown.core.EditContext(com.inkyi.markdown.parser.CompletionItem){}[0]
+final fun (com.inkyi.markdown.core/EditContext).com.inkyi.markdown.parser/completionQuery(): com.inkyi.markdown.parser/CompletionQuery? // com.inkyi.markdown.parser/completionQuery|completionQuery@com.inkyi.markdown.core.EditContext(){}[0]
+final fun (com.inkyi.markdown.core/EditContext).com.inkyi.markdown.parser/format(com.inkyi.markdown.parser/MarkdownCommand): com.inkyi.markdown.core/EditTransaction? // com.inkyi.markdown.parser/format|format@com.inkyi.markdown.core.EditContext(com.inkyi.markdown.parser.MarkdownCommand){}[0]
+final fun (com.inkyi.markdown.core/EditContext).com.inkyi.markdown.parser/format(com.inkyi.markdown.parser/MarkdownCommand, com.inkyi.markdown.parser/MarkdownSyntax?): com.inkyi.markdown.core/EditTransaction? // com.inkyi.markdown.parser/format|format@com.inkyi.markdown.core.EditContext(com.inkyi.markdown.parser.MarkdownCommand;com.inkyi.markdown.parser.MarkdownSyntax?){}[0]
+final fun (com.inkyi.markdown.core/EditContext).com.inkyi.markdown.parser/insertResources(kotlin.collections/List<com.inkyi.markdown.parser/MarkdownResource>): com.inkyi.markdown.core/EditTransaction? // com.inkyi.markdown.parser/insertResources|insertResources@com.inkyi.markdown.core.EditContext(kotlin.collections.List<com.inkyi.markdown.parser.MarkdownResource>){}[0]
+final fun (com.inkyi.markdown.core/EditContext).com.inkyi.markdown.parser/resizeImage(com.inkyi.markdown.parser/MarkdownSyntax, kotlin/Int?, kotlin/Int? = ...): com.inkyi.markdown.core/EditTransaction? // com.inkyi.markdown.parser/resizeImage|resizeImage@com.inkyi.markdown.core.EditContext(com.inkyi.markdown.parser.MarkdownSyntax;kotlin.Int?;kotlin.Int?){}[0]
+final fun (com.inkyi.markdown.core/EditContext).com.inkyi.markdown.parser/toggleTask(com.inkyi.markdown.parser/MarkdownSyntax, com.inkyi.markdown.parser/SyntaxSpan): com.inkyi.markdown.core/EditTransaction? // com.inkyi.markdown.parser/toggleTask|toggleTask@com.inkyi.markdown.core.EditContext(com.inkyi.markdown.parser.MarkdownSyntax;com.inkyi.markdown.parser.SyntaxSpan){}[0]
+final fun (com.inkyi.markdown.parser/CompletionQuery).com.inkyi.markdown.parser/commands(): kotlin.collections/List<com.inkyi.markdown.parser/CompletionItem> // com.inkyi.markdown.parser/commands|commands@com.inkyi.markdown.parser.CompletionQuery(){}[0]
+final fun (com.inkyi.markdown.parser/CompletionQuery).com.inkyi.markdown.parser/commands(kotlin/Function1<com.inkyi.markdown.parser/SlashCommand, com.inkyi.markdown.parser/CompletionItem>): kotlin.collections/List<com.inkyi.markdown.parser/CompletionItem> // com.inkyi.markdown.parser/commands|commands@com.inkyi.markdown.parser.CompletionQuery(kotlin.Function1<com.inkyi.markdown.parser.SlashCommand,com.inkyi.markdown.parser.CompletionItem>){}[0]
+final fun (com.inkyi.markdown.parser/MarkdownSyntax).com.inkyi.markdown.parser/codeText(com.inkyi.markdown.parser/SyntaxSpan): kotlin/String // com.inkyi.markdown.parser/codeText|codeText@com.inkyi.markdown.parser.MarkdownSyntax(com.inkyi.markdown.parser.SyntaxSpan){}[0]
+final fun (com.inkyi.markdown.parser/MarkdownSyntax).com.inkyi.markdown.parser/imageAt(kotlin/Int, kotlin/Int): com.inkyi.markdown.parser/SyntaxSpan? // com.inkyi.markdown.parser/imageAt|imageAt@com.inkyi.markdown.parser.MarkdownSyntax(kotlin.Int;kotlin.Int){}[0]
+final fun (com.inkyi.markdown.parser/MarkdownSyntax).com.inkyi.markdown.parser/updateBlock(com.inkyi.markdown.core/DocumentSnapshot, kotlin/Boolean = ..., kotlin/Function0<kotlin/Unit> = ...): com.inkyi.markdown.parser/MarkdownSyntax? // com.inkyi.markdown.parser/updateBlock|updateBlock@com.inkyi.markdown.parser.MarkdownSyntax(com.inkyi.markdown.core.DocumentSnapshot;kotlin.Boolean;kotlin.Function0<kotlin.Unit>){}[0]
+final fun com.inkyi.markdown.parser/continueList(kotlin/String, kotlin/Int): com.inkyi.markdown.core/TextChange? // com.inkyi.markdown.parser/continueList|continueList(kotlin.String;kotlin.Int){}[0]
+final fun com.inkyi.markdown.parser/parseMarkdown(com.inkyi.markdown.core/DocumentSnapshot, kotlin/Function0<kotlin/Unit> = ...): com.inkyi.markdown.parser/MarkdownSyntax // com.inkyi.markdown.parser/parseMarkdown|parseMarkdown(com.inkyi.markdown.core.DocumentSnapshot;kotlin.Function0<kotlin.Unit>){}[0]
+final fun com.inkyi.markdown.parser/parseTable(kotlin/String): com.inkyi.markdown.parser/MarkdownTable? // com.inkyi.markdown.parser/parseTable|parseTable(kotlin.String){}[0]

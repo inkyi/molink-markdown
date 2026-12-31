@@ -1,0 +1,111 @@
+// Klib ABI Dump
+// Targets: [js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.inkyi.markdown:editor-core>
+final class com.inkyi.markdown.core/DocumentSnapshot { // com.inkyi.markdown.core/DocumentSnapshot|null[0]
+    constructor <init>(kotlin/String, kotlin/Long, kotlin/String) // com.inkyi.markdown.core/DocumentSnapshot.<init>|<init>(kotlin.String;kotlin.Long;kotlin.String){}[0]
+
+    final val documentId // com.inkyi.markdown.core/DocumentSnapshot.documentId|{}documentId[0]
+        final fun <get-documentId>(): kotlin/String // com.inkyi.markdown.core/DocumentSnapshot.documentId.<get-documentId>|<get-documentId>(){}[0]
+    final val revision // com.inkyi.markdown.core/DocumentSnapshot.revision|{}revision[0]
+        final fun <get-revision>(): kotlin/Long // com.inkyi.markdown.core/DocumentSnapshot.revision.<get-revision>|<get-revision>(){}[0]
+    final val text // com.inkyi.markdown.core/DocumentSnapshot.text|{}text[0]
+        final fun <get-text>(): kotlin/String // com.inkyi.markdown.core/DocumentSnapshot.text.<get-text>|<get-text>(){}[0]
+
+    final fun component1(): kotlin/String // com.inkyi.markdown.core/DocumentSnapshot.component1|component1(){}[0]
+    final fun component2(): kotlin/Long // com.inkyi.markdown.core/DocumentSnapshot.component2|component2(){}[0]
+    final fun component3(): kotlin/String // com.inkyi.markdown.core/DocumentSnapshot.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Long = ..., kotlin/String = ...): com.inkyi.markdown.core/DocumentSnapshot // com.inkyi.markdown.core/DocumentSnapshot.copy|copy(kotlin.String;kotlin.Long;kotlin.String){}[0]
+    final fun edit(kotlin/String): com.inkyi.markdown.core/DocumentSnapshot // com.inkyi.markdown.core/DocumentSnapshot.edit|edit(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.inkyi.markdown.core/DocumentSnapshot.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.inkyi.markdown.core/DocumentSnapshot.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.inkyi.markdown.core/DocumentSnapshot.toString|toString(){}[0]
+}
+
+final class com.inkyi.markdown.core/EditContext { // com.inkyi.markdown.core/EditContext|null[0]
+    constructor <init>(kotlin/Any, com.inkyi.markdown.core/DocumentSnapshot, com.inkyi.markdown.core/EditorSelection) // com.inkyi.markdown.core/EditContext.<init>|<init>(kotlin.Any;com.inkyi.markdown.core.DocumentSnapshot;com.inkyi.markdown.core.EditorSelection){}[0]
+
+    final val document // com.inkyi.markdown.core/EditContext.document|{}document[0]
+        final fun <get-document>(): com.inkyi.markdown.core/DocumentSnapshot // com.inkyi.markdown.core/EditContext.document.<get-document>|<get-document>(){}[0]
+    final val selection // com.inkyi.markdown.core/EditContext.selection|{}selection[0]
+        final fun <get-selection>(): com.inkyi.markdown.core/EditorSelection // com.inkyi.markdown.core/EditContext.selection.<get-selection>|<get-selection>(){}[0]
+    final val session // com.inkyi.markdown.core/EditContext.session|{}session[0]
+        final fun <get-session>(): kotlin/Any // com.inkyi.markdown.core/EditContext.session.<get-session>|<get-session>(){}[0]
+    final val text // com.inkyi.markdown.core/EditContext.text|{}text[0]
+        final fun <get-text>(): kotlin/String // com.inkyi.markdown.core/EditContext.text.<get-text>|<get-text>(){}[0]
+
+    final fun replace(kotlin/Int, kotlin/Int, kotlin/String, com.inkyi.markdown.core/EditorSelection = ...): com.inkyi.markdown.core/EditTransaction // com.inkyi.markdown.core/EditContext.replace|replace(kotlin.Int;kotlin.Int;kotlin.String;com.inkyi.markdown.core.EditorSelection){}[0]
+}
+
+final class com.inkyi.markdown.core/EditTransaction { // com.inkyi.markdown.core/EditTransaction|null[0]
+    constructor <init>(com.inkyi.markdown.core/EditContext, kotlin.collections/List<com.inkyi.markdown.core/TextChange>, com.inkyi.markdown.core/EditorSelection) // com.inkyi.markdown.core/EditTransaction.<init>|<init>(com.inkyi.markdown.core.EditContext;kotlin.collections.List<com.inkyi.markdown.core.TextChange>;com.inkyi.markdown.core.EditorSelection){}[0]
+
+    final val after // com.inkyi.markdown.core/EditTransaction.after|{}after[0]
+        final fun <get-after>(): com.inkyi.markdown.core/EditorSelection // com.inkyi.markdown.core/EditTransaction.after.<get-after>|<get-after>(){}[0]
+    final val base // com.inkyi.markdown.core/EditTransaction.base|{}base[0]
+        final fun <get-base>(): com.inkyi.markdown.core/EditContext // com.inkyi.markdown.core/EditTransaction.base.<get-base>|<get-base>(){}[0]
+
+    final fun forEachDescending(kotlin/Function1<com.inkyi.markdown.core/TextChange, kotlin/Unit>) // com.inkyi.markdown.core/EditTransaction.forEachDescending|forEachDescending(kotlin.Function1<com.inkyi.markdown.core.TextChange,kotlin.Unit>){}[0]
+    final fun resolve(com.inkyi.markdown.core/EditContext): kotlin/String? // com.inkyi.markdown.core/EditTransaction.resolve|resolve(com.inkyi.markdown.core.EditContext){}[0]
+}
+
+final class com.inkyi.markdown.core/EditorSelection { // com.inkyi.markdown.core/EditorSelection|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int = ...) // com.inkyi.markdown.core/EditorSelection.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+    final val anchor // com.inkyi.markdown.core/EditorSelection.anchor|{}anchor[0]
+        final fun <get-anchor>(): kotlin/Int // com.inkyi.markdown.core/EditorSelection.anchor.<get-anchor>|<get-anchor>(){}[0]
+    final val collapsed // com.inkyi.markdown.core/EditorSelection.collapsed|{}collapsed[0]
+        final fun <get-collapsed>(): kotlin/Boolean // com.inkyi.markdown.core/EditorSelection.collapsed.<get-collapsed>|<get-collapsed>(){}[0]
+    final val end // com.inkyi.markdown.core/EditorSelection.end|{}end[0]
+        final fun <get-end>(): kotlin/Int // com.inkyi.markdown.core/EditorSelection.end.<get-end>|<get-end>(){}[0]
+    final val head // com.inkyi.markdown.core/EditorSelection.head|{}head[0]
+        final fun <get-head>(): kotlin/Int // com.inkyi.markdown.core/EditorSelection.head.<get-head>|<get-head>(){}[0]
+    final val start // com.inkyi.markdown.core/EditorSelection.start|{}start[0]
+        final fun <get-start>(): kotlin/Int // com.inkyi.markdown.core/EditorSelection.start.<get-start>|<get-start>(){}[0]
+
+    final fun component1(): kotlin/Int // com.inkyi.markdown.core/EditorSelection.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // com.inkyi.markdown.core/EditorSelection.component2|component2(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ...): com.inkyi.markdown.core/EditorSelection // com.inkyi.markdown.core/EditorSelection.copy|copy(kotlin.Int;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.inkyi.markdown.core/EditorSelection.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.inkyi.markdown.core/EditorSelection.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.inkyi.markdown.core/EditorSelection.toString|toString(){}[0]
+}
+
+final class com.inkyi.markdown.core/SourceRange { // com.inkyi.markdown.core/SourceRange|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int) // com.inkyi.markdown.core/SourceRange.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+    final val endExclusive // com.inkyi.markdown.core/SourceRange.endExclusive|{}endExclusive[0]
+        final fun <get-endExclusive>(): kotlin/Int // com.inkyi.markdown.core/SourceRange.endExclusive.<get-endExclusive>|<get-endExclusive>(){}[0]
+    final val start // com.inkyi.markdown.core/SourceRange.start|{}start[0]
+        final fun <get-start>(): kotlin/Int // com.inkyi.markdown.core/SourceRange.start.<get-start>|<get-start>(){}[0]
+
+    final fun component1(): kotlin/Int // com.inkyi.markdown.core/SourceRange.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // com.inkyi.markdown.core/SourceRange.component2|component2(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ...): com.inkyi.markdown.core/SourceRange // com.inkyi.markdown.core/SourceRange.copy|copy(kotlin.Int;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.inkyi.markdown.core/SourceRange.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.inkyi.markdown.core/SourceRange.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.inkyi.markdown.core/SourceRange.toString|toString(){}[0]
+}
+
+final class com.inkyi.markdown.core/TextChange { // com.inkyi.markdown.core/TextChange|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int, kotlin/String) // com.inkyi.markdown.core/TextChange.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.String){}[0]
+
+    final val end // com.inkyi.markdown.core/TextChange.end|{}end[0]
+        final fun <get-end>(): kotlin/Int // com.inkyi.markdown.core/TextChange.end.<get-end>|<get-end>(){}[0]
+    final val replacement // com.inkyi.markdown.core/TextChange.replacement|{}replacement[0]
+        final fun <get-replacement>(): kotlin/String // com.inkyi.markdown.core/TextChange.replacement.<get-replacement>|<get-replacement>(){}[0]
+    final val start // com.inkyi.markdown.core/TextChange.start|{}start[0]
+        final fun <get-start>(): kotlin/Int // com.inkyi.markdown.core/TextChange.start.<get-start>|<get-start>(){}[0]
+
+    final fun component1(): kotlin/Int // com.inkyi.markdown.core/TextChange.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // com.inkyi.markdown.core/TextChange.component2|component2(){}[0]
+    final fun component3(): kotlin/String // com.inkyi.markdown.core/TextChange.component3|component3(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ...): com.inkyi.markdown.core/TextChange // com.inkyi.markdown.core/TextChange.copy|copy(kotlin.Int;kotlin.Int;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.inkyi.markdown.core/TextChange.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.inkyi.markdown.core/TextChange.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.inkyi.markdown.core/TextChange.toString|toString(){}[0]
+}

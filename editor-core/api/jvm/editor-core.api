@@ -1,0 +1,79 @@
+public final class com/inkyi/markdown/core/DocumentSnapshot {
+	public fun <init> (Ljava/lang/String;JLjava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()J
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;JLjava/lang/String;)Lcom/inkyi/markdown/core/DocumentSnapshot;
+	public static synthetic fun copy$default (Lcom/inkyi/markdown/core/DocumentSnapshot;Ljava/lang/String;JLjava/lang/String;ILjava/lang/Object;)Lcom/inkyi/markdown/core/DocumentSnapshot;
+	public final fun edit (Ljava/lang/String;)Lcom/inkyi/markdown/core/DocumentSnapshot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDocumentId ()Ljava/lang/String;
+	public final fun getRevision ()J
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/inkyi/markdown/core/EditContext {
+	public fun <init> (Ljava/lang/Object;Lcom/inkyi/markdown/core/DocumentSnapshot;Lcom/inkyi/markdown/core/EditorSelection;)V
+	public final fun getDocument ()Lcom/inkyi/markdown/core/DocumentSnapshot;
+	public final fun getSelection ()Lcom/inkyi/markdown/core/EditorSelection;
+	public final fun getSession ()Ljava/lang/Object;
+	public final fun getText ()Ljava/lang/String;
+	public final fun replace (IILjava/lang/String;Lcom/inkyi/markdown/core/EditorSelection;)Lcom/inkyi/markdown/core/EditTransaction;
+	public static synthetic fun replace$default (Lcom/inkyi/markdown/core/EditContext;IILjava/lang/String;Lcom/inkyi/markdown/core/EditorSelection;ILjava/lang/Object;)Lcom/inkyi/markdown/core/EditTransaction;
+}
+
+public final class com/inkyi/markdown/core/EditTransaction {
+	public fun <init> (Lcom/inkyi/markdown/core/EditContext;Ljava/util/List;Lcom/inkyi/markdown/core/EditorSelection;)V
+	public final fun forEachDescending (Lkotlin/jvm/functions/Function1;)V
+	public final fun getAfter ()Lcom/inkyi/markdown/core/EditorSelection;
+	public final fun getBase ()Lcom/inkyi/markdown/core/EditContext;
+	public final fun resolve (Lcom/inkyi/markdown/core/EditContext;)Ljava/lang/String;
+}
+
+public final class com/inkyi/markdown/core/EditorSelection {
+	public fun <init> (II)V
+	public synthetic fun <init> (IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Lcom/inkyi/markdown/core/EditorSelection;
+	public static synthetic fun copy$default (Lcom/inkyi/markdown/core/EditorSelection;IIILjava/lang/Object;)Lcom/inkyi/markdown/core/EditorSelection;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchor ()I
+	public final fun getCollapsed ()Z
+	public final fun getEnd ()I
+	public final fun getHead ()I
+	public final fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/inkyi/markdown/core/SourceRange {
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Lcom/inkyi/markdown/core/SourceRange;
+	public static synthetic fun copy$default (Lcom/inkyi/markdown/core/SourceRange;IIILjava/lang/Object;)Lcom/inkyi/markdown/core/SourceRange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEndExclusive ()I
+	public final fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/inkyi/markdown/core/TextChange {
+	public fun <init> (IILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (IILjava/lang/String;)Lcom/inkyi/markdown/core/TextChange;
+	public static synthetic fun copy$default (Lcom/inkyi/markdown/core/TextChange;IILjava/lang/String;ILjava/lang/Object;)Lcom/inkyi/markdown/core/TextChange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnd ()I
+	public final fun getReplacement ()Ljava/lang/String;
+	public final fun getStart ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
