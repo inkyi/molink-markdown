@@ -105,6 +105,7 @@ class MarkdownSearch internal constructor(private val state: MarkdownEditorState
             if (i >= 0) i else (-i - 1) % hits.size
         }
         val hit = hits[index]
+        state.reveal(TextRange(hit.start, hit.endExclusive))
         state.inputState.edit { selection = TextRange(hit.start, hit.endExclusive) }
         state.focusEditor()
         return true

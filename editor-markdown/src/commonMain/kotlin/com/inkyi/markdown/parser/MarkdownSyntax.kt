@@ -37,19 +37,9 @@ data class MarkdownSyntax(
 
 fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): MarkdownSyntax {
     val parser = MarkdownParser(GFMFlavourDescriptor(), cancellationToken = CancellationToken { checkCancelled() })
-    // GFM 分隔行不接受尾部 CR。只在解析副本中以等长空格替代，源码坐标保持不变。
-    val text: CharSequence = if ('|' in source.text && "\r\n" in source.text) {
-        val copy = StringBuilder(source.text)
-        var pipe = false
-        for (i in source.text.indices) when (source.text[i]) {
-            '|' -> pipe = true
-            '\n' -> {
-                if (pipe && i > 0 && copy[i - 1] == '\r') copy[i - 1] = ' '
-                pipe = false
-            }
-        }
-        copy.toString()
-    } else source.text
+    // GFM 表格分隔行和 Setext 标题不接受尾部 CR。仅在解析副本中等长替换。
+    val text: CharSequence = if ("\r\n" in source.text)
+        source.text.replace("\r\n", " \n") else source.text
     val root = parser.buildMarkdownTreeFromString(text)
     val spans = mutableListOf<SyntaxSpan>()
     val headings = mutableListOf<MarkdownHeading>()

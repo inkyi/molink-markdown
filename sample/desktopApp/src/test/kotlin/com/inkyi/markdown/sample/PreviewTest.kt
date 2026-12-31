@@ -177,6 +177,43 @@ class PreviewTest {
         }
     }
 
+    @Test fun foldingSurvivesViewChangesAndSearchRevealsContents() {
+        val raw = "# Alpha\n\nsecret\n\n## Nested\n\ndetail\n\n# Beta\n\nvisible"
+        val state = MarkdownEditorState("fold", raw).apply { outlineVisible = true }
+        val mode = androidx.compose.runtime.mutableStateOf(MarkdownEditorMode.LIVE_PREVIEW)
+        val scene = ImageComposeScene(800, 640) {
+            ProvideMarkdownLanguage(MarkdownLanguage.English) { MarkdownEditor(state, mode = mode.value) }
+        }
+        try {
+            scene.settle()
+            val button = scene.semanticsOwners.first().rootSemanticsNode.nodes().first {
+                it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Collapse Alpha") == true
+            }
+            assertTrue(button.config[SemanticsActions.OnClick].action!!())
+            state.outlineVisible = false
+            for (view in MarkdownEditorMode.entries) {
+                mode.value = view
+                scene.settle()
+                val displayed = scene.semanticsOwners.first().rootSemanticsNode.nodes().flatMap { node ->
+                    val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                    if (node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts) != true) return@flatMap emptyList<String>()
+                    layouts.map { it.layoutInput.text.text }
+                }.joinToString()
+                assertTrue("visible" in displayed && "secret" !in displayed && "detail" !in displayed, "$view $displayed")
+                assertEquals(raw, state.markdown)
+                assertFalse(state.canUndo)
+            }
+            state.search.open()
+            scene.settle()
+            state.search.query = "secret"
+            assertTrue(state.search.next())
+            scene.settle()
+            assertEquals("secret", state.markdown.substring(state.selection.min, state.selection.max))
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test fun englishOutlineDoesNotChangeSource() {
         val state = MarkdownEditorState("demo", "中文😀").apply { outlineVisible = true }
         val scene = ImageComposeScene(640, 480) {

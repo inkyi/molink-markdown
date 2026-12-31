@@ -33,11 +33,16 @@ fun MarkdownEditor(
         }
         val source = state.snapshot
         val preview = mode == MarkdownEditorMode.READING || mode == MarkdownEditorMode.SPLIT
-        var paged by remember { mutableStateOf(state.largeDocument) }
-        LaunchedEffect(state.largeDocument, state.composition == null) {
-            if (state.composition == null && paged != state.largeDocument) {
+        val folding = state.collapsed.isNotEmpty()
+        val hidden = if (folding) state.hiddenSections() else emptyList()
+        if (folding) LaunchedEffect(state.selection, state.collapsed) { state.reveal(state.selection) }
+        var paged by remember { mutableStateOf(state.largeDocument || folding) }
+        // 展开后若搜索刚选中文本，暂缓卸载输入框，避免失焦折叠选区。
+        val needsPages = state.largeDocument || folding || (paged && !state.selection.collapsed)
+        LaunchedEffect(needsPages, state.composition == null) {
+            if (state.composition == null && paged != needsPages) {
                 val restore = focused && mode != MarkdownEditorMode.READING
-                paged = state.largeDocument
+                paged = needsPages
                 withFrameNanos { }
                 if (restore && !state.readOnly && !state.editingTable) requester.requestFocus()
             }
@@ -81,15 +86,19 @@ fun MarkdownEditor(
             if (!locked && !searching && state.composition == null && parsed != null && parsed.source == source &&
                 parsed.imageAt(state.selection.min, state.selection.max) != null
             ) ImageSizes(state, parsed, colors)
+            if (folding && !state.outlineVisible) {
+                val expand = LocalMarkdownLanguage.current.text("全部展开", "Expand all")
+                Tool("$expand (${state.collapsed.size})", expand, colors, state.canNavigate) { state.collapsed = emptyList() }
+            }
             if (state.outlineVisible) Outline(state, parsed?.takeIf { it.source == source }, colors)
             if (state.search.visible) SearchBar(state.search, colors, locked)
             val pane = Modifier.weight(1f).fillMaxWidth()
             when {
                 mode == MarkdownEditorMode.SPLIT -> SplitPane(colors, pane, editor) {
-                    ReadingPane(source, parsed, colors, resourceHost, Modifier.fillMaxSize(), state.jump, state.takeUnless { locked })
+                    ReadingPane(source, parsed, colors, resourceHost, Modifier.fillMaxSize(), state.jump, state.takeUnless { locked }, hidden)
                 }
                 mode == MarkdownEditorMode.READING && !state.search.visible ->
-                    ReadingPane(source, parsed, colors, resourceHost, pane, state.jump)
+                    ReadingPane(source, parsed, colors, resourceHost, pane, state.jump, hidden = hidden)
                 else -> Box(pane) { editor() }
             }
             if (inline != null) InlineTableActions(state, inline, colors)

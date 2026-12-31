@@ -11,6 +11,7 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
     var completionProvider by mutableStateOf<CompletionProvider?>(null)
     internal var completionKey: ((androidx.compose.ui.input.key.Key) -> Boolean)? = null
     var outlineVisible by mutableStateOf(false)
+    internal var collapsed by mutableStateOf<List<SourceRange>>(emptyList())
     internal var jump by mutableStateOf<HeadingJump?>(null)
     val editingTable: Boolean get() = tableBase != null
     internal var tableCells: TableCells? = null
@@ -128,6 +129,7 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
         interruptedDraft = null
         val next = snapshot.edit(markdown)
         if (next === snapshot) return
+        collapsed = emptyList()
         snapshot = next
         notify(next)
     }

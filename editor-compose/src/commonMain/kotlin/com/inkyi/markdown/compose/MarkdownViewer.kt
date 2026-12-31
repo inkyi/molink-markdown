@@ -133,6 +133,7 @@ internal fun ReadingPane(
     modifier: Modifier,
     jump: HeadingJump? = null,
     editor: MarkdownEditorState? = null,
+    hidden: List<SourceRange> = emptyList(),
 ) {
     val ui = LocalMarkdownLanguage.current
     if (source.text.isEmpty()) return
@@ -140,10 +141,22 @@ internal fun ReadingPane(
         BasicText(ui.text("正在排版…", "Rendering…"), modifier, style = TextStyle(colors.muted))
         return
     }
-    val blocks = syntax.blocks.ifEmpty { listOf(SourceRange(0, syntax.source.text.length)) }
+    val all = syntax.blocks.ifEmpty { listOf(SourceRange(0, syntax.source.text.length)) }
+    val blocks = remember(syntax, hidden, source) {
+        if (hidden.isEmpty() || syntax.source != source) all else {
+            var i = 0
+            all.filter { block ->
+                while (i < hidden.size && hidden[i].endExclusive <= block.start) i++
+                i == hidden.size || block.start < hidden[i].start
+            }
+        }
+    }
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
     LaunchedEffect(jump) {
-        if (jump != null && jump.block in blocks.indices) list.requestScrollToItem(jump.block)
+        if (jump != null && jump.block in all.indices) {
+            val target = blocks.binarySearchBy(all[jump.block].start) { it.start }
+            if (target >= 0) list.requestScrollToItem(target)
+        }
     }
     SelectionContainer(modifier) {
         LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(LocalMarkdownTheme.current.blockSpacing)) {

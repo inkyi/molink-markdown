@@ -73,16 +73,21 @@ internal fun ViewportEditor(
     val index = remember(syntax) { syntax?.let(::PageIndex) }
     val source = remember(index, text) { index?.let { PageSource(it, text, state.selection.end) } }
     val cache = remember { PageCache() }
-    val pages = remember(text) { viewportPages(text, cache.previous, source, state.selection.end) }
-    SideEffect { cache.previous = PageCuts(text, pages) }
+    val rawPages = remember(text) { viewportPages(text, cache.previous, source, state.selection.end) }
+    SideEffect { cache.previous = PageCuts(text, rawPages) }
+    val hidden = state.hiddenSections()
+    val sections = remember(rawPages, hidden, text.length) { sectionPages(rawPages, hidden, text.length) }
+    val pages = sections.starts
     val cursor = state.selection
     val ime = state.composition
     val startOffset = minOf(cursor.min, ime?.min ?: cursor.min)
     val endOffset = maxOf(cursor.max, ime?.max ?: cursor.max)
     // 原生选区始终保留全文坐标。宽选区只让活动端进入输入框排版，其余段各自绘制选中背景。
     val wide = ime == null && pages.pageAt(endOffset) - pages.pageAt(startOffset) > 2
-    val first = (pages.pageAt(if (wide) cursor.end else startOffset) - 1).coerceAtLeast(0)
-    val last = (pages.pageAt(if (wide) cursor.end else endOffset) + 1).coerceAtMost(pages.lastIndex)
+    val leftPage = pages.pageAt(if (wide) cursor.end else startOffset)
+    val rightPage = pages.pageAt(if (wide) cursor.end else endOffset)
+    val first = if (leftPage - 1 in sections.gaps) leftPage else (leftPage - 1).coerceAtLeast(0)
+    val last = if (rightPage in sections.gaps) rightPage else (rightPage + 1).coerceAtMost(pages.lastIndex)
     val list = rememberLazyListState(first)
     val style = LocalMarkdownTheme.current.body(colors)
     var hasFocus by remember { mutableStateOf(false) }
@@ -90,8 +95,8 @@ internal fun ViewportEditor(
     val scroll = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val begin = pages[first]
-    val limit = pages.getOrNull(last + 1) ?: text.length
-    val end = if (last + 1 < pages.size && text[limit - 1] == '\n') limit - 1 else limit
+    val limit = sections.stop(last)
+    val end = if ((limit < text.length || last < pages.lastIndex) && text[limit - 1] == '\n') text.edgeStep(limit, false) else limit
     val hasTables = live && source?.syntax?.tables?.isNotEmpty() == true
     val hasVisuals = hasTables || (live && host != null && index?.hasImages == true)
     val visualCaret = cursor.takeIf { hasVisuals && (hasFocus && !locked || !it.collapsed) }
@@ -222,7 +227,7 @@ internal fun ViewportEditor(
             } else {
                 val page = if (index < first) index else index + last - first
                 val offset = pages[page]
-                val stop = pages.getOrNull(page + 1) ?: text.length
+                val stop = sections.stop(page)
                 val part = text.substring(offset, stop).removeSuffix("\n")
                 var measured by remember { mutableStateOf<TextLayoutResult?>(null) }
                 val visual = remember(source, offset, part, live, host, colors, visualCaret, visualIme) {
@@ -235,7 +240,7 @@ internal fun ViewportEditor(
                         modifier = Modifier.fillMaxWidth().then(drag.page("block-$index", offset, measured, colors.accent, visual, cursor.takeIf { wide }))
                             .pointerInput(offset, part, visual) {
                             detectTapGestures { point ->
-                                if (state.composition == null) {
+                                if (state.canNavigate) {
                                     val at = measured?.getOffsetForPosition(point) ?: 0
                                     val pos = offset + (visual?.source(at) ?: at).coerceIn(0, part.length)
                                     state.inputState.edit { selection = TextRange(pos) }
