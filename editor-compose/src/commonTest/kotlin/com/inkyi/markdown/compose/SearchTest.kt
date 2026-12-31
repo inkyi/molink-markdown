@@ -98,4 +98,33 @@ class SearchTest {
         state.readOnly = true
         assertTrue(state.search.next())
     }
+
+    @Test fun packedMatchesPreserveUtf16OffsetsAndNonOverlappingRanges() {
+        val raw = "a".repeat(2200) + "🍏" + "x".repeat(70000) + "Aa中aİıiKkσΣς\r\n".repeat(900)
+        val state = MarkdownEditorState("mixed", raw)
+        val search = state.search
+        for (exact in listOf(true, false)) {
+            search.matchCase = exact
+            for (term in listOf("a", "aa", "🍏", "x", "i", "k", "σ", "中", "缺失")) {
+                val expected = mutableListOf<Int>()
+                var from = 0
+                while (true) {
+                    val at = raw.indexOf(term, from, ignoreCase = !exact)
+                    if (at < 0) break
+                    expected += at
+                    from = at + term.length
+                }
+                search.query = term
+                assertEquals(expected, search.matches.map { it.start })
+                assertEquals(expected.filter { it >= 1023 && it + term.length <= 73000 },
+                    search.matchesIn(1023, 73000).map { it.start })
+            }
+        }
+        search.query = "aa"
+        search.replacement = "乙"
+        assertTrue(search.replaceAll())
+        assertEquals(raw.replace("aa", "乙", ignoreCase = true), state.markdown)
+        assertTrue(state.undo())
+        assertEquals(raw, state.markdown)
+    }
 }

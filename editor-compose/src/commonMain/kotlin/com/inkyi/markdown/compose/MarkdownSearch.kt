@@ -150,16 +150,37 @@ private class SearchIndex(val text: String, val term: String, val exact: Boolean
         var count = 0
         var offset = 0
         while (term.isNotEmpty() && offset <= text.length - term.length) {
-            val at = text.indexOf(term, offset, ignoreCase = !exact)
-            if (at < 0) break
-            if (count % blockSize == 0) blocks.add(IntArray(blockSize))
-            blocks.last()[count++ % blockSize] = at
-            offset = at + term.length
+            val first = text.indexOf(term, offset, ignoreCase = !exact)
+            if (first < 0) break
+            // 整块连续命中只存一个起点。间隔或大小写不同的部分交给原来的字面量搜索。
+            val limit = minOf(blockSize, (text.length - first) / term.length)
+            var run = 1
+            while (run < limit && text.startsWith(term, first + run * term.length)) run++
+            offset = first + run * term.length
+            if (run == limit) {
+                blocks.add(intArrayOf(first))
+            } else {
+                val block = IntArray(limit)
+                for (i in 0 until run) block[i] = first + i * term.length
+                while (run < limit) {
+                    val at = text.indexOf(term, offset, ignoreCase = !exact)
+                    if (at < 0) break
+                    block[run++] = at
+                    offset = at + term.length
+                }
+                blocks.add(block)
+            }
+            count += run
+            if (run < blockSize) break
         }
         size = count
     }
 
-    fun start(i: Int) = blocks[i / blockSize][i % blockSize]
+    fun start(i: Int): Int {
+        val block = blocks[i / blockSize]
+        val slot = i % blockSize
+        return if (block.size == 1) block[0] + slot * term.length else block[slot]
+    }
 
     override fun get(index: Int): SourceRange {
         if (index !in indices) throw IndexOutOfBoundsException(index.toString())
