@@ -43,4 +43,16 @@ class TableEditTest {
         assertTrue(source.page(0, raw.length, false, false, MarkdownColors()).output.text == raw)
         assertTrue(source.page(0, raw.indexOf("c"), true, false, MarkdownColors()).tables.isEmpty())
     }
+
+    @Test fun gridApplyWithoutChangesPreservesOriginalFormatting() {
+        val raw = "前言\n\n| A  |  B |\n|:---|---:|\n| x| y |\n\n尾"
+        val state = MarkdownEditorState("a", raw)
+        val base = state.context()
+        val (range, table) = parseMarkdown(base.document).tables.entries.single()
+        state.tableBase = base
+        assertTrue(state.applyTable(TableDraft(base, range, table), table))
+        state.tableBase = null
+        assertEquals(raw, state.markdown)
+        assertFalse(state.canUndo)
+    }
 }

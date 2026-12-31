@@ -55,6 +55,11 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
 
     internal fun applyTable(draft: TableDraft, value: MarkdownTable): Boolean {
         if (!writable || tableBase !== draft.base) return false
+        // 已有表格没有变化时保留原始空白和分隔线。新建空表仍应插入。
+        if (draft.range != null && value == draft.table) {
+            val current = context()
+            return current.document == draft.base.document && current.selection == draft.base.selection
+        }
         val edit = draft.apply(value)
         return commit(edit, allowUnchanged = true)
     }

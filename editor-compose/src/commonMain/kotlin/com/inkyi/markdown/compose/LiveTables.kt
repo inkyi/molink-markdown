@@ -137,7 +137,7 @@ internal fun MarkdownEditorState.finishInline(model: TableCells, apply: Boolean)
         if (model.rows.any { row -> row.any { it.composing } }) return false
         val value = MarkdownTable(model.rows.map { row -> row.map { it.text } }, model.marks)
         // 未改动时保留原有的空格、分隔符和换行。
-        if (value != model.draft.table && !applyTable(model.draft, value)) return false
+        if (!applyTable(model.draft, value)) return false
     }
     tableCells = null
     tableBase = null
