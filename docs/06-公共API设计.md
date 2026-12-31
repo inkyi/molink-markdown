@@ -96,3 +96,22 @@ fun DocumentTools(
 - 对超出 4096 个 UTF-16 单元且语法归属不明确的格式选区，请提供当前版本的解析快照。缺少快照时拒绝有歧义的操作，避免在输入线程解析超长片段。
 - 同一 URI 的图片会变化时，`VersionedResourceHost.version(resource)` 应读取 Compose 可观察状态，例如 `mutableStateOf` 中的版本号。资源更新时递增版本，编辑正文不会轮询普通字段。
 - JVM 宿主升级时需重新编译。顶层函数 `rememberMarkdownEditorState` 的 Kotlin 导入路径不变，字节码所在类从 `MarkdownEditorKt` 移至 `MarkdownEditorStateKt`。
+
+## 从 0.1.0-rc.5 升级到当前源码
+
+对照 11b96e0，三个库的主源码变更集中在事务上下文、延迟工具栏写入、搜索索引、表格输出和 Web 输入坐标。未改动公开声明和默认参数。当前 checkKotlinAbi 基线从第二批开始记录，不能代替历史二进制逐个比对。当前源码尚未发布，现有 rc.5 坐标不会自动获得上述修复。
+
+| 入口 | 默认行为 | 宿主升级检查 |
+| --- | --- | --- |
+| rememberMarkdownEditorState | 初始正文为空，按 documentId 记忆 | 同 ID 刷新用会话或显式替换状态。初始选区为 0 |
+| MarkdownEditor | SOURCE、可编辑、语法高亮开启、主题颜色、无资源宿主、空回调 | 显式选择 LIVE_PREVIEW。按回调中的 documentId 写入，正文通知可合并 |
+| MarkdownToolbar / MarkdownViewer | 工具栏默认可写，阅读器默认无资源宿主，两者采用主题颜色 | 只读时同时限制工具栏与编辑器。工具栏卸载后返回的异步操作可能失效 |
+| MarkdownOptions / EditorLimits | 智能续行、建议开启，无隐藏或追加工具。替换上限 8388608 个 UTF-16 单元，图片每批 4 张、每张 16 MiB、合计 1600 万像素 | 预算适用范围见[扩展接口](07-插件与扩展机制.md)，宿主仍需约束自行解码的资源 |
+| EditContext / EditTransaction | 基于当前正文和有方向的 UTF-16 选区 | 发布同一正文不推进第二次版本。提交失败后重新检查目标与选区，不直接重放旧事务 |
+| Web 分段输入 | DOM 仅保留选区、组词和周边文本 | 宿主继续使用完整 Markdown 和全局坐标，不能从浏览器输入节点提取全文 |
+
+在 UI 线程创建并操作状态与会话，宿主自行调度文件、网络等阻塞工作。回调内只做轻量排队，按文档隔离队列。不要把 snapshot.version 当作存储层并发版本。使用 DocumentSession 时由同一会话管理持久化，避免回调再启动独立写入。
+
+- load、refresh 和 save 的存储异常由调用者处理。refresh 失败保留原状态，成功后重新绑定 editor。busy 时重复请求返回 false，不排队。close 成功后重复关闭返回 true，save 和 refresh 返回 false。
+- 导入器返回空集合对应 CANCELLED，协程取消继续抛出 CancellationException，其他普通异常对应 FAILED。进入前不可编辑为 BLOCKED，资源无法生成事务为 INVALID，等待中失效或事务被拒绝为 STALE。仅 INSERTED 表示正文插入成功，宿主负责处理已暂存但未引用的资源。
+- 保存遇到取消或异常，外部写入可能已完成。保留草稿并重新核对存储版本。禁止把失败解释为可以丢弃或无条件覆盖。
