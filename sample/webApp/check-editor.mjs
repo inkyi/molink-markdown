@@ -279,7 +279,11 @@ async function exercise(target, server, profile) {
     }
 }
 
-for (const target of ['js','wasmJs']) {
+// 默认跑两个目标。持续集成可分别运行，便于一个目标失败后继续检查另一个。
+const targets = ['js', 'wasmJs']
+const selected = process.argv[2]
+if (selected !== undefined && !targets.includes(selected)) throw new Error('Expected js or wasmJs')
+for (const target of selected === undefined ? targets : [selected]) {
     const root = await mkdtemp(join(tmpdir(),'editor-check-'))
     const server = createServer(async (req,res) => {
         const file = req.url === '/' ? '/index.html' : req.url

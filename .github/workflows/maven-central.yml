@@ -34,31 +34,12 @@ jobs:
           java-version: '21'
       - name: Install Android SDK
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.1.0"'
-      - name: Test Central status polling
-        run: python3 scripts/test-check-central.py
       - name: Test and build samples
-        run: |
-          ./gradlew \
-            :editor-core:testAndroidHostTest \
-            :editor-markdown:testAndroidHostTest \
-            :editor-compose:testAndroidHostTest \
-            :editor-core:jvmTest \
-            :editor-markdown:jvmTest \
-            :editor-compose:jvmTest \
-            :sample:shared:jvmTest \
-            :sample:desktopApp:test \
-            :sample:androidApp:assembleDebug \
-            :sample:webApp:compileKotlinJs \
-            :sample:webApp:compileKotlinWasmJs \
-            :sample:webApp:jsBrowserDevelopmentWebpack \
-            :sample:webApp:wasmJsBrowserDevelopmentWebpack
-      - name: Verify publications and test the sample against published artifacts
+        run: bash scripts/check-build.sh
+      - name: Verify local Maven artifacts and independent consumer
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: |
-          ./gradlew -Dmaven.repo.local="$PWD/build/maven-local" publishToMavenLocal
-          python3 scripts/check-publications.py
-          ./gradlew -p scripts/publication-test test --tests '*FileStoreTest'
+        run: bash scripts/check-local-maven.sh
       - name: Sign and upload for automatic Maven Central publication
         id: upload
         if: github.event_name == 'release'
