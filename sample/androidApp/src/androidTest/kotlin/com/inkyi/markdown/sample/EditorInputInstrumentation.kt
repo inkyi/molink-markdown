@@ -23,25 +23,32 @@ import com.inkyi.markdown.compose.MarkdownEditorState
 @OptIn(ExperimentalComposeUiApi::class)
 class EditorInputInstrumentation : Instrumentation() {
     private var isolated = false
+    private var images = false
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
         isolated = arguments?.getString("isolated") == "true"
+        images = arguments?.getString("images") == "true"
         start()
     }
 
     override fun onStart() {
+        var summary = "PASS task and viewport IME"
         val result = runCatching {
             val intent = Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             val activity = startActivitySync(intent) as MainActivity
             try {
-                exercise(activity, "- [ ] 记录")
-                exercise(activity, "abc\n".repeat(5000) + "- [ ] 记录" + "\nabc".repeat(5000))
+                if (images) {
+                    summary = imageMemory(activity)
+                } else {
+                    exercise(activity, "- [ ] 记录")
+                    exercise(activity, "abc\n".repeat(5000) + "- [ ] 记录" + "\nabc".repeat(5000))
+                }
             } finally {
                 runOnMainSync { activity.finish() }
             }
         }
-        val report = result.exceptionOrNull()?.stackTraceToString() ?: "PASS task and viewport IME"
+        val report = result.exceptionOrNull()?.stackTraceToString() ?: summary
         finish(if (result.isSuccess) Activity.RESULT_OK else Activity.RESULT_CANCELED,
             Bundle().apply { putString("stream", report) })
     }
