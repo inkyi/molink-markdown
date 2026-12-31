@@ -38,4 +38,26 @@ class FileStoreTest {
             dir.toFile().deleteRecursively()
         }
     }
+
+    @Test
+    fun externalCreationOrDeletionOfEmptyFileIsAConflict() = runBlocking {
+        val dir = Files.createTempDirectory("markdown-empty")
+        try {
+            val path = dir.resolve("note.md")
+            val store = FileStore(path)
+            val missing = store.load("note")
+            Files.createFile(path)
+            val empty = store.load("note")
+            assertEquals(null, store.save("note", "覆盖", missing.version))
+            assertEquals("", Files.readString(path))
+            Files.delete(path)
+            assertEquals(null, store.save("note", "重建", empty.version))
+            assertFalse(Files.exists(path))
+            val version = store.save("note", "新文件", missing.version)
+            assertEquals("新文件", Files.readString(path))
+            assertEquals(version, store.load("note").version)
+        } finally {
+            dir.toFile().deleteRecursively()
+        }
+    }
 }

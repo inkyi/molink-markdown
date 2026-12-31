@@ -20,7 +20,7 @@ state.composition 暴露当前组合范围，state.markdown 包含正在输入�
 - `save()` 读取输入框当前原文。写入时允许继续输入，若期间又有修改则返回 false，保留新输入和已落盘版本。宿主应重试或提示冲突。取消请求时若底层已经写入，可能需要重新核对版本。
 - `refresh()` 仅在读前和读后均无修改时替换编辑器并清空撤销历史。组合、未确认的中断候选和表格草稿都会阻止保存、刷新和关闭。用户同意保留候选后调用 `acceptInterruptedDraft()`。
 - 切换文档时先完成新文档加载，并等待旧会话 `close()` 返回 true 再切换。失败或异常时保留旧窗口。已关闭和已替换的编辑器拒绝事务。浏览器退出和进程崩溃无法等待关闭，应在前台持续保存。
-- [文件示例](../sample/desktopApp/src/main/kotlin/com/inkyi/markdown/sample/FileStore.kt)使用 UTF-8、同目录临时文件、原子替换与协作式文件锁，原文作为版本。只管理一个文件。忽略该锁的外部程序仍可能在比较与替换之间写入。示例没有跨进程草稿日志、崩溃恢复或断电持久性保证。
+- [文件示例](../sample/desktopApp/src/main/kotlin/com/inkyi/markdown/sample/FileStore.kt)使用 UTF-8、同目录临时文件、原子替换与协作式文件锁，以文件存在状态和原文共同标记版本。加载时不存在的文件若被外部创建为空文件，或已有空文件被删除，保存均会报告冲突。只管理一个文件。忽略该锁的外部程序仍可能在比较与替换之间写入。示例没有跨进程草稿日志、崩溃恢复或断电持久性保证。
 
 用 `ProvideMarkdownTheme(MarkdownTheme.Dark)` 调整主题，用 `ProvideMarkdownLanguage(MarkdownLanguage.English)` 切换内置编辑界面。两者应同时包裹工具栏和编辑器。切换语言不翻译原文、现有表头和宿主提供的命令。新建空表使用界面语言。
 
