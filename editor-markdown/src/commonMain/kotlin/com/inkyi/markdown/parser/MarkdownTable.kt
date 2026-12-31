@@ -8,17 +8,30 @@ data class MarkdownTable(
 ) {
     fun render(newline: String = "\n"): String {
         require(rows.isNotEmpty() && separators.isNotEmpty() && rows.all { it.size == separators.size })
-        fun line(row: List<String>) = row.joinToString(" | ", "| ", " |") { cell ->
-            buildString {
-                var escaped = false
-                for (ch in cell.trim()) {
-                    if (ch == '|' && !escaped) append('\\')
-                    append(if (ch == '\n' || ch == '\r') ' ' else ch)
-                    escaped = ch == '\\' && !escaped
+        // 直接写入最终缓冲区，避免为每个单元格、整行和所有行的副本分配临时字符串。
+        return buildString {
+            fun line(row: List<String>) {
+                append("| ")
+                row.forEachIndexed { i, cell ->
+                    if (i != 0) append(" | ")
+                    var escaped = false
+                    for (ch in cell.trim()) {
+                        if (ch == '|' && !escaped) append('\\')
+                        append(if (ch == '\n' || ch == '\r') ' ' else ch)
+                        escaped = ch == '\\' && !escaped
+                    }
+                }
+                append(" |")
+            }
+            rows.forEachIndexed { i, row ->
+                if (i > 0) append(newline)
+                line(row)
+                if (i == 0) {
+                    append(newline)
+                    line(separators)
                 }
             }
         }
-        return rows.map(::line).toMutableList().apply { add(1, line(separators)) }.joinToString(newline)
     }
 }
 
