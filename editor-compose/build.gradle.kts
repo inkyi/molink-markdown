@@ -41,3 +41,5 @@ kotlin {
         }
     }
 }
+
+kotlin.sourceSets.named("jvmTest") { kotlin.srcDirs(rootProject.file("benchmarks/src"), rootProject.file("benchmarks/common")) }

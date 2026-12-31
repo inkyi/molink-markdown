@@ -17,3 +17,17 @@ dependencies {
 compose.desktop {
     application { mainClass = "com.inkyi.markdown.sample.MainKt" }
 }
+
+// 单独执行长时间内存观察，不占用常规测试的报告和输出目录。
+tasks.register<Test>("editorSoak") {
+    val tests = sourceSets.test.get()
+    testClassesDirs = tests.output.classesDirs
+    classpath = tests.runtimeClasspath
+    filter { includeTestsMatching("*EditorSoakTest") }
+    environment("MME_SOAK", "1")
+    outputs.upToDateWhen { false }
+    testLogging.showStandardStreams = true
+}
+tasks.test { filter { excludeTestsMatching("*EditorSoakTest") } }
+
+kotlin.sourceSets.test { kotlin.srcDirs(rootProject.file("benchmarks/src"), rootProject.file("benchmarks/common")) }
