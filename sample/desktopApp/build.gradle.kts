@@ -31,3 +31,9 @@ tasks.register<Test>("editorSoak") {
 tasks.test { filter { excludeTestsMatching("*EditorSoakTest") } }
 
 kotlin.sourceSets.test { kotlin.srcDirs(rootProject.file("benchmarks/src"), rootProject.file("benchmarks/common")) }
+
+// 仅手动运行，真实输入法验收需要前台窗口。
+tasks.register<JavaExec>("systemImeProbe") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("com.inkyi.markdown.sample.SystemImeProbeKt")
+}

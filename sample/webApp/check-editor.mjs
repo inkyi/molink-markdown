@@ -259,7 +259,8 @@ async function exercise(target, server, profile) {
         assert.equal((await imageBounds(await shot('UndoDrag7'))).height,height)
         await send('Page.reload')
         await wait(3200)
-        await send('Runtime.evaluate',{expression:"Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text,readText:async ()=>'剪贴板8'}})"})
+        // 保留原生接口用于拒绝权限的回归。成功分支始终使用页面内存，不接触系统剪贴板。
+        await send('Runtime.evaluate',{expression:"window.nativeClipboard=navigator.clipboard;Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text,readText:async ()=>'剪贴板8'}})"})
         await click(404,510)
         await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:741,y:68,deltaX:1200,deltaY:0})
         await wait(450)
@@ -269,11 +270,20 @@ async function exercise(target, server, profile) {
         const plain = await send('Runtime.evaluate',{expression:'window.copied'})
         assert.ok(plain.result.value?.includes('剪贴板8'), '纯文本粘贴后复制正文失败 ' + plain.result.value)
         await wait(1600)
-        await send('Runtime.evaluate',{expression:"navigator.clipboard.readText=async()=>{window.denied=true;throw new DOMException('denied','NotAllowedError')};window.copied=null"})
+        await send('Browser.setPermission', {
+            permission:{name:'clipboard-read'}, setting:'denied', origin:'http://127.0.0.1:' + server.address().port,
+        })
+        const permission = await send('Runtime.evaluate',{awaitPromise:true,
+            expression:"navigator.permissions.query({name:'clipboard-read'}).then(p=>p.state)"})
+        assert.equal(permission.result.value, 'denied')
+        await send('Runtime.evaluate',{expression:`navigator.clipboard.readText=async()=>{
+            try { await window.nativeClipboard.readText() }
+            catch(e) { window.denied=e.name; throw e }
+        };window.copied=null`})
         await click(952,68)
         await shot('Denied9')
         await click(965,479)
-        const denied = await send('Runtime.evaluate',{expression:'window.denied && window.copied'})
+        const denied = await send('Runtime.evaluate',{expression:"window.denied === 'NotAllowedError' && window.copied" })
         assert.equal(denied.result.value, plain.result.value, '拒绝读取时正文必须不变')
         assert.deepEqual(errors, [])
         ws.close()
