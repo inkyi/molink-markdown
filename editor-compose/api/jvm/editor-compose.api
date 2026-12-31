@@ -222,6 +222,14 @@ public final class com/inkyi/markdown/compose/MarkdownSearch {
 	public final fun setReplacement (Ljava/lang/String;)V
 }
 
+public final class com/inkyi/markdown/compose/MarkdownSmartPaste {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lkotlin/jvm/functions/Function2;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getImportImage ()Lkotlin/jvm/functions/Function2;
+}
+
 public abstract interface class com/inkyi/markdown/compose/MarkdownStore {
 	public abstract fun load (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun save (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -363,6 +371,10 @@ public final class com/inkyi/markdown/compose/ResourceHostKt {
 
 public final class com/inkyi/markdown/compose/ResourceToolsKt {
 	public static final fun getLocalMarkdownResourceOptions ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class com/inkyi/markdown/compose/SmartPasteKt {
+	public static final fun getLocalMarkdownSmartPaste ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class com/inkyi/markdown/compose/StoredMarkdown {

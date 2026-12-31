@@ -20,6 +20,8 @@ class ImageTransferTest {
         clipboard.setContents(stream("text/plain"), null)
         assertEquals(value, clipboard.getContents(null).plainText())
         assertNull(stream("text/html").plainText())
+        assertEquals(PasteContent(null, value), stream("text/html").richText())
+        assertEquals(PasteContent(value, null), StringSelection(value).richText())
     }
 
     @Test fun nativeImageAndText() = runTest {

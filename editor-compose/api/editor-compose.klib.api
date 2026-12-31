@@ -326,6 +326,13 @@ final class com.inkyi.markdown.compose/MarkdownSearch { // com.inkyi.markdown.co
     final fun replaceCurrent(): kotlin/Boolean // com.inkyi.markdown.compose/MarkdownSearch.replaceCurrent|replaceCurrent(){}[0]
 }
 
+final class com.inkyi.markdown.compose/MarkdownSmartPaste { // com.inkyi.markdown.compose/MarkdownSmartPaste|null[0]
+    constructor <init>(kotlin.coroutines/SuspendFunction1<kotlin/String, com.inkyi.markdown.parser/MarkdownResource?>? = ...) // com.inkyi.markdown.compose/MarkdownSmartPaste.<init>|<init>(kotlin.coroutines.SuspendFunction1<kotlin.String,com.inkyi.markdown.parser.MarkdownResource?>?){}[0]
+
+    final val importImage // com.inkyi.markdown.compose/MarkdownSmartPaste.importImage|{}importImage[0]
+        final fun <get-importImage>(): kotlin.coroutines/SuspendFunction1<kotlin/String, com.inkyi.markdown.parser/MarkdownResource?>? // com.inkyi.markdown.compose/MarkdownSmartPaste.importImage.<get-importImage>|<get-importImage>(){}[0]
+}
+
 final class com.inkyi.markdown.compose/MarkdownTheme { // com.inkyi.markdown.compose/MarkdownTheme|null[0]
     constructor <init>(com.inkyi.markdown.compose/MarkdownColors = ..., androidx.compose.ui.unit/TextUnit = ..., androidx.compose.ui.unit/TextUnit = ..., androidx.compose.ui.unit/Dp = ...) // com.inkyi.markdown.compose/MarkdownTheme.<init>|<init>(com.inkyi.markdown.compose.MarkdownColors;androidx.compose.ui.unit.TextUnit;androidx.compose.ui.unit.TextUnit;androidx.compose.ui.unit.Dp){}[0]
 
@@ -429,6 +436,8 @@ final val com.inkyi.markdown.compose/LocalMarkdownOptions // com.inkyi.markdown.
     final fun <get-LocalMarkdownOptions>(): androidx.compose.runtime/ProvidableCompositionLocal<com.inkyi.markdown.compose/MarkdownOptions> // com.inkyi.markdown.compose/LocalMarkdownOptions.<get-LocalMarkdownOptions>|<get-LocalMarkdownOptions>(){}[0]
 final val com.inkyi.markdown.compose/LocalMarkdownResourceOptions // com.inkyi.markdown.compose/LocalMarkdownResourceOptions|{}LocalMarkdownResourceOptions[0]
     final fun <get-LocalMarkdownResourceOptions>(): androidx.compose.runtime/ProvidableCompositionLocal<com.inkyi.markdown.compose/MarkdownResourceOptions> // com.inkyi.markdown.compose/LocalMarkdownResourceOptions.<get-LocalMarkdownResourceOptions>|<get-LocalMarkdownResourceOptions>(){}[0]
+final val com.inkyi.markdown.compose/LocalMarkdownSmartPaste // com.inkyi.markdown.compose/LocalMarkdownSmartPaste|{}LocalMarkdownSmartPaste[0]
+    final fun <get-LocalMarkdownSmartPaste>(): androidx.compose.runtime/ProvidableCompositionLocal<com.inkyi.markdown.compose/MarkdownSmartPaste?> // com.inkyi.markdown.compose/LocalMarkdownSmartPaste.<get-LocalMarkdownSmartPaste>|<get-LocalMarkdownSmartPaste>(){}[0]
 final val com.inkyi.markdown.compose/LocalMarkdownTheme // com.inkyi.markdown.compose/LocalMarkdownTheme|{}LocalMarkdownTheme[0]
     final fun <get-LocalMarkdownTheme>(): androidx.compose.runtime/ProvidableCompositionLocal<com.inkyi.markdown.compose/MarkdownTheme> // com.inkyi.markdown.compose/LocalMarkdownTheme.<get-LocalMarkdownTheme>|<get-LocalMarkdownTheme>(){}[0]
 final val com.inkyi.markdown.compose/LocalMarkdownToolbarGroups // com.inkyi.markdown.compose/LocalMarkdownToolbarGroups|{}LocalMarkdownToolbarGroups[0]
@@ -443,6 +452,7 @@ final val com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownMenuItem
 final val com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownOptions$stableprop // com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownOptions$stableprop|#static{}com_inkyi_markdown_compose_MarkdownOptions$stableprop[0]
 final val com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownResourceOptions$stableprop // com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownResourceOptions$stableprop|#static{}com_inkyi_markdown_compose_MarkdownResourceOptions$stableprop[0]
 final val com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownSearch$stableprop // com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownSearch$stableprop|#static{}com_inkyi_markdown_compose_MarkdownSearch$stableprop[0]
+final val com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownSmartPaste$stableprop // com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownSmartPaste$stableprop|#static{}com_inkyi_markdown_compose_MarkdownSmartPaste$stableprop[0]
 final val com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownTheme$stableprop // com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownTheme$stableprop|#static{}com_inkyi_markdown_compose_MarkdownTheme$stableprop[0]
 final val com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownTool$stableprop // com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownTool$stableprop|#static{}com_inkyi_markdown_compose_MarkdownTool$stableprop[0]
 final val com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownToolbarGroup$stableprop // com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownToolbarGroup$stableprop|#static{}com_inkyi_markdown_compose_MarkdownToolbarGroup$stableprop[0]
@@ -463,6 +473,7 @@ final fun com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownMenuItem
 final fun com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownOptions$stableprop_getter(): kotlin/Int // com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownOptions$stableprop_getter|com_inkyi_markdown_compose_MarkdownOptions$stableprop_getter(){}[0]
 final fun com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownResourceOptions$stableprop_getter(): kotlin/Int // com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownResourceOptions$stableprop_getter|com_inkyi_markdown_compose_MarkdownResourceOptions$stableprop_getter(){}[0]
 final fun com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownSearch$stableprop_getter(): kotlin/Int // com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownSearch$stableprop_getter|com_inkyi_markdown_compose_MarkdownSearch$stableprop_getter(){}[0]
+final fun com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownSmartPaste$stableprop_getter(): kotlin/Int // com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownSmartPaste$stableprop_getter|com_inkyi_markdown_compose_MarkdownSmartPaste$stableprop_getter(){}[0]
 final fun com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownTheme$stableprop_getter(): kotlin/Int // com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownTheme$stableprop_getter|com_inkyi_markdown_compose_MarkdownTheme$stableprop_getter(){}[0]
 final fun com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownTool$stableprop_getter(): kotlin/Int // com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownTool$stableprop_getter|com_inkyi_markdown_compose_MarkdownTool$stableprop_getter(){}[0]
 final fun com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownToolbarGroup$stableprop_getter(): kotlin/Int // com.inkyi.markdown.compose/com_inkyi_markdown_compose_MarkdownToolbarGroup$stableprop_getter|com_inkyi_markdown_compose_MarkdownToolbarGroup$stableprop_getter(){}[0]

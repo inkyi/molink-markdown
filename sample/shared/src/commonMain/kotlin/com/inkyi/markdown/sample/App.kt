@@ -99,6 +99,8 @@ private fun SampleEditor(
         if (fileName == null) SampleResources({ ui }, { message = it }, { csv = it }) else null
     }
     var enabled by remember { mutableStateOf(true) }
+    var smartPaste by remember { mutableStateOf(false) }
+    val pasteOptions = remember { MarkdownSmartPaste() }
     val theme = if (dark) MarkdownTheme.Dark else MarkdownTheme.Light
     val ink = theme.colors
     val paper = if (dark) Color(0xFF172127) else Color(0xFFFFFEFB)
@@ -116,6 +118,7 @@ private fun SampleEditor(
         }
         CompositionLocalProvider(
             LocalMarkdownOptions provides options,
+            LocalMarkdownSmartPaste provides pasteOptions.takeIf { smartPaste },
             LocalMarkdownToolbarGroups provides toolbar,
         ) {
             ProvideMarkdownLanguage(ui) {
@@ -155,6 +158,10 @@ private fun SampleEditor(
                                     message = null
                                     ui = if (ui == MarkdownLanguage.English) MarkdownLanguage.Chinese else MarkdownLanguage.English
                                 }) { Text(ui.text("EN", "中文"), color = ink.accent) }
+                                if (!reading) TextButton(onClick = { smartPaste = !smartPaste }) {
+                                    val label = ui.text("智能粘贴", "Smart paste")
+                                    Text(if (smartPaste) "✓ $label" else label, color = ink.accent)
+                                }
                             }
                             TextButton(onClick = { dark = !dark }) { Text(if (dark) ui.text("浅色", "Light") else ui.text("深色", "Dark"), color = ink.accent) }
                         }

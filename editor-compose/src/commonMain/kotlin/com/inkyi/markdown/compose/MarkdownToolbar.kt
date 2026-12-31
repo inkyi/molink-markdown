@@ -107,7 +107,9 @@ internal fun IconTool(
     onClick: () -> Unit,
 ) {
     if (icon.label in LocalMarkdownOptions.current.hiddenTools) return
-    val label = LocalMarkdownToolbarLabels.current(icon.label).ifBlank { icon.label.chinese }
+    val label = if (icon == Paste && LocalMarkdownSmartPaste.current != null)
+        LocalMarkdownLanguage.current.text("智能粘贴", "Smart paste")
+    else LocalMarkdownToolbarLabels.current(icon.label).ifBlank { icon.label.chinese }
     Tool(null, label, colors, enabled, icon, active, feedback, onClick = onClick)
 }
 

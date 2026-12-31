@@ -23,3 +23,18 @@ internal fun Transferable.plainText(): String? {
     val flavor = DataFlavor.selectBestTextFlavor(plain.toTypedArray()) ?: return null
     return flavor.getReaderForText(this).use { it.readText() }
 }
+
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+internal actual suspend fun Clipboard.readSmart(): PasteContent {
+    val data = getClipEntry()?.nativeClipEntry as? Transferable ?: return PasteContent(null, null)
+    return withContext(Dispatchers.IO) { data.richText() }
+}
+
+internal fun Transferable.richText(): PasteContent {
+    // 同一次剪贴板快照中分别取两种表示，避免权限或格式变化时混用不同内容。
+    val flavor = DataFlavor.selectBestTextFlavor(transferDataFlavors.filter { it.isMimeTypeEqual("text/html") }.toTypedArray())
+    val html = try {
+        flavor?.getReaderForText(this)?.use { it.readText() }
+    } catch (_: java.io.IOException) { null }
+    return PasteContent(plainText(), html)
+}

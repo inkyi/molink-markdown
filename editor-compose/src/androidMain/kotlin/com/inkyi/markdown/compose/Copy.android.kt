@@ -11,3 +11,15 @@ internal actual suspend fun Clipboard.readPlain(): String? {
     return (0 until clip.itemCount).map { clip.getItemAt(it).text?.toString() ?: return null }
         .takeIf { it.isNotEmpty() }?.joinToString("\n")
 }
+
+internal actual suspend fun Clipboard.readSmart(): PasteContent {
+    val clip = getClipEntry()?.clipData ?: return PasteContent(null, null)
+    if (clip.itemCount == 1) {
+        val item = clip.getItemAt(0)
+        return PasteContent(item.text?.toString(), item.htmlText)
+    }
+    val text = (0 until clip.itemCount).map {
+        clip.getItemAt(it).text?.toString() ?: return PasteContent(null, null)
+    }
+    return PasteContent(text.joinToString("\n"), null)
+}

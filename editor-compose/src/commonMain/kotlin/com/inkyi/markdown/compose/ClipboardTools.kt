@@ -21,6 +21,7 @@ internal suspend fun MarkdownEditorState.transfer(
     command: ClipCommand,
     read: suspend () -> String?,
     write: suspend (String) -> Unit,
+    valid: () -> Boolean = { true },
 ): ClipStatus {
     if (composition != null || editingTable || command != ClipCommand.COPY && !canEdit) return ClipStatus.BLOCKED
     val base = context()
@@ -28,7 +29,10 @@ internal suspend fun MarkdownEditorState.transfer(
     val range = base.selection
     val replacement = try {
         if (command == ClipCommand.PASTE) {
-            read()?.takeIf { it.isNotEmpty() } ?: return ClipStatus.EMPTY
+            val text = read()
+            currentCoroutineContext().ensureActive()
+            if (!valid()) return ClipStatus.STALE
+            text?.takeIf { it.isNotEmpty() } ?: return ClipStatus.EMPTY
         } else {
             if (range.collapsed) return ClipStatus.EMPTY
             write(base.text.substring(range.start, range.end))
@@ -56,6 +60,9 @@ internal suspend fun MarkdownEditorState.transfer(
 @Composable
 internal fun ClipboardTools(state: MarkdownEditorState, colors: MarkdownColors, editable: Boolean) {
     val clipboard = LocalClipboard.current
+    val smart = LocalMarkdownSmartPaste.current
+    val latest by rememberUpdatedState(smart)
+    val allowed by rememberUpdatedState(editable)
     val scope = rememberCoroutineScope()
     var pending by remember(state) { mutableStateOf<ClipCommand?>(null) }
     var feedback by remember(state) { mutableStateOf<Pair<ClipCommand, ClipStatus>?>(null) }
@@ -77,7 +84,9 @@ internal fun ClipboardTools(state: MarkdownEditorState, colors: MarkdownColors, 
             // Web 读取剪贴板需要保留本次点击的用户激活状态。
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 try {
-                    val status = state.transfer(command, { clipboard.readPlain() }, { clipboard.copyPlain(it) })
+                    val status = if (command == ClipCommand.PASTE && smart != null) {
+                        state.smartTransfer(smart, { clipboard.readSmart() }) { latest === smart && allowed }
+                    } else state.transfer(command, { clipboard.readPlain() }, { clipboard.copyPlain(it) })
                     feedback = command to status
                     if (status == ClipStatus.DONE && command != ClipCommand.COPY) state.focusEditor()
                 } finally {

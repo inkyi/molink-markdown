@@ -285,6 +285,19 @@ async function exercise(target, server, profile) {
         await click(965,479)
         const denied = await send('Runtime.evaluate',{expression:"window.denied === 'NotAllowedError' && window.copied" })
         assert.equal(denied.result.value, plain.result.value, '拒绝读取时正文必须不变')
+        // 在同一个临时页面打开智能粘贴，用内存 Blob 验证浏览器多格式读取及实际回写。
+        await wait(1600)
+        await click(729, 24)
+        await send('Runtime.evaluate', {expression:`navigator.clipboard.read=async()=>[{
+            types:['text/plain','text/html'],
+            getType:async type=>new Blob([type==='text/html'?'<b>富文本</b>':'回退'],{type})
+        }];window.copied=null`})
+        await click(404,510)
+        await click(952,68)
+        await wait(500)
+        await click(965,479)
+        const smart = await send('Runtime.evaluate',{expression:'window.copied'})
+        assert.ok(smart.result.value?.includes('**富文本**'), '智能粘贴未转换 HTML ' + smart.result.value)
         assert.deepEqual(errors, [])
         ws.close()
         console.log(target + ' 代码背景及图片边界检查通过，组合输入与表格结果已截图')
