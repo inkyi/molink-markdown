@@ -21,24 +21,6 @@ private fun modes(ui: MarkdownLanguage) = mapOf(
     MarkdownEditorMode.SPLIT to ui.text("双栏", "Split"),
 )
 
-private val example = """
-    # 林间观察手记
-
-    > 雨停以后，溪水的声音比平时更近。
-
-    ## 清晨 · 山径
-    在 **银杏树** 下发现一枚 *浅绿色* 的叶芽。
-    用 `macro` 模式拍照，记录 [观察地点](https://example.org)。
-
-    ## 下一次出发
-    - [x] 整理 ~~上周~~ 今天的照片
-    - [ ] 带上手绘地图和铅笔
-
-    ```kotlin
-    val weather = "雨后初晴"
-    ```
-""".trimIndent()
-
 fun sampleOptions(ui: MarkdownLanguage) = MarkdownOptions(
     extraTools = listOf(MarkdownTool("★", ui.text("插入星标", "Insert star")) {
         replace(selection.start, selection.end, "★")
@@ -49,7 +31,7 @@ fun sampleOptions(ui: MarkdownLanguage) = MarkdownOptions(
 enum class SaveStatus { Saved, Unsaved, Failed }
 
 @Composable
-fun App() = SampleEditor(rememberMarkdownEditorState("field-notes", example))
+fun App() = SampleEditor(rememberMarkdownEditorState("field-notes", sampleMarkdown))
 
 @Composable
 fun FileApp(session: DocumentSession, status: SaveStatus?, save: () -> Unit) {
