@@ -44,7 +44,8 @@ class MarkdownEditorState(documentId: String, initialMarkdown: String) {
     val canUndo: Boolean get() = canEdit && inputState.undoState.canUndo
     val canRedo: Boolean get() = canEdit && inputState.undoState.canRedo
 
-    fun context() = EditContext(session, snapshot.copy(text = markdown), EditorSelection(selection.start, selection.end))
+    // 输入观察器可能尚未发布当前正文。事务先使用发布时的版本，避免同一正文被误判为过期。
+    fun context() = EditContext(session, snapshot.edit(markdown), EditorSelection(selection.start, selection.end))
 
     fun applyTransaction(edit: EditTransaction): Boolean {
         if (!canEdit) return false

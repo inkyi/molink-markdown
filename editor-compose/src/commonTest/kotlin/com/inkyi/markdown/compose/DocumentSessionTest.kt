@@ -82,4 +82,21 @@ class DocumentSessionTest {
         previous.search.open()
         assertFalse(previous.search.visible)
     }
+
+    @Test fun closeRetriesWithLatestVersionAfterConcurrentInput() = runTest {
+        val store = Store()
+        val session = DocumentSession.load("a", store)
+        assertTrue(session.editor.type())
+        val first = session.editor.markdown
+        store.during = { assertTrue(session.editor.type()) }
+        assertFalse(session.close())
+        assertFalse(session.closed)
+        assertTrue(session.dirty)
+        assertEquals(first, store.data.markdown)
+        store.during = {}
+        assertTrue(session.close())
+        assertEquals("拼😀" + first, store.data.markdown)
+        assertEquals("3", store.data.version)
+        assertTrue(session.closed)
+    }
 }

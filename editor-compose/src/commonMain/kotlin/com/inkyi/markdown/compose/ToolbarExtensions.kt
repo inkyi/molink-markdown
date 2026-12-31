@@ -54,12 +54,13 @@ class MarkdownToolbarScope internal constructor(
     fun execute(action: suspend EditContext.() -> EditTransaction?) {
         if (!enabled || !scope.isActive) return
         val base = state.context()
+        val generation = state.mountGeneration
         busy = true
         scope.launch {
             try {
                 val edit = base.action() ?: return@launch
                 ensureActive()
-                if (editable && edit.base === base && state.applyTransaction(edit)) {
+                if (editable && generation == state.mountGeneration && edit.base === base && state.applyTransaction(edit)) {
                     state.focusEditor()
                 } else {
                     deliverToHost { group.value.onRejected() }
