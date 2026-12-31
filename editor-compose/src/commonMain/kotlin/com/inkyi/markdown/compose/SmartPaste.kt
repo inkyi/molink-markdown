@@ -32,6 +32,8 @@ internal suspend fun MarkdownEditorState.smartTransfer(
         val nl = if ("\r\n" in base.text) "\r\n" else "\n"
         val table = plain?.let { tsv(it) }
         when {
+            // 表格渲染会裁掉字段两端的空白，遇到这种数据时保留剪贴板原文。
+            table != null && table.rows.any { row -> row.any { it.trim() != it } } -> plain
             table != null -> {
                 val before = if (base.selection.start > 0 && base.text[base.selection.start - 1] != '\n') nl + nl else ""
                 val after = if (base.selection.end < base.text.length && base.text[base.selection.end] !in "\r\n") nl + nl else ""

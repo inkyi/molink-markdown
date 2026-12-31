@@ -75,4 +75,12 @@ class SmartPasteTest {
         assertEquals("正文", state.markdown)
         assertFalse(state.canUndo)
     }
+
+    @Test fun tsvWithSignificantWhitespacePreservesPlainText() = runTest {
+        for (plain in listOf("甲\t乙\r\n  001\t尾 \r\n", "    a\tb\n    c\td")) {
+            val state = MarkdownEditorState("raw", "")
+            assertEquals(ClipStatus.DONE, state.paste(plain, "<p>摘要</p>"))
+            assertEquals(plain, state.markdown)
+        }
+    }
 }
