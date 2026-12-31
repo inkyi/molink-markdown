@@ -74,5 +74,31 @@ export async function benchmark({target, send, click, url}) {
             console.log('PERF',target,size,label,'n=31 p50_ms',values[15],'p95_ms',values[29],'max_ms',values[30])
         }
         console.log('PERF',target,size,'longtasks',tasks.length,'max_ms',Math.max(0,...tasks))
+        for (const text of ['qu', '']) {
+            await send('Input.imeSetComposition', {text,selectionStart:text.length,selectionEnd:text.length})
+            await wait(180)
+        }
+        await evaluate("window.dispatchEvent(new Event('verify'))")
+        assert.equal(await evaluate('document.documentElement.dataset.jump'), '1')
+        await wait(500)
+        for (const text of ['zh','zhong']) {
+            await send('Input.imeSetComposition',{text,selectionStart:text.length,selectionEnd:text.length})
+            await wait(160)
+        }
+        await send('Input.insertText',{text:'中'})
+        await wait(400)
+        await evaluate("window.dispatchEvent(new Event('historyCheck'))")
+        assert.equal(await evaluate('document.documentElement.dataset.history'), '1')
+        console.log(target, size, 'IME undo/redo steps', await evaluate('document.documentElement.dataset.steps'))
+        // 跳转后的原生全选必须覆盖两端隐藏区。
+        await wait(300)
+        const modifiers = await evaluate("navigator.platform.startsWith('Mac') ? 4 : 2")
+        for (const type of ['rawKeyDown', 'keyUp']) {
+            await send('Input.dispatchKeyEvent',{type,key:'a',code:'KeyA',windowsVirtualKeyCode:65,modifiers})
+        }
+        await wait(400)
+        await evaluate("window.dispatchEvent(new Event('selectionCheck'))")
+        const [start,end,length] = (await evaluate('document.documentElement.dataset.all')).split(':').map(Number)
+        assert.deepEqual([start,end], [0,length])
     }
 }

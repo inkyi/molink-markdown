@@ -15,9 +15,17 @@ kotlin {
     abiValidation()
     jvmToolchain(21)
     jvm()
-    js { browser() }
+    js {
+        browser { testTask { useKarma { useChromeHeadless() } } }
+        // Compose 浏览器测试需要 webpack 打包 Skiko 运行时。
+        binaries.executable()
+    }
     @OptIn(ExperimentalWasmDsl::class)
-    wasmJs { browser() }
+    wasmJs {
+        browser { testTask { useKarma { useChromeHeadless() } } }
+        // Compose 浏览器测试需要 webpack 打包 Skiko 运行时。
+        binaries.executable()
+    }
     android {
         namespace = "com.inkyi.markdown.compose"
         compileSdk {

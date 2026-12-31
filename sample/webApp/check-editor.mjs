@@ -9,7 +9,8 @@ import { setTimeout as wait } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 
 const chrome = process.env.CHROME_BIN || 'google-chrome'
-const base = 'sample/webApp/build'
+const pipeline = process.env.MME_PIPELINE === '1'
+const base = pipeline ? 'sample/webApp/build/benchmark' : 'sample/webApp/build'
 const types = { '.js': 'text/javascript', '.wasm': 'application/wasm', '.html': 'text/html', '.ttf': 'font/ttf' }
 await mkdir(base + '/reports', {recursive:true})
 
@@ -79,7 +80,7 @@ async function exercise(target, server, profile) {
             }
         }
         await send('Runtime.enable')
-        if (process.env.MME_PIPELINE === '1') {
+        if (pipeline) {
             const { benchmark } = await import('../../benchmarks/browser.mjs')
             await benchmark({target, send, click, url:'http://127.0.0.1:' + server.address().port})
             assert.deepEqual(errors, [])

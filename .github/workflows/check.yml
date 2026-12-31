@@ -32,6 +32,8 @@ jobs:
         run: bash scripts/check-build.sh
       - name: Verify local Maven artifacts and independent consumer
         run: bash scripts/check-local-maven.sh
+      - name: Check Web input coordinates and shared editor logic
+        run: ./gradlew :editor-compose:jsBrowserTest :editor-compose:wasmJsBrowserTest --no-parallel
       - name: Exercise JS and Wasm in headless Chrome
         timeout-minutes: 10
         run: bash scripts/check-browser.sh
