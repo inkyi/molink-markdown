@@ -37,7 +37,19 @@ data class MarkdownSyntax(
 
 fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): MarkdownSyntax {
     val parser = MarkdownParser(GFMFlavourDescriptor(), cancellationToken = CancellationToken { checkCancelled() })
-    val text: CharSequence = source.text
+    // GFM 分隔行不接受尾部 CR。只在解析副本中以等长空格替代，源码坐标保持不变。
+    val text: CharSequence = if ('|' in source.text && "\r\n" in source.text) {
+        val copy = StringBuilder(source.text)
+        var pipe = false
+        for (i in source.text.indices) when (source.text[i]) {
+            '|' -> pipe = true
+            '\n' -> {
+                if (pipe && i > 0 && copy[i - 1] == '\r') copy[i - 1] = ' '
+                pipe = false
+            }
+        }
+        copy.toString()
+    } else source.text
     val root = parser.buildMarkdownTreeFromString(text)
     val spans = mutableListOf<SyntaxSpan>()
     val headings = mutableListOf<MarkdownHeading>()
@@ -102,10 +114,16 @@ fun parseMarkdown(source: DocumentSnapshot, checkCancelled: () -> Unit = {}): Ma
         // 代码中的星号和链接只作为字面内容。
         if (kind != SyntaxKind.CODE && node.type != M.IMAGE) pending.addAll(node.children.asReversed())
     }
+    // 表格事务不能把末尾 CRLF 拆开。阅读块和表格索引必须用同一范围。
+    fun ASTNode.blockRange(): SourceRange {
+        val trim = type == GFMElementTypes.TABLE && source.text.getOrNull(endOffset - 1) == '\r' &&
+            source.text.getOrNull(endOffset) == '\n'
+        return SourceRange(startOffset, if (trim) endOffset - 1 else endOffset)
+    }
     val blocks = root.children.filter { it.type != T.EOL && it.endOffset > it.startOffset }
-        .map { SourceRange(it.startOffset, it.endOffset) }
+        .map { it.blockRange() }
     val tables = root.children.filter { it.type == GFMElementTypes.TABLE }.mapNotNull {
-        val range = SourceRange(it.startOffset, it.endOffset)
+        val range = it.blockRange()
         parseTable(source.text.substring(range.start, range.endExclusive))?.let { table -> range to table }
     }.toMap()
     return MarkdownSyntax(source, spans, blocks, headings, tables)

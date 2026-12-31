@@ -4,6 +4,11 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.ui.focus.*
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.*
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.runtime.*
@@ -92,23 +97,83 @@ internal fun LiveTables(tables: List<LiveTable>, layout: TextLayoutResult,
                 for ((j, mark) in table.separators.withIndex()) {
                     Column(Modifier.width(IntrinsicSize.Max).fillMaxHeight()) {
                         for ((i, row) in table.rows.withIndex()) {
-                            val edit = if (!editable) Modifier else Modifier.clickable(enabled = state.canEdit, onClickLabel = label) {
-                                if (state.canEdit && state.markdown == syntax.source.text) {
-                                    val base = state.context()
-                                    state.tableCells = TableCells(TableDraft(base, range, table)).apply { select(i, j) }
-                                    state.tableBase = base
+                            val model = state.tableCells?.takeIf { editable && it.inline && it.draft.range == range }
+                            val active = model != null && model.row == i && model.column == j
+                            val edit = when {
+                                active -> Modifier.border(1.dp, colors.accent)
+                                !editable -> Modifier
+                                else -> Modifier.clickable(enabled = state.canEdit || model != null, onClickLabel = label) {
+                                    if (model != null) {
+                                        if (!model.rows[model.row][model.column].composing) model.select(i, j)
+                                    } else if (state.canEdit && state.markdown == syntax.source.text) {
+                                        val base = state.context()
+                                        state.tableCells = TableCells(TableDraft(base, range, table)).apply {
+                                            inline = true
+                                            select(i, j)
+                                        }
+                                        state.tableBase = base
+                                    }
                                 }
                             }
                             Box(Modifier.weight(1f).widthIn(min = 112.dp).fillMaxWidth().then(edit)
                                 .cellFrame(i, colors).padding(horizontal = 10.dp),
                                 contentAlignment = Alignment.CenterStart) {
-                                BasicText(row[j].tableDisplayText(), Modifier.fillMaxWidth(), softWrap = false,
+                                if (model != null && active) {
+                                    InlineTableField(state, model, colors, i, j)
+                                } else BasicText((model?.rows?.get(i)?.get(j)?.text ?: row[j]).tableDisplayText(), Modifier.fillMaxWidth(), softWrap = false,
                                     style = cellStyle(i, colors).copy(textAlign = cellAlignment(mark)))
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+internal fun MarkdownEditorState.finishInline(model: TableCells, apply: Boolean): Boolean {
+    if (tableCells !== model || tableBase !== model.draft.base) return false
+    if (apply) {
+        if (model.rows.any { row -> row.any { it.composing } }) return false
+        val value = MarkdownTable(model.rows.map { row -> row.map { it.text } }, model.marks)
+        // 未改动时保留原有的空格、分隔符和换行。
+        if (value != model.draft.table && !applyTable(model.draft, value)) return false
+    }
+    tableCells = null
+    tableBase = null
+    return true
+}
+
+@Composable
+private fun InlineTableField(state: MarkdownEditorState, model: TableCells, colors: MarkdownColors, i: Int, j: Int) {
+    val field = model.rows[i][j].field()
+    val focus = remember { FocusRequester() }
+    BasicTextField(field, Modifier.fillMaxWidth().focusRequester(focus).onPreviewKeyEvent {
+        if (it.type != KeyEventType.KeyDown || field.composition != null) return@onPreviewKeyEvent false
+        when (it.key) {
+            Key.Tab -> model.moveCell(if (it.isShiftPressed) -1 else 1)
+            Key.Enter, Key.NumPadEnter -> state.finishInline(model, true)
+            Key.Escape -> state.finishInline(model, false)
+            else -> return@onPreviewKeyEvent false
+        }
+        true
+    }, lineLimits = TextFieldLineLimits.SingleLine, textStyle = cellStyle(i, colors),
+        cursorBrush = SolidColor(colors.accent))
+    LaunchedEffect(field) { focus.requestFocus() }
+}
+
+@Composable
+internal fun InlineTableActions(state: MarkdownEditorState, model: TableCells, colors: MarkdownColors) {
+    val ui = LocalMarkdownLanguage.current
+    val ready = !model.rows[model.row][model.column].composing
+    Row(Modifier.horizontalScroll(rememberScrollState())) {
+        val grid = ui.text("网格编辑", "Edit grid")
+        Tool(grid, grid, colors, ready) { model.inline = false }
+        Tool(ui.text("取消", "Cancel"), ui.text("取消表格", "Cancel table edit"), colors, true) {
+            state.finishInline(model, false)
+        }
+        Tool(ui.text("应用", "Apply"), ui.text("应用表格", "Apply table"), colors, ready) {
+            state.finishInline(model, true)
         }
     }
 }

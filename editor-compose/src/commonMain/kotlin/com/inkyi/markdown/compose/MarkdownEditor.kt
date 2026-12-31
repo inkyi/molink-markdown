@@ -59,8 +59,13 @@ fun MarkdownEditor(
             EditorSurface(state, mode, colors, resourceHost, current, styleEditor, paged, locked, requester, focusState)
         }
         val table = state.tableBase
+        val inline = state.tableCells?.takeIf {
+            table != null && it.inline && mode == MarkdownEditorMode.LIVE_PREVIEW && styleEditor && !locked
+        }
         Column(modifier) {
-            if (table != null && !locked) {
+            if (table != null && !locked && inline == null) {
+                // 切换编辑模式后网格可以增删行列，不能再按原表尺寸映射草稿。
+                SideEffect { state.tableCells?.inline = false }
                 TablePanel(state, table, colors) { draft, value ->
                     if (draft != null && value != null && !state.applyTable(draft, value)) return@TablePanel
                     state.tableCells = null
@@ -87,6 +92,7 @@ fun MarkdownEditor(
                     ReadingPane(source, parsed, colors, resourceHost, pane, state.jump)
                 else -> Box(pane) { editor() }
             }
+            if (inline != null) InlineTableActions(state, inline, colors)
         }
         SideEffect {
             state.focusEditor = if (table != null && !locked || mode == MarkdownEditorMode.READING && !state.search.visible) {

@@ -3,6 +3,10 @@ package com.inkyi.markdown.sample
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.text.input.*
+import kotlinx.coroutines.awaitCancellation
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
@@ -77,11 +81,16 @@ class InputTest {
     }
 
     @Test
-    fun liveTableOpensGridWithoutChangingSource() {
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
+    fun liveTableEditsInPlaceWithoutChangingSource() {
         val source = "前言 **粗体**\n\n| 姓名 | 数量 |\n| :--- | ---: |\n| 甲 | 123 |\n\n后文"
         val state = MarkdownEditorState("table", source)
+        var session: PlatformTextInputMethodRequest? = null
         val scene = ImageComposeScene(600, 360) {
-            MarkdownEditor(state, mode = MarkdownEditorMode.LIVE_PREVIEW)
+            InterceptPlatformTextInput({ request, _ ->
+                session = request
+                awaitCancellation()
+            }) { MarkdownEditor(state, mode = MarkdownEditorMode.LIVE_PREVIEW) }
         }
         fun SemanticsNode.cell(): SemanticsNode? {
             if (config.getOrNull(SemanticsProperties.Text)?.any { it.text == "123" } == true) return this
@@ -97,8 +106,30 @@ class InputTest {
             assertFalse("---:" in text.layoutInput.text.text)
             assertTrue(cell.boundsInRoot.bottom <= text.getCursorRect(text.layoutInput.text.length).top)
             assertTrue(cell.config[SemanticsActions.OnClick].action!!())
-            scene.render().close()
+            repeat(4) { scene.render().close() }
+            fun send(command: EditCommand) {
+                assertNotNull(session).onEditCommand(listOf(command))
+                repeat(4) { scene.render().close() }
+            }
+            fun press(key: Key, shift: Boolean = false) {
+                scene.sendKeyEvent(KeyEvent(key, KeyEventType.KeyDown, isShiftPressed = shift))
+                scene.sendKeyEvent(KeyEvent(key, KeyEventType.KeyUp, isShiftPressed = shift))
+                repeat(4) { scene.render().close() }
+            }
             assertTrue(state.editingTable)
+            assertEquals("123", assertNotNull(session).value().text)
+            press(Key.Tab, true)
+            assertEquals("甲", assertNotNull(session).value().text)
+            send(SetComposingTextCommand("zhong", 1))
+            assertNotNull(assertNotNull(session).value().composition)
+            send(CommitTextCommand("中|文", 1))
+            press(Key.Tab)
+            assertEquals("123", assertNotNull(session).value().text)
+            assertEquals(source, state.markdown)
+            press(Key.Enter)
+            assertFalse(state.editingTable)
+            assertTrue("甲中\\|文" in state.markdown, state.markdown)
+            assertTrue(state.undo())
             assertEquals(source, state.markdown)
         } finally {
             scene.close()

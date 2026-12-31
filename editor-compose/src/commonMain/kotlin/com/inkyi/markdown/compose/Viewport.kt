@@ -141,7 +141,7 @@ internal fun ViewportEditor(
     val rightEdge by rememberUpdatedState(end)
     val priorLength by rememberUpdatedState(text.length)
     val drag = remember(list) { ViewportSelection(list) }
-    LazyColumn(Modifier.fillMaxSize().then(drag.gestures(state) { request = true }), state = list) {
+    LazyColumn(Modifier.fillMaxSize().then(if (state.editingTable) Modifier else drag.gestures(state) { request = true }), state = list) {
         items(pages.size - (last - first), key = { if (it == first) "active" else "block-$it" }) { index ->
             if (index == first) {
                 val container = androidx.compose.ui.layout.LocalPinnableContainer.current
@@ -191,7 +191,7 @@ internal fun ViewportEditor(
                         },
                         textStyle = style,
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.accent),
-                        readOnly = locked,
+                        enabled = !state.editingTable, readOnly = locked,
                         onTextLayout = { get -> layout = get() },
                         outputTransformation = remember(state) {
                             OutputTransformation {

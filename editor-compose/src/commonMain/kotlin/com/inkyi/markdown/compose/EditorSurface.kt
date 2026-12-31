@@ -75,7 +75,7 @@ internal fun EditorSurface(
                 .focusRequester(requester)
                 .onFocusChanged { focused = it.isFocused }
                 .onPreviewKeyEvent { state.handleShortcut(it, slots) },
-            readOnly = locked,
+            enabled = !state.editingTable, readOnly = locked,
             inputTransformation = remember(state, options.smartLists) { state.listInput(options.smartLists) },
             textStyle = LocalMarkdownTheme.current.body(colors),
             cursorBrush = SolidColor(colors.accent),

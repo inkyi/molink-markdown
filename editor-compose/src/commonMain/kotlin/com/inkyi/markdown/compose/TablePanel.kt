@@ -34,6 +34,14 @@ internal class TableCells(val draft: TableDraft) {
     var column by mutableIntStateOf(0)
         private set
 
+    var inline by mutableStateOf(false)
+
+    fun moveCell(step: Int) {
+        if (rows[row][column].composing) return
+        val next = (row * marks.size + column + step).coerceIn(0, rows.size * marks.size - 1)
+        select(next / marks.size, next % marks.size)
+    }
+
     var focused by mutableStateOf<TableCell?>(null)
 
     fun select(i: Int, j: Int) {
