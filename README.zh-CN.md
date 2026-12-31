@@ -73,6 +73,8 @@ fun NoteEditor(id: String, initialText: String, onEdit: (String, String) -> Unit
 
 升级前请核对[宿主契约](docs/06-公共API设计.md)与[正式版验收清单](docs/17-正式版验收.md)。main 在 rc.5 之后的改动尚未发布。[桌面文件示例](sample/desktopApp/src/main/kotlin/com/inkyi/markdown/sample/Main.kt)演示如何处理冲突并等待会话关闭。
 
+**main 未发布功能** · 即时预览支持表格原位编辑，可从大纲折叠章节，也可按需开启工具栏智能粘贴，转换基础 HTML 或 TSV。详见[操作指南](docs/14-编辑器操作指南.md)和[宿主配置](docs/07-插件与扩展机制.md)。
+
 ## 支持平台
 
 | 平台 | Gradle 目标 | 示例 |

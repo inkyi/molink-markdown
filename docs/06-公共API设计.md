@@ -97,7 +97,7 @@ fun DocumentTools(
 - 同一 URI 的图片会变化时，`VersionedResourceHost.version(resource)` 应读取 Compose 可观察状态，例如 `mutableStateOf` 中的版本号。资源更新时递增版本，编辑正文不会轮询普通字段。
 - JVM 宿主升级时需重新编译。顶层函数 `rememberMarkdownEditorState` 的 Kotlin 导入路径不变，字节码所在类从 `MarkdownEditorKt` 移至 `MarkdownEditorStateKt`。
 
-## 从 0.1.0-rc.5 升级到当前源码
+## 从 0.1.0-rc.5 升级到第四批源码
 
 对照 11b96e0，三个库的主源码变更集中在事务上下文、延迟工具栏写入、搜索索引、表格输出和 Web 输入坐标。未改动公开声明和默认参数。当前 checkKotlinAbi 基线从第二批开始记录，不能代替历史二进制逐个比对。当前源码尚未发布，现有 rc.5 坐标不会自动获得上述修复。
 
@@ -115,3 +115,9 @@ fun DocumentTools(
 - load、refresh 和 save 的存储异常由调用者处理。refresh 失败保留原状态，成功后重新绑定 editor。busy 时重复请求返回 false，不排队。close 成功后重复关闭返回 true，save 和 refresh 返回 false。
 - 导入器返回空集合对应 CANCELLED，协程取消继续抛出 CancellationException，其他普通异常对应 FAILED。进入前不可编辑为 BLOCKED，资源无法生成事务为 INVALID，等待中失效或事务被拒绝为 STALE。仅 INSERTED 表示正文插入成功，宿主负责处理已暂存但未引用的资源。
 - 保存遇到取消或异常，外部写入可能已完成。保留草稿并重新核对存储版本。禁止把失败解释为可以丢弃或无条件覆盖。
+
+## 第五批增量接口（未发布）
+
+新增可选的 MarkdownSmartPaste 和 LocalMarkdownSmartPaste，保留原构造函数与原生粘贴行为。工具栏默认使用纯文本，配置与宿主图片回调见[扩展机制](07-插件与扩展机制.md)。如在运行中切换配置，应记忆同一个配置实例，避免等待中的粘贴失效。
+
+表格原位编辑沿用 editingTable 和 hasUncommittedInput，等待应用或取消再切换文档。应用通过一个事务提交，未修改时不重新序列化。标题折叠保存在 MarkdownEditorState，独立于原文和历史。只有已解析的独立标题块可折叠，正文变更后清空。详见[操作指南](14-编辑器操作指南.md)。

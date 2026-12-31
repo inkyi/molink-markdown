@@ -73,6 +73,8 @@ Use a stable ID for each document. Changing `initialMarkdown` for the same ID le
 
 For upgrades, see the [host contract](docs/06-公共API设计.md) and [release checklist](docs/17-正式版验收.md) (Chinese). Changes on main after rc.5 are unreleased. The [desktop file sample](sample/desktopApp/src/main/kotlin/com/inkyi/markdown/sample/Main.kt) handles conflicts and waits for the session to close.
 
+**Unreleased on main** · Edit table cells in place, collapse sections from the outline and optionally convert simple HTML or TSV using toolbar paste. See the [usage guide](docs/14-编辑器操作指南.md) and [host options](docs/07-插件与扩展机制.md) (Chinese).
+
 ## Supported platforms
 
 | Platform | Gradle target | Sample |
