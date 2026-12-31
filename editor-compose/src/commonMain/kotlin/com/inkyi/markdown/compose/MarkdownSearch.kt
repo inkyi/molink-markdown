@@ -150,7 +150,9 @@ private class SearchIndex(val text: String, val term: String, val exact: Boolean
     init {
         var count = 0
         var offset = 0
-        while (term.isNotEmpty() && offset <= text.length - term.length) {
+        // 全部替换会一次重建全文，不能让单个命中切开合法的代理对。
+        val searchable = term.isNotEmpty() && !term.first().isLowSurrogate() && !term.last().isHighSurrogate()
+        while (searchable && offset <= text.length - term.length) {
             val first = text.indexOf(term, offset, ignoreCase = !exact)
             if (first < 0) break
             // 整块连续命中只存一个起点。间隔或大小写不同的部分交给原来的字面量搜索。

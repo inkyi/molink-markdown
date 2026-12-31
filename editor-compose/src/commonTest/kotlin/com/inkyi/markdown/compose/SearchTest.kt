@@ -127,4 +127,16 @@ class SearchTest {
         assertTrue(state.undo())
         assertEquals(raw, state.markdown)
     }
+
+    @Test fun partialSurrogatesCannotCorruptEmoji() {
+        val text = "前😀后😀"
+        val state = MarkdownEditorState("emoji", text)
+        for (query in listOf("\uD83D", "\uDE00")) {
+            state.search.query = query
+            state.search.replacement = "x"
+            assertFalse(state.search.replaceAll())
+            assertFalse(state.search.next())
+            assertEquals(text, state.markdown)
+        }
+    }
 }
