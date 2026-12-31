@@ -53,7 +53,7 @@ import com.inkyi.markdown.compose.ProvideMarkdownLanguage
 import com.inkyi.markdown.compose.rememberMarkdownEditorState
 
 @Composable
-fun NoteEditor(id: String, initialText: String, onEdit: (String) -> Unit) {
+fun NoteEditor(id: String, initialText: String, onEdit: (String, String) -> Unit) {
     val state = rememberMarkdownEditorState(id, initialText)
     ProvideMarkdownLanguage(MarkdownLanguage.Chinese) {
         Column(Modifier.fillMaxSize()) {
@@ -62,14 +62,16 @@ fun NoteEditor(id: String, initialText: String, onEdit: (String) -> Unit) {
                 state = state,
                 modifier = Modifier.weight(1f),
                 mode = MarkdownEditorMode.LIVE_PREVIEW,
-                onMarkdownChange = { onEdit(it.text) },
+                onMarkdownChange = { onEdit(it.documentId, it.text) },
             )
         }
     }
 }
 ```
 
-每篇文档使用稳定的 ID。相同 ID 下重新传入 `initialMarkdown` 不会覆盖当前输入。回调将 Markdown 正文交给应用保存。只需阅读时可直接使用 `MarkdownViewer`。
+每篇文档使用稳定的 ID。相同 ID 下重新传入 `initialMarkdown` 不会覆盖当前输入。按回调中的文档 ID 保存原文。多次输入可能合并通知，回调不保证写盘成功。只需阅读时可直接使用 `MarkdownViewer`。
+
+升级前请核对[宿主契约](docs/06-公共API设计.md)与[正式版验收清单](docs/17-正式版验收.md)。main 在 rc.5 之后的改动尚未发布。[桌面文件示例](sample/desktopApp/src/main/kotlin/com/inkyi/markdown/sample/Main.kt)演示如何处理冲突并等待会话关闭。
 
 ## 支持平台
 

@@ -53,7 +53,7 @@ import com.inkyi.markdown.compose.ProvideMarkdownLanguage
 import com.inkyi.markdown.compose.rememberMarkdownEditorState
 
 @Composable
-fun NoteEditor(id: String, initialText: String, onEdit: (String) -> Unit) {
+fun NoteEditor(id: String, initialText: String, onEdit: (String, String) -> Unit) {
     val state = rememberMarkdownEditorState(id, initialText)
     ProvideMarkdownLanguage(MarkdownLanguage.English) {
         Column(Modifier.fillMaxSize()) {
@@ -62,14 +62,16 @@ fun NoteEditor(id: String, initialText: String, onEdit: (String) -> Unit) {
                 state = state,
                 modifier = Modifier.weight(1f),
                 mode = MarkdownEditorMode.LIVE_PREVIEW,
-                onMarkdownChange = { onEdit(it.text) },
+                onMarkdownChange = { onEdit(it.documentId, it.text) },
             )
         }
     }
 }
 ```
 
-Use a stable ID for each document. Changing `initialMarkdown` for the same ID leaves the current edit intact. The callback supplies Markdown text for your app to save. For read-only display, use `MarkdownViewer`.
+Use a stable ID for each document. Changing `initialMarkdown` for the same ID leaves the current edit intact. Route edits by the document ID supplied by the callback. Notifications can be coalesced and do not confirm a durable save. For read-only display, use `MarkdownViewer`.
+
+For upgrades, see the [host contract](docs/06-公共API设计.md) and [release checklist](docs/17-正式版验收.md) (Chinese). Changes on main after rc.5 are unreleased. The [desktop file sample](sample/desktopApp/src/main/kotlin/com/inkyi/markdown/sample/Main.kt) handles conflicts and waits for the session to close.
 
 ## Supported platforms
 
